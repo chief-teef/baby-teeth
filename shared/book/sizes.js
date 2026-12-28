@@ -12,7 +12,7 @@ export const PROPS={
  mp3:{base:[280,460],cm:9.4,thick:.6,mass:2.4,grip:4.5,spin:true},
  cat:{base:[120,96],cm:9.375,tall:5,mass:.9,grip:5},
  jester:{base:[80,140],cm:6.25,tall:7,mass:.8,grip:5},
- narwhal:{base:[128,80],cm:10,tall:4,mass:1.1,grip:5},
+ narwhal:{base:[144,92],cm:11.25,tall:4,mass:1.1,grip:5},
  egg:{base:[112,108],cm:8.75,tall:5,mass:1.5,grip:6},
  bear:{base:[96,120],cm:7.5,tall:6,mass:1,grip:6},
  cub:{base:[64,80],cm:5,tall:4,mass:.5,grip:5},

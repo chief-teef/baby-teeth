@@ -19,7 +19,7 @@ export function deskLayout(width,height){
   const l=sx*.22,r=W-994-sx*.22,g=sy*.4;
   book={x:(W-BOOK_W)/2,y:300+g};const low=book.y+BOOK_H;
   stand('jester',l+90,g+620);stand('tulip',l+580,g+620);stand('bear',l+80,g+1200);stand('cub',l+560,g+1200);
-  at.jar=[l+90,low-250];at.grinder=[l+610,low-130];at.hotrod=[l+140,low+500];at.narwhal=[l+640,low+410];
+  at.jar=[l+90,low-250];at.grinder=[l+610,low-130];at.hotrod=[l+140,low+500];at.narwhal=[l+640,low+365];
   at.pipe=[book.x+330,low+270];at.cat=[book.x+1050,low+230];
   at.geekbar=[r+170,g+120];at.lighter=[r+610,g+140];at.egg=[r+30,g+840];at.mp3=[r+500,g+700];at.muscle=[r+80,low+40];at.ashtray=[r-330,low+290];paw=low+400;
  }

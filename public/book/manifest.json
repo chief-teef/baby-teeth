@@ -592,7 +592,7 @@
     "layer": "pipe",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "9a5b285e091092018b367172e36463eb8ca20e387a89efc1bf29287b00ba30fc"
+    "sha256": "6cd4b75267781a4617998e3ca874c679befd8193c1b19db7838b428d1f825d3b"
   },
   {
     "file": "pipe-shadow.png",
@@ -747,7 +747,7 @@
     "layer": "mp3",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "8dee6e621d1497c936a1642183d3252feecc4159a59923cb8781c1e185f53df9"
+    "sha256": "890002ea164ee1d4dafd55d631b36d5033e708dd7517959b41ba7b6110475f6d"
   },
   {
     "file": "mp3-shadow.png",
@@ -1051,7 +1051,7 @@
     "layer": "cat",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "bddac2a9fe0643e1aca212fed4f0f623c83896c10cf8b47f6b6f74f39afe67b3"
+    "sha256": "f6810b9a85ec6841daea4720a1a0ba9ca8e1fe68bb2577ba057bd48fee4087e7"
   },
   {
     "file": "cat-shadow.png",
@@ -1094,7 +1094,7 @@
     "layer": "jester",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "2fe4aef33fb9f3bf4fda177a789e3bf869abf377332da56c98321e2a41449dd9"
+    "sha256": "142f63f4dd3563c1a60046baf6ffc69e1666424185f073b6068d9718ed7c3be9"
   },
   {
     "file": "jester-shadow.png",
@@ -1119,12 +1119,12 @@
   {
     "file": "narwhal.png",
     "logicalSize": [
-      128,
-      80
+      144,
+      92
     ],
     "sourcePixelSize": [
-      128,
-      80
+      144,
+      92
     ],
     "pivot": [
       0,
@@ -1137,14 +1137,14 @@
     "layer": "narwhal",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "687935f2113fc264761c1f0234b67718c4ddab0910b112f062cc6335a1350224"
+    "sha256": "61f076f989b1c6128d88b089ac587409d57663eacf9777ef006aed4f09a634c5"
   },
   {
     "file": "narwhal-shadow.png",
     "logicalSize": null,
     "sourcePixelSize": [
-      149,
-      101
+      165,
+      113
     ],
     "pivot": [
       0,
@@ -1157,7 +1157,7 @@
     "layer": "narwhal-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of narwhal",
-    "sha256": "cf422403dce9605f9df4d55c3131e219fb6323eac61c3131c88093aac9d61025"
+    "sha256": "9c047a8a9472abb90a677bf47e9e76f8a69ea3b42d915e8bad7b5f32aafc09b8"
   },
   {
     "file": "egg.png",
@@ -1180,7 +1180,7 @@
     "layer": "egg",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "157e1b8919649b2900c766fa5462161bbbd5cec7af0e5a3a2cc06f8bb3c0ed45"
+    "sha256": "cd0e16b6a1a396b7b4169181e17743a468ac715288cc6daa1252f4aa49618432"
   },
   {
     "file": "egg-shadow.png",
@@ -1223,7 +1223,7 @@
     "layer": "bear",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "18183876e5bb9cf6df389f8efadad091889f9f8a3633ac6ee7250cc0df54a65d"
+    "sha256": "0ba6b3420233b45c6b32dbe1be28c61fec285b3aefc4e45e3063558ff5badc06"
   },
   {
     "file": "bear-shadow.png",
@@ -1266,7 +1266,7 @@
     "layer": "cub",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "b355ce7a7377afff5b06cb28db40a77caf934e32d4fde930d32cd48ccb0cbc98"
+    "sha256": "aa758387612a50244c6168f627d0f62d18834078efaad6f8e860dc3259e18af3"
   },
   {
     "file": "cub-shadow.png",
@@ -1309,7 +1309,7 @@
     "layer": "tulip",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "5fbe2e879cc7ef587c7eec6656991d14e6f383640d043606c450b53514600a1d"
+    "sha256": "6b6c8208b38a1c0c9cb4dde6ba6a244c29f9493bc04bc85e9618293508d63c4b"
   },
   {
     "file": "tulip-shadow.png",

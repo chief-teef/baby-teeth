@@ -1,3 +1,4 @@
+import {opal} from './opal.mjs';
 // Original desk toys, modelled and lit like props.mjs. One unit is 4 art pixels; boxes match `base` in sizes.js.
 import {renderSolid,box,cylinder,sphere,capsule,ellipsoid,torus,extrude,union,blend,cut,intersect,turn,noise} from './render.mjs';
 const density=8,draw=(name,width,height,options)=>({name,width,height,density,...renderSolid({width,height,density,ambient:.36,...options}),width,height});
@@ -13,6 +14,10 @@ const SEA=['#22304f','#2f4570','#416193','#5a80b3','#7ca2cd','#a8c7e4','#d9ebf7'
 const BRICK=['#4f221f','#75332b','#9b4a39','#bd664c','#d98a69','#efb493'];
 const BARK=['#2f1b18','#4b2b22','#6b4030','#8c5840','#ab7555','#c99874','#e6c4a2'];
 const HONEY=['#5f3a1c','#875527','#b07838','#d09b52','#e6bb78','#f5d9a4','#fff2d4'];
+const CHOCOLATE=['#1a0c0a','#2a1410','#3b1d15','#4f291c','#663726','#855039','#b98468'];
+const COCOA=['#5a3223','#794a34','#98654a','#b58365','#cfa486','#e8c9b0'];
+const LATTE=['#5f412d','#7f5b41','#a07a5a','#bd9874','#d2b08c','#e4c9a8','#f6e6cf'];
+const CLOUD=['#4f6da3','#6687bd','#7fa2d3','#9abbe4','#b4d0f0','#cfe2f8','#eef6ff'];
 const LEAF=['#173a25','#225234','#327146','#48925a','#6cb377','#9dd29b','#d6efc6'];
 const CLAY=['#5c2a20','#83402e','#ab5a3e','#cd7a55','#e59c76','#f6c3a1'];
 const TULIP=['#6d1a3c','#9c2750','#cc3f66','#ec6480','#fb8f9c','#ffbcbd','#ffe3dc'];
@@ -51,14 +56,16 @@ const jester=()=>{
  {...vinyl,shape:union(sphere(3.1,28,3.2,1.3),sphere(16.9,28,3.2,1.3)),ramp:CREAM},
  {shape:union(...[23.6,26,28.4].map(y=>sphere(10,y,y>27?3.7:4.1,.6))),ramp:GOLD.slice(2),gloss:.7},
  {...vinyl,shape:blend(.7,ellipsoid(6.8,32.4,1.8,2.6,1.5,3.2),capsule([7,29.4,.6],[6.9,31.6,.8],1.8,1.5)),ramp:TEAL},{...vinyl,shape:blend(.7,ellipsoid(13.2,32.4,1.8,2.6,1.5,3.2),capsule([13,29.4,.6],[13.1,31.6,.8],1.8,1.5)),ramp:BERRY}]});};
-// A plump narwhal with a spiral tusk.
-const narwhal=()=>{const tusk=[[8.6,6.8,1.6],[.9,1,2]];return draw('narwhal',32,20,{tilt:8,outline:'#1a2440',parts:[
- {...vinyl,shape:blend(2.4,ellipsoid(13.4,11.6,0,8.6,6.6,6.2),ellipsoid(19.4,12.4,-.4,6.4,4.8,4.4),capsule([22.6,12.6,-.6],[27.8,8.2,-.6],2.7,1.2)),ramp:SEA.slice(0,7),
-  paint:p=>{const x=p[0],y=p[1];if(p[2]>3.4&&smile(p,7.4,13.3,1.3,.2))return SEA.slice(0,2);if(p[2]>2&&near(p,10.6,13.9,1.05))return PINK.slice(1);if(y>14.6+.5*Math.sin(x*.55)+Math.max(0,x-20)*.12)return MILK.slice(1);return [[14,6.6,.75],[16.4,7.8,.95],[19,8.4,.7],[17.6,10,.5],[21.2,10,.75],[12.4,7.6,.45],[23.4,9.8,.5],[20,11.6,.45]].some(([a,b,r])=>near(p,a,b,r))?SEA.slice(0,4):null;}},
- {...vinyl,shape:blend(.7,capsule([27.6,8.4,-.6],[25.2,3.8,.2],1.25,.75),capsule([27.6,8.4,-.6],[30.9,5.4,-1],1.25,.75)),ramp:SEA.slice(0,7)},
- {...vinyl,shape:blend(.5,capsule([14.4,14.6,4.6],[17.4,17.6,5.6],1.6,.95)),ramp:SEA.slice(0,6)},
- {shape:capsule(...tusk,1.15,.28),ramp:CREAM.slice(1),gloss:.55,bump:p=>.16*Math.sin(((p[0]-8.6)*-.8+(p[1]-6.8)*-.6)*4+(p[0]*.6-p[1]*.8)*2),paint:p=>Math.sin(((p[0]-8.6)*-.8+(p[1]-6.8)*-.6)*4+(p[0]*.6-p[1]*.8)*2)<-.55?GOLD.slice(1,5):null},
- ...eyes([[9,11.2,5.2]],1.15)]});};
+// A plush narwhal: matt, fuzzy and round, with a stubby padded tusk. Modelled at 32 units and enlarged to 36.
+const narwhal=()=>{const nap=p=>.045*noise(p[0]*4.5,p[1]*4.5+p[2],6),soft={gloss:.05,rim:.4},twist=p=>Math.sin(((p[0]-8.8)*-.72+(p[1]-6.4)*-.69)*3+(p[0]*.69-p[1]*.72)*1.4);
+ const art=renderSolid({width:32,height:184/9,density:9,ambient:.44,shadow:.3,tilt:8,outline:'#4d6491',parts:[
+ {...soft,bump:nap,shape:blend(3.4,ellipsoid(13.4,11.9,0,9,7.1,6.8),ellipsoid(19.4,12.8,-.4,6.6,5.3,5),capsule([22.6,12.8,-.6],[27.2,9,-.6],3.1,1.7)),ramp:CLOUD,
+  paint:p=>{const x=p[0],y=p[1];if(p[2]>3.4&&smile(p,7.2,13.7,1.3,.21))return SEA.slice(0,3);if(p[2]>2&&Math.hypot((x-10.7)/1.35,(y-14.2)/1)<1)return PINK.slice(2);if(y>15.2+.4*Math.sin(x*.55)+Math.max(0,x-20)*.12)return MILK.slice(2);return [[14,6.6,.9],[16.8,7.9,1.1],[19.8,8.8,.8],[17.8,10.6,.6],[22,10.6,.8],[12,8,.5]].some(([a,b,r])=>near(p,a,b,r))?SEA.slice(2,6):null;}},
+ {...soft,bump:nap,shape:blend(1.1,capsule([27.2,9.2,-.6],[25.4,4.6,.2],1.6,1.25),capsule([27.2,9.2,-.6],[30.1,6.3,-1],1.6,1.25)),ramp:CLOUD},
+ {...soft,bump:nap,shape:capsule([14.4,15.2,5],[17.2,17.6,6],1.9,1.4),ramp:CLOUD.slice(0,6)},
+ {shape:capsule([8.8,6.4,1.6],[2.2,1.5,2],1.45,.6),ramp:CREAM.slice(1),gloss:.1,bump:p=>.2*twist(p),paint:p=>twist(p)<-.5?GOLD.slice(2):null},
+ ...eyes([[8.9,11.4,5.7]],1.2)]});
+ return {name:'narwhal',width:36,height:23,density:8,data:art.data};};
 // An egg gentleman on his wall, plaster over the crack, with two small eggs for company.
 const egg=()=>draw('egg',28,27,{tilt:8,outline:'#33201f',parts:[
  {shape:box(14,23.4,0,13.2,3,3.6,.4),ramp:BRICK,gloss:.1,bump:p=>.12*noise(p[0]*2,p[1]*2,5),paint:p=>{const row=Math.floor((p[1]-20.4)/2),x=((p[0]+(row%2?2.4:0))%4.8+4.8)%4.8,y=(p[1]-20.4)-row*2;return x<.4||y<.36?CREAM.slice(1,5):noise(Math.floor((p[0]+(row%2?2.4:0))/4.8)*3.7,row*5.3,2)>.6?BRICK.slice(1):null;}},
@@ -91,4 +98,4 @@ const tulip=()=>draw('tulip',16,34,{tilt:8,outline:'#2c1a22',parts:[
  {shape:ellipsoid(8,25,0,4.6,.9,4.2),ramp:BARK.slice(0,4),bump:p=>.3*noise(p[0]*3,p[2]*3,2)},
  {gloss:.25,shine:18,shape:intersect(cylinder(8,29,0,4.9,4.4,.4),p=>Math.hypot(p[0]-8,p[2])-(4.9-(p[1]-25)*.17)),ramp:CLAY,paint:p=>Math.abs(p[1]-30-.5*Math.sin(p[0]*2.2))<.35?CREAM.slice(2):null},
  {gloss:.25,shape:cut(cylinder(8,25.9,0,5.6,1.25,.4),cylinder(8,24,0,4.5,1.4,.2)),ramp:CLAY.slice(1)}]});
-export const toyArt=()=>[cat(),jester(),narwhal(),egg(),bear('bear',24,30,1,BARK,HONEY.slice(2),LEAF),bear('cub',16,20,.655,HONEY,CREAM.slice(1),BERRY,1.08),tulip()];
+export const toyArt=()=>[cat(),opal(jester(),{keep:.42,seed:4}),narwhal(),opal(egg(),{keep:.34,seed:9}),bear('bear',24,30,1,CHOCOLATE,COCOA,LEAF),bear('cub',16,20,.655,LATTE,CREAM.slice(2),BERRY,1.08),opal(tulip(),{keep:.12,lift:.5,turns:2.4,seed:7,where:(x,y,L,a)=>y>24&&a>-.02})];

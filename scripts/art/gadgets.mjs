@@ -37,22 +37,28 @@ const BARS=['M10.2 10.1H23.6','M10 40.2Q13 41.2 18.4 41.2Q22.4 41.1 23.8 39.4'],
 const blendHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 export async function geekbar(){
  const {width,height}=GEEK,clampT=v=>Math.max(0,Math.min(1,v)),steps=(n,make)=>{const list=Array.from({length:n+1},(_,i)=>make(i/n));return t=>list[Math.round(clampT(t)*n)];};
- // Frosted plastic: blue round the outer edge, pink toward the panel.
+ // Glossy moulded plastic: blue round the outer edge, pink toward the panel.
  const frost=steps(16,t=>{const c=blendHex('#74a8dd','#ee86bf',t);return [blendHex(c,'#3a2450',.72),blendHex(c,'#5a3a78',.45),blendHex(c,'#8a5aa0',.24),blendHex(c,'#8a5aa0',.08),c,blendHex(c,'#ffffff',.16)];});
  // Tinted glass over brushed metal, with violet light spilling in from the side display.
- const glass=steps(40,t=>{const sheen=.5+.5*Math.sin(t*9.5-.6),violet=clampT((t-.8)/.2);let c=blendHex('#6b4458','#c896aa',sheen*.8);c=blendHex(c,'#7d5cf0',violet*.75);return [blendHex(c,'#1d0f1c',.72),blendHex(c,'#2a1526',.42),blendHex(c,'#2a1526',.12),c,blendHex(c,'#ffe6f0',.45)];});
+ const glass=steps(40,t=>{const sheen=.5+.5*Math.sin(t*9.5-.6),violet=clampT((t-.8)/.2);let c=blendHex('#4a2a40','#b87c98',sheen*sheen*.85);c=blendHex(c,'#7d5cf0',violet*.75);return [blendHex(c,'#1d0f1c',.72),blendHex(c,'#2a1526',.42),blendHex(c,'#2a1526',.12),c,blendHex(c,'#ffe6f0',.45)];});
  const outline=[[9.7,6.6],[9.7,12],[7.6,15.6],[7.6,36.2],[9.7,40],[9.7,45],[27,45],[27,6.6]],body=r=>box(13,25.4,0,12.4+r,18+r,3.3+r,3.1);
  const base=renderSolid({width,height,density:8,ambient:.42,shadow:.3,parts:[
-  {shape:box(8.9,5.2,-.2,3.8,4.6,1.9,1.8),gloss:.35,shine:24,rim:.3,ramp:frost(1),paint:p=>p[1]<2.9+((p[0]-8.9)/3.8)**2*1.3?['#7c6a80','#b59db4','#e6d3e2','#f8edf4','#ffffff']:null},
-  {shape:body(0),gloss:.3,shine:16,rim:.35,ramp:frost(1),paint:p=>frost((p[0]-1.2)/5.2)},
-  {shape:intersect(extrude(outline,0,6,.3),body(.3)),gloss:.75,shine:44,rim:.3,ramp:glass(.5),paint:p=>glass((p[0]-7.6)/17.4)}]});
+  {shape:box(8.9,5.2,-.2,3.8,4.6,1.9,1.8),gloss:.9,shine:50,rim:.4,ramp:frost(1),paint:p=>p[1]<2.9+((p[0]-8.9)/3.8)**2*1.3?['#7c6a80','#b59db4','#e6d3e2','#f8edf4','#ffffff']:null},
+  {shape:body(0),gloss:.9,shine:60,rim:.45,ramp:frost(1),paint:p=>frost((p[0]-1.2)/5.2)},
+  {shape:intersect(extrude(outline,0,6,.3),body(.3)),gloss:1,shine:70,rim:.5,ramp:glass(.5),paint:p=>glass((p[0]-7.6)/17.4)}]});
  const rnd=random(31);let sky='';const taken=[];
  for(let tries=0;taken.length<44&&tries<900;tries++){const x=Math.round(21+rnd()*36),y=Math.round(30+rnd()*64),big=taken.length<5?2:taken.length<14?1:0,space=big?7:3.2;if(taken.some(([a,b,q])=>Math.hypot(a-x,b-y)<Math.max(space,q)))continue;taken.push([x,y,space]);sky+=big?twinkle(x,y,big,['#ffe3a0','#ffd0ee','#c9e4ff'][taken.length%3]):dot(x,y,1,1,['#fff','#ffe9b8','#ffd6ee','#cfe6ff'][tries%4],f(.55+rnd()*.45));}
- const over=await paint(width,height,8,`<defs>${blur('g',.55)}${grad('shine',[[0,'#fff',.34],[1,'#fff',0]],1,0)}</defs>`
+ const over=await paint(width,height,8,`<defs>${blur('g',.55)}${grad('shine',[[0,'#fff',.42],[1,'#fff',0]],1,0)}${grad('pane',[[0,'#fff',.9],[.55,'#fff',.55],[1,'#fff',.22]])}</defs>`
   +'<path d="M9.7 7.6V12Q9.6 13 8.6 14.2Q7.6 15.3 7.6 16.6V35.4Q7.6 36.6 8.5 37.8Q9.6 39.2 9.7 40.2V43" fill="none" stroke="#4a2440" stroke-width=".5" opacity=".85"/>'
-  +'<path d="M19.4 12.6H20.8V38.6H19.4Z" fill="#ffe6ee" opacity=".2"/><path d="M8.6 16.4H13.4L10 37H8.6Z" fill="url(#shine)"/><path d="M10.6 12.4H21" stroke="#8dff6a" stroke-width=".34" opacity=".5"/>'
-  +bars('#5df02c','#d8ffb8')+sky+'<path d="M11 8.35H22.4" stroke="#ffe9f2" stroke-width=".4" stroke-linecap="round" opacity=".8"/>'
-  +'<path d="M1.7 12V38" stroke="#fff" stroke-width=".45" stroke-linecap="round" opacity=".4"/>'+lettering(7.7,37.7,'#7a3f7c').replaceAll('opacity="1"','opacity=".7"')+lettering(7,37,'#fff6dc'));
+  +'<path d="M8.6 16.6H12.6L10.4 36.4H8.6Z" fill="url(#shine)"/><path d="M10.6 12.4H21" stroke="#8dff6a" stroke-width=".34" opacity=".5"/>'
+  +bars('#5df02c','#d8ffb8')+sky
+  // The clear shell is thick: its rim shows a dark line inside a bright one, and it mirrors a window and a lamp.
+  +'<path d="M10.2 8.9H22.2Q24 9 24 11.2V39.4Q24 42.3 21.4 42.3H10.2" fill="none" stroke="#3a1a4a" stroke-width=".42" opacity=".6"/><path d="M10.4 8.2H22.4Q24.7 8.3 24.7 11V24" fill="none" stroke="#fff" stroke-width=".45" stroke-linecap="round" opacity=".95"/><path d="M24.7 27V38.6Q24.6 41.6 22.6 42.7" fill="none" stroke="#e3d2ff" stroke-width=".42" stroke-linecap="round" opacity=".75"/>'
+  +'<path d="M18.9 11.8H21.7L20.9 27.4H18.5Z" fill="url(#pane)"/><path d="M22.3 11.8H22.9L22.2 27.4H21.6Z" fill="#fff" opacity=".6"/><path d="M18.4 29.2H20.8L20.4 38H18Z" fill="#fff" opacity=".2"/><path d="M11 42.6H20" stroke="#ffd9ec" stroke-width=".42" stroke-linecap="round" opacity=".7"/>'
+  // Shell and mouthpiece: one long hard highlight, a softer bounce beside it, and a hot spot on each curve.
+  +'<path d="M1.75 11.6V32" stroke="#fff" stroke-width=".85" stroke-linecap="round" opacity=".95"/><path d="M1.75 34V37.4" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".75"/><path d="M2.5 9.6Q3 8.7 4.4 8.5H8.6" fill="none" stroke="#fff" stroke-width=".6" stroke-linecap="round" opacity=".9"/><path d="M3.4 42.6H8.8" stroke="#ffe3f4" stroke-width=".42" stroke-linecap="round" opacity=".75"/>'
+  +'<path d="M6.35 3.6V6.6" stroke="#fff" stroke-width=".8" stroke-linecap="round"/><path d="M11.7 3.2V6.4" stroke="#fff" stroke-width=".4" stroke-linecap="round" opacity=".6"/><path d="M6.4 2.6Q8.8 4 11.4 2.6" fill="none" stroke="#c48bb4" stroke-width=".4" opacity=".7"/>'
+  +lettering(7.7,37.7,'#7a3f7c').replaceAll('opacity="1"','opacity=".7"')+lettering(7,37,'#fff6dc'));
  return {data:await sharp(base.data,{raw:{width:base.width,height:base.height,channels:4}}).composite([{input:over.data,raw:{width:base.width,height:base.height,channels:4},blend:'atop'}]).raw().toBuffer(),width:base.width,height:base.height};
 }
 // Picked up, the light bars turn orange and the display on the side comes on: a ring round an X between two readings.

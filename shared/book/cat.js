@@ -1,9 +1,10 @@
 // The desk cat plays when tapped: zoomies one time, a roll onto her back the next. She is an ordinary prop otherwise,
 // so dragging still picks her up. While she runs the world sees a fast body and everything in her way gets pushed.
+import {ART} from './art-version.js';
 const RUN_MS=1900,ROLL_MS=2300;
 export function mountCat(element,body,world,base){
  const events=new AbortController(),options={signal:events.signal},act=document.createElement('span'),sheet=document.createElement('span');
- act.className='cat-act';act.ariaHidden='true';act.append(sheet);element.append(act);for(const name of ['run','roll'])element.style.setProperty(`--cat-${name}`,`url("${new URL(`${base}book/cat-${name}.png`,document.baseURI)}")`);
+ act.className='cat-act';act.ariaHidden='true';act.append(sheet);element.append(act);for(const name of ['run','roll'])element.style.setProperty(`--cat-${name}`,`url("${new URL(`${base}book/cat-${name}.png?v=${ART}`,document.baseURI)}")`);
  let still=false,frame=0,timer=0,turn=0,down=null,motion=null,playing='';
  function stop(){cancelAnimationFrame(frame);clearTimeout(timer);frame=timer=0;motion?.cancel();motion=null;if(!playing)return;if(playing==='run'){body.vx*=.25;body.vy*=.25;}playing='';element.classList.remove('cat-running','cat-rolling','cat-right');}
  function run(){

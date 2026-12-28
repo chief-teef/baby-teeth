@@ -1,7 +1,8 @@
+import {ART} from './art-version.js';
 import {PROPS,worldSize,UNITS_PER_CM} from './sizes.js';
 // One pickup lifecycle for desk objects. The world (physics.js) owns motion; this file owns pointers, keys and drawing.
 export function propBody(world,kind,element,base){
- const p=PROPS[kind],shadow=new Image();shadow.className='prop-shadow';shadow.alt='';shadow.src=`${base}book/${kind}-shadow.png`;
+ const p=PROPS[kind],shadow=new Image();shadow.className='prop-shadow';shadow.alt='';shadow.src=`${base}book/${kind}-shadow.png?v=${ART}`;
  const fit=()=>{const unit=body.box[0]/worldSize(kind)[0]*4;shadow.style.width=shadow.naturalWidth*unit+'px';shadow.style.height=shadow.naturalHeight*unit+'px';};shadow.onload=fit;
  element.prepend(shadow);const body=world.add(kind,{fit,kind,element,box:p.base,k:1,tall:p.tall??0,thick:p.thick??.4,mass:p.mass,grip:p.grip,spin:!!p.spin,roll:!!p.roll});return body;
 }

@@ -91,3 +91,5 @@
 :is(.cat-running,.cat-rolling)>:is(.prop-art,.prop-shadow){visibility:hidden}.still>.cat-act>span{animation:none}
 @keyframes cat-gallop{from{background-position-x:0}to{background-position-x:100%}}@keyframes cat-bat{from{background-position-x:0}to{background-position-x:100%}}
 @media(prefers-reduced-motion:reduce){.cat-act>span{animation:none!important}}
+/* The pot is white first; its shimmer is only a hint. */
+.desk-tulip>.opal-sheen{opacity:.42}

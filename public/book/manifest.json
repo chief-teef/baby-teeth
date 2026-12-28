@@ -480,7 +480,7 @@
     "layer": "grinder",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "a738982a7cf65057f91c6b8649100f5de8ce4231388bc5049fb46cc5fd5c9099"
+    "sha256": "49acd64a4622e4533836856a55dd281bab46212624e7bc74483fa0f735053c44"
   },
   {
     "file": "grinder-shadow.png",
@@ -523,7 +523,7 @@
     "layer": "grinder-top",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "b8b06a60d80e92fa0ecadacf4b3d332228b19b920f9b061331a099535730107a"
+    "sha256": "c5add8e550b70df1f5e8e7461e7102e85774a6a6a0034d09bbf8f8accd2bdaba"
   },
   {
     "file": "grinder-well.png",
@@ -546,7 +546,7 @@
     "layer": "grinder-well",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "5fdc6e127527a69c84acbf86e070c7709439abf595a1f0c724af49d91e5d0c98"
+    "sha256": "8d08559c6fab10ad260bec7e2fbcdba0b6eea4855382a608e2ddc91ac07ad035"
   },
   {
     "file": "page-corner.png",
@@ -856,7 +856,7 @@
     "layer": "muscle",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "a6ad40d88d6c6dfd936ea94a13ba3224d5c1ab0866d43ec6147314c34c31937f"
+    "sha256": "13a11ff788f04d49126e5ad18ca3cbe0df2429e69a463e07caf70d9f90370185"
   },
   {
     "file": "muscle-shadow.png",
@@ -1051,7 +1051,7 @@
     "layer": "cat",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "0f0af93a5423aa58a6133b9a42b798d506c77475ec2d2a95b315cc843a801315"
+    "sha256": "ab86c303a2874fbc0f9cd1ee7396c3f07a34cc454aa12b4a14e87bb36fa00986"
   },
   {
     "file": "cat-shadow.png",
@@ -1071,7 +1071,7 @@
     "layer": "cat-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of cat",
-    "sha256": "df36dece426dbafb9fac178c4edea3ae03fccb9a20d64a99cecd47d4b05877ac"
+    "sha256": "1471a46a685807760fb4952b3e22709a3731596afdac2696c31d4dbba52e24c7"
   },
   {
     "file": "jester.png",
@@ -1094,7 +1094,7 @@
     "layer": "jester",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "4a9fe48957762903dc78036854c1a286de08f36baa8f087027e15a2e3a66e531"
+    "sha256": "ef7ba052c56719fc5e6394e0db9673c368df6bbef772d56787ce8f5a3efec69d"
   },
   {
     "file": "jester-opal.png",
@@ -1114,7 +1114,7 @@
     "layer": "jester-opal",
     "license": "CC0-1.0",
     "source": "Where the opal shimmer shows on jester",
-    "sha256": "528e9b0d8a04c1d229bcf547390adc325d605c594d47dab39145321dc32f3dff"
+    "sha256": "626c3d3caf1ef827addae81e81dc06477dfe33e27bb9f02fc8f3bbda7dd7cfe6"
   },
   {
     "file": "jester-shadow.png",
@@ -1134,7 +1134,7 @@
     "layer": "jester-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of jester",
-    "sha256": "1f333ef78bbc0713e9c1c312526ec6f2c25d01aef87f3020a1ada03f9291f5f5"
+    "sha256": "cf0f5a214b232b4147fa84992d04679805bbf89a4adf5fbbfc2b2e06f6e29451"
   },
   {
     "file": "narwhal.png",
@@ -1200,7 +1200,7 @@
     "layer": "egg",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "ff42f3122f76e37536236964db2fbd2b8ffaff981915eefdb106a3e9b91a952a"
+    "sha256": "78a93aa236b08b97596540ab88b18f73989aabdf0cbe39ae5b536eba4f702e5f"
   },
   {
     "file": "egg-opal.png",
@@ -1263,7 +1263,7 @@
     "layer": "bear",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "0ba6b3420233b45c6b32dbe1be28c61fec285b3aefc4e45e3063558ff5badc06"
+    "sha256": "5d0d8288f3c5681deb50747726230f71210381ff9556cb44febec7143f3831fa"
   },
   {
     "file": "bear-shadow.png",
@@ -1306,7 +1306,7 @@
     "layer": "cub",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "aa758387612a50244c6168f627d0f62d18834078efaad6f8e860dc3259e18af3"
+    "sha256": "9ad76cb21c6ca339b4df3237e2d50816496c2bacdd1cd192b81380386f7b9d6b"
   },
   {
     "file": "cub-shadow.png",
@@ -1349,7 +1349,7 @@
     "layer": "tulip",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "6b6c8208b38a1c0c9cb4dde6ba6a244c29f9493bc04bc85e9618293508d63c4b"
+    "sha256": "8ed17f16ff21b4e8102e8c1382604cd478a842252ab218ab7a217e029f936fb7"
   },
   {
     "file": "tulip-shadow.png",

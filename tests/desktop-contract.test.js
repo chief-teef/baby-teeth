@@ -75,4 +75,8 @@ test('one world: every desk object keeps its true size beside the book at every 
  // One pixel size: each sprite has exactly one pixel for every four book units.
  for(const kind of Object.keys(PROPS).filter(k=>k!=='lighter')){const [pw,ph]=manifest.get(kind+'.png').sourcePixelSize,[w,h]=worldSize(kind);assert.ok(Math.abs(pw-w/4)<=.5&&Math.abs(ph-h/4)<=.5,kind+' sits on the shared pixel grid');assert.ok(manifest.has(kind+'-shadow.png'),kind+' casts a shadow');}
 });
-
+test('sprite addresses carry the current art version, so visitors never keep an old picture',async()=>{
+ const {ART}=await import('../shared/book/art-version.js'),{createHash}=await import('node:crypto'),{readdirSync}=await import('node:fs'),manifest=JSON.parse(readFileSync('public/book/manifest.json','utf8'));
+ assert.equal(ART,createHash('sha256').update(manifest.filter(m=>/\.(png|wav)$/.test(m.file)).map(m=>m.file+m.sha256).sort().join()).digest('hex').slice(0,10));
+ for(const file of readdirSync('shared/book').filter(f=>f.endsWith('.js')))assert.doesNotMatch(readFileSync('shared/book/'+file,'utf8'),/book\/[^\s"'`]*\.png(?!\?v=)/,file);
+});

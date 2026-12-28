@@ -1,3 +1,4 @@
+import {ART} from './art-version.js';
 import {deskLayout,safeViewport,TOYS} from './camera.js';
 import {mountLighter} from './lighter.js';
 import {movableProp,propBody,paintBody} from './prop.js';
@@ -14,15 +15,15 @@ export function mountDesk(root,base,{bookRect=()=>null,wantDesk=()=>{}}={}){
  const plane=document.createElement('div'),wood=desk.firstElementChild;plane.className='desk-plane';root.append(plane);let knob=null;
  const world=createWorld({bounds:()=>({w:root.clientWidth,h:root.clientHeight,s:scale}),book:bookRect,paint(b){paintBody(b);knob?.follow(b);}});let scale=1;
  const lighter=mountLighter(plane,base,world,b=>knob?.show(b)),props=[['lighter',lighter]],objects={};let player,herbs,compact=null,width=0,height=0;
- for(const [kind,label] of [['jar','Glass herb jar'],['grinder','Pink herb grinder'],['pipe','Pink glass pipe'],['cat','Tortoiseshell cat with white socks'],['jester','Jester bunny'],['bear','Big bear'],['cub','Little bear'],['tulip','Potted tulip'],['egg','Egg on a brick wall'],['mp3','Pink MP3 player'],['narwhal','Narwhal'],['muscle','Orange toy car'],['hotrod','Blue toy car'],['ashtray','Puppy ashtray'],['geekbar','Geek Bar vape']]){
+ for(const [kind,label] of [['jar','Glass herb jar'],['grinder','Metallic pink herb grinder'],['pipe','Pink glass pipe'],['cat','Tortoiseshell cat with white socks'],['jester','Jester bunny'],['bear','Big bear'],['cub','Little bear'],['tulip','Potted tulip'],['egg','Egg on a brick wall'],['mp3','Pink MP3 player'],['narwhal','Narwhal'],['muscle','Yellow toy car'],['hotrod','Blue toy car'],['ashtray','Puppy ashtray'],['geekbar','Geek Bar vape']]){
   const element=document.createElement(TOYS.includes(kind)?'button':'div');element.className=`desk-prop desk-${kind}${TOYS.includes(kind)?' desk-toy':''}`;objects[kind]=element;
   if(element.tagName!=='BUTTON'){element.tabIndex=0;element.setAttribute('role','group');}
-  element.innerHTML=`<img class="prop-art" src="${base}book/${kind}.png" alt="">`;
+  element.innerHTML=`<img class="prop-art" src="${base}book/${kind}.png?v=${ART}" alt="">`;
   if(OPAL.includes(kind))addSheen(element,kind,base);
-  if(kind==='grinder')element.insertAdjacentHTML('beforeend',`<img class="grinder-top" src="${base}book/grinder-top.png" alt="">`);
-  if(kind==='pipe')element.insertAdjacentHTML('beforeend',`<img class="pipe-herbs" src="${base}book/oregano.png" alt="">`);
-  if(kind==='narwhal')element.insertAdjacentHTML('beforeend',`<img class="narwhal-spout" src="${base}book/steam.png" alt="">`);
-  if(kind==='geekbar')element.insertAdjacentHTML('beforeend',`<img class="geekbar-screen" src="${base}book/geekbar-screen.png" alt=""><img class="geekbar-vapor" src="${base}book/steam.png" alt="">`);
+  if(kind==='grinder')element.insertAdjacentHTML('beforeend',`<img class="grinder-top" src="${base}book/grinder-top.png?v=${ART}" alt="">`);
+  if(kind==='pipe')element.insertAdjacentHTML('beforeend',`<img class="pipe-herbs" src="${base}book/oregano.png?v=${ART}" alt="">`);
+  if(kind==='narwhal')element.insertAdjacentHTML('beforeend',`<img class="narwhal-spout" src="${base}book/steam.png?v=${ART}" alt="">`);
+  if(kind==='geekbar')element.insertAdjacentHTML('beforeend',`<img class="geekbar-screen" src="${base}book/geekbar-screen.png?v=${ART}" alt=""><img class="geekbar-vapor" src="${base}book/steam.png?v=${ART}" alt="">`);
   if(kind==='mp3'){const control=document.createElement('button');control.className='mp3-handle';control.textContent='♡';control.ariaLabel='Toggle music screen';control.setAttribute('aria-expanded',String(element.classList.contains('awake')));control.onclick=()=>{if(compact&&world.view.s!==1)wantDesk();element.classList.toggle('awake');control.setAttribute('aria-expanded',String(element.classList.contains('awake')));};element.append(control);player=mountMusicPlayer(element,base);}
   element.ariaLabel=`Pick up ${label} · arrow keys move · Escape puts down${kind==='cat'?' · P plays':''}`;plane.append(element);props.push([kind,movableProp(plane,element,element,{world,body:propBody(world,kind,element,base),pickup(){knob.show(world.bodies.get(kind));if(kind==='pipe')herbs.smoke();}})]);
  }

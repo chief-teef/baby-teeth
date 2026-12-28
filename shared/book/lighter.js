@@ -1,10 +1,11 @@
+import {ART} from './art-version.js';
 import {movableProp,propBody} from './prop.js';
 import {flamePainter} from './fire.js';
 // The flame lives in a 96x112 box, painted at three times that so its shading stays fine.
 const FINE=3;
 export function mountLighter(root,base,world,pickedUp=()=>{}){
  const button=document.createElement('button');button.className='desk-prop desk-lighter';button.ariaLabel='Pick up lighter · arrow keys move · Escape puts down';
- button.innerHTML=`<span class="lighter-rig" aria-hidden="true"><canvas width="${96*FINE}" height="${112*FINE}"></canvas><span class="lighter-shell prop-art"><img class="lighter-lid" src="${base}book/lighter-lid.png" alt=""><img class="lighter-body" src="${base}book/lighter.png" alt=""></span></span>`;
+ button.innerHTML=`<span class="lighter-rig" aria-hidden="true"><canvas width="${96*FINE}" height="${112*FINE}"></canvas><span class="lighter-shell prop-art"><img class="lighter-lid" src="${base}book/lighter-lid.png?v=${ART}" alt=""><img class="lighter-body" src="${base}book/lighter.png?v=${ART}" alt=""></span></span>`;
  root.append(button);const ctx=button.querySelector('canvas').getContext('2d'),flame=flamePainter(96*FINE,112*FINE,48.5*FINE,91*FINE);let held=false,paused=false,reduced=false,frame=0,last=0,lean=0,wind=0,tilt=0,ignition=0,flight=null;
  function clear(){cancelAnimationFrame(frame);frame=0;tilt=wind=lean=0;ctx.clearRect(0,0,96*FINE,112*FINE);button.classList.remove('ignited');button.style.setProperty('--tilt','0deg');}
  function draw(time,grow=1){ctx.clearRect(0,0,96*FINE,112*FINE);ctx.drawImage(flame.paint({time,height:31*FINE*grow*(1-Math.min(.25,Math.abs(lean)*.3)),width:6.2*FINE*(.6+.4*grow),lean}),0,0);}

@@ -39,15 +39,20 @@ function dust(){
 // The owner's own mushroom grinder: metallic pink, pointed cap with a violet edge, silver dots, rounded base.
 // One camera for body, bowl and lid, so the three images line up when stacked.
 const GRIND={tilt:19,outline:'#4f2350'},RIM=15.4;
-const ROSE=['#43204c','#65295f','#8a3575','#ab4488','#c85595','#dc69a3','#ea80b1','#f39ac1','#fcc0d9'],VIOLET=['#43204c','#5e3a78','#7f55a0','#a274c4','#c29ae0','#ddc0f2','#f3e4ff'],SILVER=['#77738a','#a3a1b0','#c6c6ce','#dcdde0','#eeefee','#ffffff'];
-const dots=(p,y,count,size,offset)=>{const angle=Math.atan2(p[0]-14,p[2])-offset,step=Math.PI*2/count,near=angle-Math.round(angle/step)*step;return Math.hypot(near*Math.hypot(p[0]-14,p[2]),p[1]-y)<size?SILVER:null;};
+const ROSE=['#43204c','#65295f','#8a3575','#ab4488','#c85595','#dc69a3','#ea80b1','#f39ac1','#fcc0d9'],VIOLET=['#43204c','#5e3a78','#7f55a0','#a274c4','#c29ae0','#ddc0f2','#f3e4ff'];
+const dots=(p,y,count,size,offset)=>{const angle=Math.atan2(p[0]-14,p[2])-offset,step=Math.PI*2/count,near=angle-Math.round(angle/step)*step;return Math.hypot(near*Math.hypot(p[0]-14,p[2]),p[1]-y)<size;};
 const cap=blend(5,ellipsoid(14,11.2,0,13.4,1.7,13.4),ellipsoid(14,10.4,0,11.4,6.2,11.4),ellipsoid(14,8.4,0,7.4,5.6,7.4));
-const metal={ramp:ROSE,gloss:.3,shine:12,rim:.2};
-const grinder=()=>draw(28,28,{...GRIND,parts:[{...metal,shape:cylinder(14,18.6,0,10.8,3.2,.3),paint:p=>dots(p,18.8,6,2.1,-.3)},{shape:cylinder(14,22,0,10.6,.35,.1),ramp:ROSE.slice(5),glow:true},{...metal,shape:intersect(ellipsoid(14,21.6,0,10.7,5.2,10.7),box(14,25.2,0,14,3,14,.1)),paint:p=>dots(p,25.3,6,1.7,.25)}]});
-const grinderTop=()=>draw(28,28,{...GRIND,parts:[{...metal,shape:cap,paint:(p,n)=>Math.hypot(p[0]-14,p[2])>12.4&&n[1]>-.55?VIOLET:null},{...metal,shape:cylinder(14,13.6,0,10.7,1.8,.2),paint:p=>dots(p,14.2,7,1.35,.2)}]});
+// Polished metal mirrors the room: hard bright and dark bands that run around the form, instead of soft shading.
+const ROOM=[[-3.2,.35],[-1.75,.12],[-1.3,.5],[-1.02,.2],[-.72,.95],[-.5,1],[-.34,.55],[.05,.3],[.42,.12],[.62,.62],[.76,.8],[.9,.34],[1.3,.08],[1.65,.42],[3.2,.35]];
+const mirror=colors=>{const steps=Array.from({length:25},(_,i)=>{const v=i/24*(colors.length-1),k=Math.min(colors.length-2,Math.floor(v)),mix=(a,b,t)=>'#'+[1,3,5].map(c=>Math.round(parseInt(a.slice(c,c+2),16)*(1-t)+parseInt(b.slice(c,c+2),16)*t).toString(16).padStart(2,'0')).join(''),c=mix(colors[k],colors[k+1],v-k);return [mix(c,colors[0],.45),mix(c,colors[0],.15),c,mix(c,'#ffffff',.12)];});
+ return (p,n)=>{let a=Math.atan2(p[0]-14,p[2])+(n?n[1]*.22:0);a=Math.max(-3.2,Math.min(3.2,a));const i=ROOM.findIndex(([x])=>x>=a),[x0,y0]=ROOM[Math.max(0,i-1)],[x1,y1]=ROOM[Math.max(1,i)],v=y0+(y1-y0)*(a-x0)/(x1-x0||1);return steps[Math.round(Math.max(0,Math.min(1,v))*24)];};};
+const STEEL=['#4a4660','#77738a','#a3a1b0','#c6c6ce','#eeefee','#ffffff'],rosy=mirror([...ROSE,'#fff2f8']),violet=mirror([...VIOLET,'#ffffff']),steel=mirror(STEEL);
+const metal={ramp:ROSE,gloss:.7,shine:40,rim:.3};
+const grinder=()=>draw(28,28,{...GRIND,parts:[{...metal,shape:cylinder(14,18.6,0,10.8,3.2,.3),paint:(p,n)=>dots(p,18.8,6,2.1,-.3)?steel(p,n):rosy(p,n)},{shape:cylinder(14,22,0,10.6,.35,.1),ramp:ROSE.slice(5),glow:true},{...metal,shape:intersect(ellipsoid(14,21.6,0,10.7,5.2,10.7),box(14,25.2,0,14,3,14,.1)),paint:(p,n)=>dots(p,25.3,6,1.7,.25)?steel(p,n):rosy(p,n)}]});
+const grinderTop=()=>draw(28,28,{...GRIND,parts:[{...metal,shape:cap,paint:(p,n)=>Math.hypot(p[0]-14,p[2])>12.4&&n[1]>-.55?violet(p,n):rosy(p,n)},{...metal,shape:cylinder(14,13.6,0,10.7,1.8,.2),paint:(p,n)=>dots(p,14.2,7,1.35,.2)?steel(p,n):rosy(p,n)}]});
 function grinderWell(){
  const pins=[];for(let i=0;i<13;i++){const a=i<4?i*1.57+.4:i*.698+.3,r=i<4?3.2:6.8;pins.push(box(14+Math.cos(a)*r,17.6,Math.sin(a)*r,.38,1,.38,.15));}
- const image=draw(28,28,{...GRIND,outline:null,ambient:.36,parts:[{...metal,shape:cut(cylinder(14,18.6,0,10.8,3.2,.3),cylinder(14,15.5,0,9.4,3.2,.3)),paint:p=>Math.hypot(p[0]-14,p[2])<9.55&&p[1]>RIM+.3?PLUM:null},{shape:union(...pins),ramp:ROSE.slice(2,8),gloss:.4}]});
+ const image=draw(28,28,{...GRIND,outline:null,ambient:.36,parts:[{...metal,shape:cut(cylinder(14,18.6,0,10.8,3.2,.3),cylinder(14,15.5,0,9.4,3.2,.3)),paint:(p,n)=>Math.hypot(p[0]-14,p[2])<9.55&&p[1]>RIM+.3?PLUM:rosy(p,n)},{shape:union(...pins),ramp:ROSE.slice(2,8),gloss:.4}]});
  // Keep only the mouth of the bowl; the body image shows everything below the rim.
  const W=image.width,ct=Math.cos(GRIND.tilt*Math.PI/180),st=Math.sin(GRIND.tilt*Math.PI/180),cy=14+(RIM-14)*ct;
  for(let j=0;j<image.height;j++)for(let i=0;i<W;i++){const e=Math.hypot(((i+.5)/density-14)/10.8,((j+.5)/density-cy)/(10.8*st));if(e>1)image.data[(j*W+i)*4+3]=0;}
@@ -102,13 +107,13 @@ function car({body,cabin,panes,wheels,radius,ramp,outline,paint,extra=[]}){
  return draw(24,10,{outline,tilt:12,ambient:.34,parts:[{shape:cut(extrude(body,0,3,.55),...arches),ramp,gloss:.6,shine:26,paint},{shape:extrude(cabin,0,2.3,.5),ramp,gloss:.6,shine:26},
   {shape:union(...panes.map(points=>extrude(points,2.1,.42,.12))),ramp:PANE,gloss:.7,shine:14,paint:p=>{const v=(p[0]+p[1]*.8)%3.1;return v>.5&&v<1.1?PANE.slice(2):PANE.slice(0,5);}},...wheels.flatMap(([x,y])=>wheel(x,y,radius)),...extra]});
 }
-const muscle=()=>car({outline:'#5f2a22',ramp:RUST,radius:1.75,wheels:[[4.9,7.2],[18.7,7.2]],
+const muscle=()=>car({outline:'#5c4312',ramp:YELLOW,radius:1.75,wheels:[[4.9,7.2],[18.7,7.2]],
  body:[[.7,4.5],[1.2,3.95],[9,3.7],[17.5,3.6],[22.4,3.5],[23.3,4],[23.2,7],[.9,7.2]],cabin:[[8.6,4.2],[11.2,1.25],[15.4,1.2],[19.6,4.2]],
  panes:[[[9.9,3.7],[11.5,1.85],[13.1,1.8],[13.1,3.7]],[[13.7,3.7],[13.7,1.8],[15.2,1.85],[17.2,3.7]]],
- paint:p=>p[2]>2.7&&(Math.abs(p[0]-9.3)<.13||Math.abs(p[0]-14.3)<.13)&&p[1]<6.6?RUST.slice(0,3):p[2]>2.7&&p[1]>6.35?['#4a2226','#6e2d2c','#96421f']:null,
- extra:[{shape:union(box(.95,6.3,0,.45,.35,3.2,.2),box(23,6.1,0,.45,.35,3.2,.2)),ramp:CHROME,gloss:.6},{shape:box(.95,5.1,2.2,.35,.55,.85,.2),ramp:LAMP,glow:true},{shape:box(23.05,4.9,2.1,.3,.5,.95,.15),ramp:TAIL,gloss:.4},
-  {shape:box(13.1,4.75,3.05,.55,.14,.12,.08),ramp:CHROME},{shape:box(2.6,5.6,3,.45,.2,.12,.08),ramp:TAIL,gloss:.3},{shape:box(5.6,3.55,0,1.7,.3,1.1,.2),ramp:RUST.slice(0,4)},{shape:box(21.9,3.2,0,.9,.22,2.8,.15),ramp:TYRE}]});
-const RUST=['#5a2430','#7a3208','#a5440d','#c4520f','#dc651a','#f47a20','#fb8a30','#ffa95a','#ffd3a0'];
+ paint:p=>p[2]>2.7&&(Math.abs(p[0]-9.3)<.13||Math.abs(p[0]-14.3)<.13)&&p[1]<6.6?YELLOW.slice(0,3):p[2]>2.7&&p[1]>6.35?['#4a3514','#6e5018','#96701f']:null,
+ extra:[{shape:union(box(.95,6.3,0,.45,.35,3.2,.2),box(23,6.1,0,.45,.35,3.2,.2)),ramp:CHROME,gloss:.6},{shape:box(.95,5.1,2.2,.35,.55,.85,.2),ramp:['#cfc3a0','#fff3c8','#ffffff'],glow:true},{shape:box(23.05,4.9,2.1,.3,.5,.95,.15),ramp:TAIL,gloss:.4},
+  {shape:box(13.1,4.75,3.05,.55,.14,.12,.08),ramp:CHROME},{shape:box(2.6,5.6,3,.45,.2,.12,.08),ramp:TAIL,gloss:.3},{shape:box(5.6,3.55,0,1.7,.3,1.1,.2),ramp:YELLOW.slice(0,4)},{shape:box(21.9,3.2,0,.9,.22,2.8,.15),ramp:TYRE}]});
+const YELLOW=['#5e4310','#86620f','#b08410','#d3a313','#eebe1c','#fdd52f','#ffe257','#ffee8c','#fff8cc'];
 const BLUE=['#14213d','#1a2c60','#1d3c9e','#234bb4','#2857c8','#2f6fe8','#4a86f2','#76a8fb','#b4d2ff'];
 function hotrod(){
  // Flame licks start behind the front wheel and thin out toward the door.

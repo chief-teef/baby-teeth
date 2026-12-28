@@ -1,11 +1,12 @@
 // The moving part of the opal finish: a rainbow and a soft glint that slide over a sprite as the light moves.
 // Light comes from the mouse, a touch or device tilt, as on the cover. Frames run only until it settles.
+import {ART} from './art-version.js';
 import {screenTilt} from './foil.js';
 export const OPAL=['jester','egg','tulip','pipe'],DETAILS=['jester','egg'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),REST=[-.25,-.3];
 // The jester and egg are opal only in places, so their shimmer uses a mask of those details instead of the whole sprite.
 export function addSheen(element,kind,base){
- const src=`${base}book/${kind}${DETAILS.includes(kind)?'-opal':''}.png`;
+ const src=`${base}book/${kind}${DETAILS.includes(kind)?'-opal':''}.png?v=${ART}`;
  const layers=['opal-hue','opal-glint'].map(name=>{const s=document.createElement('span');s.className='opal-sheen '+name;s.ariaHidden='true';s.style.maskImage=s.style.webkitMaskImage=`url("${src}")`;return s;});
  element.querySelector('.prop-art').after(...layers);
 }

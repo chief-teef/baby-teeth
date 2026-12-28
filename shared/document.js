@@ -8,6 +8,7 @@ export function resolveMediaUrl(path,base='/'){return parseMediaPath(path)?base+
 export const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function validatePost(post,{local=false}={}){
   if(post)validateFormat(post);
+  if(post?.dateText!==undefined&&(typeof post.dateText!=='string'||post.dateText.length>60||/[\p{Cc}\u2028\u2029]/u.test(post.dateText)))throw Error('Invalid entry date text.');
   if(post?.music!==undefined)validateMusic(post.music);
   if(!post||!POST_ID.test(post.id)||typeof post.title!=='string'||post.title.length>500||!Number.isFinite(Date.parse(post.created)))throw Error('Invalid entry identity or date.');
   if(post.version===2&&Object.hasOwn(post,'pages'))throw Error('V2 entries cannot contain nested pages.');
@@ -51,7 +52,7 @@ export function cleanPost(post){
     if(e.type==='drawing'){result.sourceW=e.sourceW;result.sourceH=e.sourceH;result.strokes=structuredClone(e.strokes);}
     return result;
   });
-  return {version:post.version,pageFormat:post.pageFormat,id:post.id,title:post.title.trim()?post.title:'',created:post.created,...(post.music?{music:validateMusic(post.music)}:{}),...(post.version===2?{elements:cleanElements(post.elements)}:{pages:post.pages.map(page=>({id:page.id,elements:cleanElements(page.elements)}))})};
+  return {version:post.version,pageFormat:post.pageFormat,id:post.id,title:post.title.trim()?post.title:'',created:post.created,...(post.dateText?.trim()?{dateText:post.dateText}:{}),...(post.music?{music:validateMusic(post.music)}:{}),...(post.version===2?{elements:cleanElements(post.elements)}:{pages:post.pages.map(page=>({id:page.id,elements:cleanElements(page.elements)}))})};
 }
 export const textContent=node=>node.type==='text'?node.text:(node.content||[]).map(textContent).join(node.type==='doc'?' ':'');
 export function excerpt(post){return entryElements(post).filter(e=>e.type==='text').map(e=>textContent(e.doc)).join(' ').replace(/\s+/g,' ').trim().slice(0,180);}

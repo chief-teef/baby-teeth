@@ -51,8 +51,8 @@ test('recovery migrates transactionally without replacing active or original dat
 });
 test('notebook header uses VT323 at the agreed sizes with a serif, never handwriting, fallback',()=>{
  const css=readFileSync(new URL('../shared/notebook.css',import.meta.url),'utf8'),rule=s=>css.match(new RegExp(`\.notebook-header ${s}\{([^}]*)\}`))[1];
- assert.match(rule('h2'),/font:400 52px\/52px VT323,Georgia,Gelasio,serif;/);assert.match(rule('time'),/top:112px;.*font:400 28px\/32px VT323,Georgia,Gelasio,serif/);
- for(const s of ['h2','time'])assert.doesNotMatch(rule(s),/Kalam|Caveat|cursive/);
+ assert.match(rule('h2'),/font:400 52px\/52px VT323,Georgia,Gelasio,serif;/);assert.match(rule('.notebook-date'),/top:112px;.*font:400 28px\/32px VT323,Georgia,Gelasio,serif/);
+ for(const s of ['h2','.notebook-date'])assert.doesNotMatch(rule(s),/Kalam|Caveat|cursive/);
  assert.match(readFileSync(new URL('../shared/book/theme.css',import.meta.url),'utf8'),/font-family:'VT323';src:url\('..\/..\/public\/editor\/fonts\/vt323\.woff2'\)/);
 });
 test('desk toys: Teletubby and paw sprites ship, and the huddle runs Po to Tinky Winky front to back',async()=>{

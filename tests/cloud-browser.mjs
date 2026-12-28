@@ -30,8 +30,8 @@ try{
   await page.getByRole('button',{name:'Publication',exact:true}).click();await page.getByRole('button',{name:'Publish entry',exact:true}).click();
   await page.locator('#cloud-state').getByText('Live · this revision is published',{exact:true}).waitFor();
   assert.equal(await page.locator('#fit-status').isHidden(),true);assert.equal(await page.locator('.title-error').count(),0);
-  assert.equal(await page.locator('.paper-page .notebook-header h2').isHidden(),true);assert.match(await page.locator('.paper-page .notebook-header time').textContent(),/^[a-z]{3} \d{1,2}, \d{4}$/);
-  assert.match(await page.locator('.entry span').first().textContent(),/^[a-z]{3} \d{1,2}, \d{4}$/);assert.equal(await page.locator('.entry small').first().textContent(),'Live · this revision is published');
+  assert.equal(await page.locator('.paper-page .notebook-header h2').isHidden(),true);assert.equal(await page.locator('.paper-page .notebook-date').textContent(),'');
+  assert.doesNotMatch(await page.locator('.entry span').first().textContent(),/^$|\d{4}/);assert.equal(await page.locator('.entry small').first().textContent(),'Live · this revision is published');
   assert.equal(calls[1].action,'publish');assert.equal(calls[1].baseRevision,'1'.repeat(40));
   await page.locator('.tiptap').fill('An updated public entry.');
   await page.getByRole('button',{name:'Save & update site',exact:true}).click();
@@ -42,7 +42,7 @@ try{
   await page.getByRole('button',{name:'Keep as a new copy',exact:true}).waitFor();
   assert.match(await page.locator('.tiptap').textContent(),/must not be overwritten/);
   await page.getByRole('button',{name:'Manage entries',exact:true}).click();
-  await page.getByRole('dialog').getByRole('button',{name:'oct 16, 2026 · published',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'untitled · published',exact:true}).click();
   await page.getByText('Online entry opened. Your previous local version is kept as a recovery copy.',{exact:true}).waitFor();
   assert.equal(await page.locator('.entry').count(),2);
   assert.match(await page.locator('.tiptap').textContent(),/updated public entry/);
@@ -50,11 +50,11 @@ try{
   await page.getByRole('button',{name:'Move to trash',exact:true}).click();
   await page.getByRole('button',{name:'Trash',exact:true}).click();
   await page.getByRole('button',{name:'Restore as draft',exact:true}).waitFor();
-  assert.ok(dialogs.some(m=>m.startsWith('Move “oct 16, 2026” to trash?')));
-  assert.equal(await page.getByRole('dialog').getByRole('button',{name:'oct 16, 2026 · trashed',exact:true}).isEnabled(),false);
+  assert.ok(dialogs.some(m=>m.startsWith('Move “untitled” to trash?')));
+  assert.equal(await page.getByRole('dialog').getByRole('button',{name:'untitled · trashed',exact:true}).isEnabled(),false);
   await page.getByRole('button',{name:'Restore as draft',exact:true}).click();
   await page.getByText('Trash is empty.',{exact:true}).waitFor();
   await page.locator('#cms-active').click();
-  await page.getByRole('dialog').getByRole('button',{name:'oct 16, 2026 · draft',exact:true}).waitFor();
+  await page.getByRole('dialog').getByRole('button',{name:'untitled · draft',exact:true}).waitFor();
   console.log('PASS: blank-titled (date-labelled) draft save, publish, live status, auto-update, conflict retention, and opening online entries without losing local work.');
 }finally{await browser.close();}

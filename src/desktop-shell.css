@@ -64,3 +64,5 @@ body.studio{background-color:#f7c8da;background-image:linear-gradient(45deg,#fff
 .studio .main>.context-row{position:sticky;top:calc(var(--studio-header-height,56px) + var(--studio-toolbar-height,0px));z-index:30}
 html:has(body.studio){scroll-padding-top:calc(var(--studio-header-height,56px) + var(--studio-toolbar-height,0px) + var(--studio-context-height,0px) + 8px)}
 @media(max-width:999px){.studio .main>.toolbar{position:static}.studio .main>.context-row{top:var(--studio-header-height,56px)}html:has(body.studio){scroll-padding-top:calc(var(--studio-header-height,56px) + var(--studio-context-height,0px) + 8px)}}
+
+.studio .date-field{flex:0 1 230px;min-width:150px}.studio .date-field .title{font-size:16px}

@@ -3,7 +3,7 @@ import {entryDate,geometryOverflow,entryPages,pageGeometry} from './notebook-for
 import {fontFamily,fontById} from './font-registry.js';
 export function renderNotebook(post,base='/',{deferMedia=false,pageIndex=0}={}){
  const page=entryPages(post)[pageIndex],geometry=pageGeometry(pageIndex);if(!page)throw Error('Page index out of range.');
- const header=pageIndex===0?`<header class="notebook-header">${post.title.trim()?`<h2>${esc(post.title)}</h2>`:''}<time datetime="${esc(post.publishedAt||post.created)}">${esc(entryDate(post))}</time></header>`:'';
+ const header=pageIndex===0?`<header class="notebook-header">${post.title.trim()?`<h2>${esc(post.title)}</h2>`:''}${entryDate(post)?`<span class="notebook-date">${esc(entryDate(post))}</span>`:''}</header>`:'';
  return header+`<div class="notebook-composition" data-page-index="${pageIndex}" style="top:${geometry.y}px;height:${geometry.height}px">${page.elements.map(e=>{
  const style=`left:${e.x}px;top:${e.y}px;width:${e.w}px;${e.type==='text'&&!e.fixedHeight?'min-height':'height'}:${e.h}px;transform:rotate(${e.rotation}deg)${e.type==='text'?`;--text-size:${e.fontSize??28}px;--text-font:${fontFamily(e.font)}`:''}`;
  let html;if(e.type==='text')html=renderText(e.doc);else if(e.type==='photo')html=`<img ${deferMedia?'data-src':'src'}="${esc(resolveMediaUrl(e.src,base))}" alt="${esc(e.alt)}" draggable="false" loading="lazy" decoding="async" width="${Math.round(e.w)}" height="${Math.round(e.h)}">`;

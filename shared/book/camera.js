@@ -1,7 +1,7 @@
 export const HUDDLE=['po','figurine','dipsy','tinky'];
 export function deskLayout(width,height){
  const scale=Math.max(.5,Math.min(1,width/1440,height/900)),compact=width<1280||height<850,gap=16,bottom=height-84;
- const sizes={figurine:[80*scale,116*scale],po:[80*scale,104*scale],dipsy:[80*scale,124*scale],tinky:[80*scale,132*scale],jar:[88*scale,120*scale],grinder:[112*scale,88*scale],lighter:[56*scale,116*scale],pipe:[204*scale,120*scale],mp3:compact?[88,120]:[280,460]},positions={};
+ const sizes={figurine:[80*scale,116*scale],po:[80*scale,104*scale],dipsy:[80*scale,124*scale],tinky:[80*scale,132*scale],jar:[121*scale,165*scale],grinder:[112*scale,88*scale],lighter:[56*scale,116*scale],pipe:[204*scale,120*scale],mp3:compact?[88,120]:[280,460]},positions={};
  let frame,paw=height/2;
  // Teletubby huddle in Laa-Laa's slot, front to back; each step goes right and up so heads stay visible.
  const huddle=(dx,rise)=>{const {x,y}=positions.figurine;HUDDLE.forEach((k,i)=>{positions[k]={x:x+i*dx,y:y+(HUDDLE.length-1-i)*rise};});};

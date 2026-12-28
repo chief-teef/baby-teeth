@@ -22,7 +22,7 @@ const leafy=p=>.5*noise(p[0]*1.7+p[2],p[1]*1.7,3)+.28*noise(p[0]*4,p[1]*4+p[2]*3
 const hairs=p=>noise(p[0]*3+9,p[1]*3+p[2]*2,8)>.84?HAIR:null;
 
 function jar(){
- const base={tilt:14},spots=[[5.9,24.3,1],[10.4,24.8,4],[15.4,24.2,1],[8,21,3.4],[13.2,20.7,3.6],[5.8,19.8,-1],[16.3,20,-1],[10.6,17.6,1.5],[14.4,16.9,-1],[7.3,16.6,-1.5]];
+ const base={tilt:14},spots=[[5.9,24.3,1],[10.4,24.8,4],[15.4,24.2,1],[8,21,3.4],[13.2,20.7,3.6],[5.8,19.8,-1],[16.3,20,-1],[10.6,17.6,1.5],[14.4,16.9,-1],[7.3,16.6,-1.5],[5.3,17.2,1.6],[16.6,17,1.4],[12.6,18,4],[8.3,17.7,4],[11.6,15,.8]];
  const inside=draw(22,30,{...base,parts:[{shape:union(...spots.map(([x,y,z],i)=>ellipsoid(x,y,z,2.75,2.5+i%3*.2,2.6))),ramp:GREEN,bump:leafy,paint:hairs}]});
  const shell=draw(22,30,{...base,shadow:0,outline:'#5f7a72',parts:[{shape:blend(2,cylinder(11,18,0,9.6,9.9,2.2),cylinder(11,8,0,7.8,2,.6)),ramp:GLASS,gloss:1,shine:50,rim:.5,alpha:(n,f,s)=>Math.min(1,.24+(1-f)**2*.75+s*.9+(n[0]<-.58&&n[0]>-.74&&Math.abs(n[1])<.2?.4:0)+(n[0]>.78&&n[0]<.84&&Math.abs(n[1])<.2?.2:0))}]});
  const lid=draw(22,30,{...base,outline:'#4a5a50',parts:[{shape:cylinder(11,4.2,0,8.5,2.7,.7),ramp:METAL,gloss:.6,shine:30,bump:p=>p[1]>3&&p[1]<6.4?.16*Math.max(0,Math.sin(Math.atan2(p[0]-11,p[2])*30)):0},{shape:torus(11,1.6,0,6.6,.22),ramp:METAL.slice(1,6)}]});

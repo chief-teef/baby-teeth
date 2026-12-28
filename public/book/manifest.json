@@ -20,7 +20,30 @@
     "layer": "front-cover",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/front-cover.svg",
-    "sha256": "800b31a5d3edd37101533df1801bc9a4d2578c3e805cc57e1c39b4345628f684"
+    "sha256": "b9f18f001df194f3d6ef43dcbd60f169324689159e7f28ce6c898ea6ba65f359"
+  },
+  {
+    "file": "cover-marks.png",
+    "logicalSize": [
+      988,
+      1280
+    ],
+    "sourcePixelSize": [
+      247,
+      320
+    ],
+    "pivot": [
+      32,
+      640
+    ],
+    "attachmentPoint": [
+      32,
+      640
+    ],
+    "layer": "cover-marks",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; assets/book/cover-marks.svg",
+    "sha256": "d647eb9c294d112712178ca27a48895d4f52d3102bf45130ccfc6087518d27f1"
   },
   {
     "file": "back-cover.png",
@@ -43,7 +66,7 @@
     "layer": "back-cover",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/back-cover.svg",
-    "sha256": "4a021ac3b6efe5514e2f1938b4da65bade65e5227850cd880adc7dca4fb85b80"
+    "sha256": "c27f14dea003d27e1cb1c8e227bd34a86a682a12d649cef20b081fa0405500f1"
   },
   {
     "file": "inside-cover.png",
@@ -66,7 +89,7 @@
     "layer": "inside-cover",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/inside-cover.svg",
-    "sha256": "aec05d16e95b9c33f2eaf77392213324655b9cec52ed453c6fb4ae6e4ac95699"
+    "sha256": "2e4e9d6686590231dc711287ce0ecaa3067a50b9dc71bbb499ccf626ab109bd8"
   },
   {
     "file": "spine.png",
@@ -89,7 +112,7 @@
     "layer": "spine",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/spine.svg",
-    "sha256": "f7fdda58b4cfb77a650300e3f2a3b5b9b164ec643e1754714ffd4181c4f00bd0"
+    "sha256": "23edb247374da2ebf07fd8ce7ad452974b5905714ad360d437b4e0f6b44f8ac9"
   },
   {
     "file": "paper-stack.png",
@@ -135,7 +158,7 @@
     "layer": "clasp",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/clasp.svg",
-    "sha256": "b8fed519a9ffeab997e41e4edaeba86fe85b77684304f33aadd6d7d1a87db78f"
+    "sha256": "3f5f7be27f56bfead01b8de81aa133fd48c1a4de34182d47d957d35139dae77b"
   },
   {
     "file": "clasp-anchor.png",
@@ -158,7 +181,7 @@
     "layer": "clasp-anchor",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/clasp-anchor.svg",
-    "sha256": "b31d93ff9034ccd72d470371315b701b2c93293e8c073012e1deefb86e1b0b92"
+    "sha256": "c2df446de4fba259dd22f228bd2928f00c9b899fb937f018e59639a7fd2728e1"
   },
   {
     "file": "tooth.png",
@@ -204,7 +227,7 @@
     "layer": "star",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/star.svg",
-    "sha256": "f9c3b589dba79c619f610d42fba9abd3bafbd64896888bd909a5f8beecf70d1c"
+    "sha256": "b94a77eb012d1b76e579456c0aef668dd881e390eb41670a3f7d957714c73e86"
   },
   {
     "file": "heart.png",
@@ -227,7 +250,7 @@
     "layer": "heart",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/heart.svg",
-    "sha256": "f90e8a586757aca85d206af2bfd1d70ac42c2ce59be7d295fa286587c0785832"
+    "sha256": "ac8aa5735c82d4462ae8a92c0fb3a34846c3d4b90b0205f499659b3606dc9bfe"
   },
   {
     "file": "ring-chain.png",
@@ -250,7 +273,7 @@
     "layer": "ring-chain",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/ring-chain.svg",
-    "sha256": "176769000a09a95b8fdc801dc6583dc026d7c1fbe7e2feff9923a806e1b55c24"
+    "sha256": "93c6a54afb00da582b1c2d358bde7bde3d2bf2b25e8573ee4bf59f3d87d4cee5"
   },
   {
     "file": "ribbon.png",
@@ -273,7 +296,7 @@
     "layer": "ribbon",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/ribbon.svg",
-    "sha256": "566a7b726dd498e26fc3461217e12cc55bdafbf448716bfdf6f5041cb75661e2"
+    "sha256": "e67d4fbcaf8cc502da5499887a44bef733852a02bfc3c4ab53493909928467b6"
   },
   {
     "file": "grain.png",
@@ -319,7 +342,7 @@
     "layer": "space-dither",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/space-dither.svg",
-    "sha256": "7cb7073190908f36852531cfcd7bb9645d3edee7512d5338eb4554a5c0325762"
+    "sha256": "f2e9e75c0535a00dd74dcd7866277a2f0259c0b2982842319b82d17eaa46b27c"
   },
   {
     "file": "stars.png",
@@ -342,16 +365,16 @@
     "layer": "stars",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/stars.svg",
-    "sha256": "17756fc8337753a89038a461cbec56b1e3069324b0607e77cc4bdf4b34f6c5e8"
+    "sha256": "c898ecf79484f7248105544844a854654f27cad56ab09f32defcee512ead4bc8"
   },
   {
     "file": "icons.png",
     "logicalSize": [
-      384,
+      416,
       32
     ],
     "sourcePixelSize": [
-      96,
+      104,
       8
     ],
     "pivot": [
@@ -365,7 +388,7 @@
     "layer": "icons",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/icons.svg",
-    "sha256": "c8c1c51c8d4b22b4c296d505cb12073dd3abc2ca2ed95346db99a76626de06b5"
+    "sha256": "5a9c329e8ed5b646044e9b895ea56ae143cbbf6e922412a7921ddaa5d586e8ab"
   },
   {
     "file": "desk-wood.png",
@@ -388,7 +411,7 @@
     "layer": "desk-wood",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/desk-wood.svg",
-    "sha256": "35337fcaaccca51bb066ad21c053d470281583484a828783730ef9793f8d277d"
+    "sha256": "b65a4adb4c902646c4e7a293563526d48b204f50c312ab35a430de7603a1d921"
   },
   {
     "file": "lighter.png",
@@ -411,7 +434,7 @@
     "layer": "lighter",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/lighter.svg",
-    "sha256": "9d0cd9d0362b99e95d0c9e6efc1ad3d38e7960209bcbe829f8cabd994d62b91d"
+    "sha256": "03e116982c081d7cc933658edfd54605a858d1c0da9cac9b99abdd3f79febf00"
   },
   {
     "file": "lighter-lid.png",
@@ -434,7 +457,7 @@
     "layer": "lighter-lid",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/lighter-lid.svg",
-    "sha256": "a49d392883f0370a8f4a42ae49e3a29ea4ae62b5c040422135dda521c16a9c93"
+    "sha256": "b3eb912cdbdbd6e217191887c11705d19164239566e5c7d0ebe56015501f9dda"
   },
   {
     "file": "grinder.png",
@@ -457,7 +480,7 @@
     "layer": "grinder",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/grinder.svg",
-    "sha256": "91ccece12dd86c32a2f5d390398d8509642f703c034f75f742c474fafcf0430f"
+    "sha256": "d5ceb903c65df468b8b86faab6776f535504dc839535490bf16557fc95d7d76f"
   },
   {
     "file": "grinder-top.png",
@@ -480,7 +503,7 @@
     "layer": "grinder-top",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/grinder-top.svg",
-    "sha256": "2d36dc113b6cf5ae165b9904324f91c300774b92a1176d9bfa0ef460c0fd2433"
+    "sha256": "cfefb3292d12ad55ac0f28cae60af074e6b6c1b3e33d6ea792fedcbc11aed043"
   },
   {
     "file": "grinder-well.png",
@@ -503,7 +526,7 @@
     "layer": "grinder-well",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/grinder-well.svg",
-    "sha256": "e1f3a1a17f03c7277e36c959d1f784ef86b05efe3cb197e88dbeed779dc7bb18"
+    "sha256": "381bca14db93774c616f48a3e7cf2bf075db84adea3eb68bd685c59cbc0495bb"
   },
   {
     "file": "page-corner.png",
@@ -526,7 +549,7 @@
     "layer": "page-corner",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/page-corner.svg",
-    "sha256": "06948d62ca88a778cb8b86ca05fd6d6beede0ab5e606b60f19fc45aeb11f34a7"
+    "sha256": "906aa14a69ee4c3687bd971745a37a9815554fff759f8d1764c7902c53bc50c0"
   },
   {
     "file": "pipe.png",
@@ -549,7 +572,7 @@
     "layer": "pipe",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/pipe.svg",
-    "sha256": "dcfb378201f4ecba9f72ab9c81644c54a930bd05070042a948240c5ee6f588cc"
+    "sha256": "014d18d91b83c888278fb46c9b4b005321264cf74fb6432400be741d1ba264b7"
   },
   {
     "file": "oregano.png",
@@ -572,7 +595,7 @@
     "layer": "oregano",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/oregano.svg",
-    "sha256": "4786b373d1760e2f99b06ab70db2d44ffd779fbc4939c68b3d9bf730df516528"
+    "sha256": "80ee2b75ea17fd8272d2e593ba3610761b3de9d20a989fcc4295d83a17daa7dc"
   },
   {
     "file": "jar.png",
@@ -595,7 +618,7 @@
     "layer": "jar",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/jar.svg",
-    "sha256": "05d2e7c9448e3af0786bea59caed94845a6f13b9c82fefb41d7aa8d33432229d"
+    "sha256": "f546d186a0ab1ec49a6b699aa8541f5e1716a74a68498d6a763f3c8db968070f"
   },
   {
     "file": "buds.png",
@@ -618,7 +641,7 @@
     "layer": "buds",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/buds.svg",
-    "sha256": "451c203befb9e99d455f08ba64b57fa6dde2fee2c4292438012611103775d590"
+    "sha256": "4eb3e0a534c47628e0c7782f334ad14a5c2a23a5ebe175dc2ed88d8135fc1291"
   },
   {
     "file": "dust.png",
@@ -641,7 +664,7 @@
     "layer": "dust",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/dust.svg",
-    "sha256": "442fbec4e8c15824bd043913c2dc3a2acc6ca7eb1a5889797b3cfe97810273c7"
+    "sha256": "68b2f8fd8e6ad58b3c45ab28144c9b843b73ad457911a443a4b41d12e1df9e47"
   },
   {
     "file": "figurine.png",
@@ -687,7 +710,7 @@
     "layer": "mp3",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; assets/book/mp3.svg",
-    "sha256": "f97222d1a5fb10d339a322ba6bbef0bf56ecc59369c4cf2a36bd8e6cde2fe166"
+    "sha256": "80dc6ebac930d0787c73c7a5d6e50decc353d2d4bb98e1378df64bd6afd2cba4"
   },
   {
     "file": "tinky.png",

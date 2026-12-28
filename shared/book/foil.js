@@ -41,9 +41,10 @@ export function mountFoil(root,isLive,onTiltNeeded=()=>{}){
  const none={refresh(){},canAsk:false,async enableTilt(){return false;},dispose(){}};
  if(!context)return none; // The printed cover art remains.
  canvas.width=FOIL_WIDTH;canvas.height=FOIL_HEIGHT;holder.append(canvas);
- const events=new AbortController(),options={signal:events.signal,passive:true},surface=createFoilSurface(),image=context.createImageData(FOIL_WIDTH,FOIL_HEIGHT);
+ const events=new AbortController(),options={signal:events.signal,passive:true},image=context.createImageData(FOIL_WIDTH,FOIL_HEIGHT);
  const rest={x:-.25,y:-.3};let x=rest.x,y=rest.y,targetX=x,targetY=y,ease=.16,frame=0,last=0,origin=null,sensorAt=-Infinity,askTimer=0,sensing=false;
- const draw=()=>{surface.render(image.data,x,y);context.putImageData(image,0,0);};
+ // Built on first draw: books that start open (posts, studio preview) never wait for it.
+ let surface=null;const draw=()=>{surface??=createFoilSurface();surface.render(image.data,x,y);context.putImageData(image,0,0);};
  function tick(now){
   frame=0;if(!isLive())return;
   const amount=1-(1-ease)**clamp((now-last)/16.7,.5,4);last=now;x+=(targetX-x)*amount;y+=(targetY-y)*amount;
@@ -70,9 +71,10 @@ export function mountFoil(root,isLive,onTiltNeeded=()=>{}){
  if(canAsk)askTimer=setTimeout(()=>onTiltNeeded(true),1000);
  screen.orientation?.addEventListener?.('change',()=>{origin=null;},options);
  // One slow glide of light on arrival shows that the cover is reflective.
- if(isLive()){x=.95;y=.7;ease=.045;}draw();wake();
+ // Wait until the book has mounted: one that opens at once draws its cover later, when the browser is idle.
+ let idle=0;queueMicrotask(()=>{if(events.signal.aborted)return;if(isLive()){x=.95;y=.7;ease=.045;draw();wake();}else idle=setTimeout(()=>{if(!surface)draw();},2500);});
  return {canAsk,
   async enableTilt(){let answer;try{answer=await Sensor.requestPermission();}catch{return false;}if(answer!=='granted'||events.signal.aborted)return false;origin=null;return true;},
   refresh(reduced){if(reduced){cancelAnimationFrame(frame);frame=0;x=targetX=rest.x;y=targetY=rest.y;draw();}else wake();},
-  dispose(){clearTimeout(askTimer);cancelAnimationFrame(frame);frame=0;events.abort();canvas.remove();}};
+  dispose(){clearTimeout(askTimer);clearTimeout(idle);cancelAnimationFrame(frame);frame=0;events.abort();canvas.remove();}};
 }

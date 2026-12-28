@@ -13,7 +13,7 @@ export function nearestPage(y,count,sourceIndex){
  for(let i=0;i<count;i++){const top=i*PAGE_STEP,bottom=top+1200,d=y<top?top-y:y>bottom?y-bottom:0;if(d<distance-.001||Math.abs(d-distance)<.001&&i===sourceIndex){chosen=i;distance=d;}}
  return chosen;
 }
-export function createPageComposition({root,wrap,workspace,getEntry,getPage,getActivePageId,setActivePageId,findElement,getSelection,setSelection,runCommand,beginGesture,commitGesture,cancelGesture,notify=()=>{},onLayout=()=>{},onSelection=()=>{}}){
+export function createPageComposition({root,wrap,workspace,getEntry,getPage,getActivePageId,setActivePageId,findElement,getSelection,setSelection,runCommand,beginGesture,commitGesture,cancelGesture,notify=()=>{},onLayout=()=>{},onSelection=()=>{},getBookPlace=()=>null}){
  const bound=new Set();
  let lastPointerId;
  let scale=1,matLeft=0,matTop=0,drag=null,frame=0,disposed=false,lastFrame=0;
@@ -36,9 +36,16 @@ export function createPageComposition({root,wrap,workspace,getEntry,getPage,getA
   const page=pages()[index],paper=document.createElement('section');paper.className='paper-page notebook-page'+(candidate?' candidate-page':'');paper.dataset.pageIndex=index;if(page&&!candidate)paper.dataset.pageId=page.id;else paper.setAttribute('aria-hidden','true');
   if(!candidate){paper.setAttribute('aria-label',`Paper page ${index+1} of ${pages().length}`);paper.tabIndex=0;paper.addEventListener('focus',()=>{if([...getSelection()].some(id=>!page.elements.some(e=>e.id===id)))setSelection([]);setActivePageId(page.id);onSelection();});paper.addEventListener('pointerdown',ev=>{if(ev.target.closest('.object'))return;setActivePageId(page.id);setSelection([]);onSelection();});}
   if(index===0&&!candidate){const header=document.createElement('header');header.className='notebook-header';const title=document.createElement('h2'),date=document.createElement('span');date.className='notebook-date';title.textContent=getEntry().title;date.textContent=entryDate(getEntry());header.append(title,date);paper.append(header);}
-  const number=document.createElement('span');number.className='editor-page-number';number.textContent=candidate?'Release here for a new page':`Page ${index+1}`;number.setAttribute('aria-hidden','true');paper.append(number);return paper;
+  const number=document.createElement('span');number.className='editor-page-number';number.textContent='Release here for a new page';number.setAttribute('aria-hidden','true');paper.append(number);if(!candidate)numberPaper(paper,index);return paper;
  }
- function renderPages(){for(const el of bound)if(!el.isConnected){interact(el).unset();bound.delete(el);}if(drag)cancel();root.querySelectorAll(':scope > .paper-page,:scope > .notebook-header').forEach(el=>el.remove());pages().forEach((_,index)=>root.append(makePaper(index)));if(!getPage(getActivePageId()))setActivePageId(pages()[0].id);layout();}
+ function numberPaper(paper,index){
+  const place=getBookPlace(),label=paper.querySelector('.editor-page-number');paper.querySelector('.page-number')?.remove();label.textContent=`Page ${index+1}`;if(!place)return;
+  const bookPage=place.first+index,number=document.createElement('span');number.className='page-number';number.textContent=bookPage;number.setAttribute('aria-hidden','true');paper.prepend(number);
+  label.textContent+=` · ${place.provisional?`will be page ${bookPage} of the book if published now`:`page ${bookPage} of the book`}`;
+ }
+ function updateNumbers(){root.querySelectorAll(':scope > .paper-page:not(.candidate-page)').forEach((paper,index)=>numberPaper(paper,index));}
+ function renderPages({refresh=true}={}){for(const el of [...bound])if(!el.isConnected)unbindObject(el);if(drag)cancel();root.querySelectorAll(':scope > .paper-page,:scope > .notebook-header').forEach(el=>el.remove());const first=root.querySelector(':scope > .object');pages().forEach((_,index)=>root.insertBefore(makePaper(index),first));if(!getPage(getActivePageId()))setActivePageId(pages()[0].id);if(refresh)layout();}
+ function unbindObject(el){if(bound.delete(el))interact(el).unset();}
  function layout(){
   if(disposed)return;root.classList.add('notebook-stage','paper-stack');
   const all=pages().flatMap((page,index)=>page.elements.map(e=>{const b=elementBounds(e),g=pageGeometry(index);return {...b,x:b.x+g.x,y:b.y+index*PAGE_STEP+g.y};}));
@@ -69,7 +76,7 @@ export function createPageComposition({root,wrap,workspace,getEntry,getPage,getA
   const r=root.getBoundingClientRect(),x=ev.clientX0??ev.clientX,y=ev.clientY0??ev.clientY;drag={sourceId:page.id,sourceIndex:pages().indexOf(page),geometry:pageGeometry(pages().indexOf(page)),original:selected.map(e=>structuredClone(e)),start:[(x-r.left)/scale,(y-r.top)/scale],clientX:ev.clientX,clientY:ev.clientY,dx:0,dy:0,candidate:false,moved:false,pointerId:ev.pointerId??lastPointerId,interaction:ev.interaction};root.classList.add('dragging-pages');lastFrame=0;frame=requestAnimationFrame(edgeTick);
  }
  function finish(){
-  if(!drag)return;const state=drag;drag=null;cancelAnimationFrame(frame);root.classList.remove('dragging-pages');root.querySelector('.candidate-page')?.remove();
+  if(!drag)return;const state=drag;drag=null;cancelAnimationFrame(frame);root.classList.remove('dragging-pages');root.querySelector('.candidate-page')?.remove();root.querySelectorAll('.moving-object').forEach(el=>el.classList.remove('moving-object'));
   if(!state.moved){cancelGesture();return;}
   const r=root.getBoundingClientRect(),y=(state.clientY-r.top)/scale-matTop,targetIndex=nearestPage(y,pages().length+(state.candidate?1:0),state.sourceIndex),source=getPage(state.sourceId);
   let target=pages()[targetIndex];if(!target){target={id:crypto.randomUUID(),elements:[]};getEntry().pages.push(target);}
@@ -77,7 +84,7 @@ export function createPageComposition({root,wrap,workspace,getEntry,getPage,getA
   const moved=source.elements.filter(e=>positions.has(e.id));for(const e of moved){const position=positions.get(e.id);e.x=position.x;e.y=position.y;}
   if(source!==target){source.elements=source.elements.filter(e=>!positions.has(e.id));target.elements.push(...moved);}setActivePageId(target.id);commitGesture('Move objects');if(!placement.fits)notify('This group is larger than the page. Resize it before publishing.');
  }
- function cancel(){if(!drag)return;const interaction=drag.interaction;drag=null;interaction?.stop();cancelAnimationFrame(frame);root.classList.remove('dragging-pages');root.querySelector('.candidate-page')?.remove();cancelGesture();}
+ function cancel(){if(!drag)return;const interaction=drag.interaction;drag=null;interaction?.stop();cancelAnimationFrame(frame);root.classList.remove('dragging-pages');root.querySelector('.candidate-page')?.remove();root.querySelectorAll('.moving-object').forEach(el=>el.classList.remove('moving-object'));cancelGesture();}
  function bindObject(el,e){bound.add(el);
   interact(el).draggable({enabled:true,ignoreFrom:e.type==='text'?'.ProseMirror,.resize-handle,.rotate-handle':'.resize-handle,.rotate-handle',listeners:{start:ev=>start(ev,e.id),move:ev=>{if(!drag)return;drag.clientX=ev.clientX;drag.clientY=ev.clientY;updatePreview();},end:finish}});
  }
@@ -87,7 +94,7 @@ export function createPageComposition({root,wrap,workspace,getEntry,getPage,getA
  const onDown=ev=>{if(!drag)lastPointerId=ev.pointerId;},onUp=ev=>{if(drag&&ev.pointerId===drag.pointerId)finish();};
  const onKey=ev=>{if(ev.key==='Escape'&&drag){ev.preventDefault();cancel();}},onCancel=ev=>{if(!drag||ev.pointerId!==drag.pointerId||ev.type==='lostpointercapture'&&!root.contains(ev.target))return;cancel();},onHidden=()=>{if(document.hidden)cancel();},onScroll=()=>{if(drag)updatePreview();};
  document.addEventListener('keydown',onKey,true);root.addEventListener('pointerdown',onDown,true);document.addEventListener('pointerup',onUp,true);document.addEventListener('pointercancel',onCancel,true);document.addEventListener('lostpointercapture',onCancel,true);document.addEventListener('visibilitychange',onHidden);window.addEventListener('scroll',onScroll,true);
- return {renderPages,layout,styleObject,bindObject,point,getScale:()=>scale,activePage,activeCenter,moveSelection,reorderSelection,renderLayers,dispose(){cancel();disposed=true;cancelAnimationFrame(frame);document.removeEventListener('keydown',onKey,true);root.removeEventListener('pointerdown',onDown,true);document.removeEventListener('pointerup',onUp,true);document.removeEventListener('pointercancel',onCancel,true);document.removeEventListener('lostpointercapture',onCancel,true);document.removeEventListener('visibilitychange',onHidden);window.removeEventListener('scroll',onScroll,true);for(const el of bound)interact(el).unset();bound.clear();}};
+ return {renderPages,updateNumbers,layout,styleObject,bindObject,unbindObject,point,getScale:()=>scale,activePage,activeCenter,moveSelection,reorderSelection,renderLayers,dispose(){cancel();disposed=true;cancelAnimationFrame(frame);document.removeEventListener('keydown',onKey,true);root.removeEventListener('pointerdown',onDown,true);document.removeEventListener('pointerup',onUp,true);document.removeEventListener('pointercancel',onCancel,true);document.removeEventListener('lostpointercapture',onCancel,true);document.removeEventListener('visibilitychange',onHidden);window.removeEventListener('scroll',onScroll,true);for(const el of bound)interact(el).unset();bound.clear();}};
 }
 
 

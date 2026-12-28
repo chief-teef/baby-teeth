@@ -36,20 +36,21 @@ function dust(){
  const crumbs=[[3,10.6],[5.6,9.4],[8,10.7],[17.8,10.2],[19.8,10.9],[14.5,8.6],[10,6.6],[12.6,10.4]];
  return draw(22,12,{outline:'#3f7048',tilt:16,parts:[{shape:intersect(blend(2,ellipsoid(11,11.6,0,6.6,8.4,4.4),ellipsoid(11,11.8,0,10,3.4,4.4)),box(11,5.5,0,12,5.3,9,.1)),ramp:GREEN.slice(1),bump:p=>.5*noise(p[0]*2.2+p[2],p[1]*2.2,4)+.3*noise(p[0]*5,p[1]*5+p[2]*4,6),paint:p=>{const v=noise(p[0]*3.6+4,p[1]*3.6+p[2]*2,9);return v>.86?['#8c8a5c','#cbd09b','#ece8d0','#fbf8e6']:v<.1?HAIR:null;}},{shape:union(...crumbs.map(([x,y],i)=>sphere(x,y-.2,3.4,.55+i%3*.12))),ramp:GREEN.slice(2)}]});
 }
+// The owner's own mushroom grinder: metallic pink, pointed cap with a violet edge, silver dots, rounded base.
 // One camera for body, bowl and lid, so the three images line up when stacked.
-const GRIND={tilt:24,outline:'#5a2c4c'},RIM=6.7;
-const ridge=p=>p[1]>11.8&&p[1]<16?.3*Math.max(0,Math.sin(Math.atan2(p[0]-14,p[2])*26)):0;
-const cup=()=>union(cylinder(14,8.9,0,12.8,2.2,.6),cylinder(14,13.8,0,12.8,2.9,.8));
-const grinder=()=>draw(28,22,{...GRIND,parts:[{shape:cup(),ramp:PINK,gloss:.6,shine:40,bump:ridge},{shape:cylinder(14,11,0,12.2,.6,.1),ramp:PINK.slice(0,4)}]});
-function grinderTop(){
- return draw(28,22,{...GRIND,parts:[{shape:cut(cylinder(14,6.4,0,13.3,1.35,.6),torus(14,4.95,0,10.7,.34)),ramp:PINK,gloss:.7,shine:40},{shape:union(box(14,5.05,0,3.7,.32,1.15,.22),box(14,5.05,0,1.15,.32,3.7,.22)),ramp:PINK.slice(1,8),gloss:.3,paint:(p,n)=>n[1]<-.8?['#ffe3f2','#fff3f9','#fffafc','#ffffff']:PINK.slice(2,6)}]});
-}
+const GRIND={tilt:19,outline:'#4f2350'},RIM=15.4;
+const ROSE=['#43204c','#65295f','#8a3575','#ab4488','#c85595','#dc69a3','#ea80b1','#f39ac1','#fcc0d9'],VIOLET=['#43204c','#5e3a78','#7f55a0','#a274c4','#c29ae0','#ddc0f2','#f3e4ff'],SILVER=['#77738a','#a3a1b0','#c6c6ce','#dcdde0','#eeefee','#ffffff'];
+const dots=(p,y,count,size,offset)=>{const angle=Math.atan2(p[0]-14,p[2])-offset,step=Math.PI*2/count,near=angle-Math.round(angle/step)*step;return Math.hypot(near*Math.hypot(p[0]-14,p[2]),p[1]-y)<size?SILVER:null;};
+const cap=blend(5,ellipsoid(14,11.2,0,13.4,1.7,13.4),ellipsoid(14,10.4,0,11.4,6.2,11.4),ellipsoid(14,8.4,0,7.4,5.6,7.4));
+const metal={ramp:ROSE,gloss:.3,shine:12,rim:.2};
+const grinder=()=>draw(28,28,{...GRIND,parts:[{...metal,shape:cylinder(14,18.6,0,10.8,3.2,.3),paint:p=>dots(p,18.8,6,2.1,-.3)},{shape:cylinder(14,22,0,10.6,.35,.1),ramp:ROSE.slice(5),glow:true},{...metal,shape:intersect(ellipsoid(14,21.6,0,10.7,5.2,10.7),box(14,25.2,0,14,3,14,.1)),paint:p=>dots(p,25.3,6,1.7,.25)}]});
+const grinderTop=()=>draw(28,28,{...GRIND,parts:[{...metal,shape:cap,paint:(p,n)=>Math.hypot(p[0]-14,p[2])>12.4&&n[1]>-.55?VIOLET:null},{...metal,shape:cylinder(14,13.6,0,10.7,1.8,.2),paint:p=>dots(p,14.2,7,1.35,.2)}]});
 function grinderWell(){
- const pins=[];for(let i=0;i<15;i++){const a=i<5?i*1.257:i*.628+.3,r=i<5?4:8.4;pins.push(box(14+Math.cos(a)*r,9.6,Math.sin(a)*r,.42,1.1,.42,.15));}
- const image=draw(28,22,{...GRIND,outline:null,ambient:.36,parts:[{shape:cut(cylinder(14,11.7,0,12.8,5,.5),cylinder(14,7,0,11.2,3.6,.3)),ramp:PINK,gloss:.6,shine:40,paint:p=>Math.hypot(p[0]-14,p[2])<11.35&&p[1]>RIM+.35?PLUM:null},{shape:union(...pins),ramp:PINK.slice(1,7),gloss:.4}]});
+ const pins=[];for(let i=0;i<13;i++){const a=i<4?i*1.57+.4:i*.698+.3,r=i<4?3.2:6.8;pins.push(box(14+Math.cos(a)*r,17.6,Math.sin(a)*r,.38,1,.38,.15));}
+ const image=draw(28,28,{...GRIND,outline:null,ambient:.36,parts:[{...metal,shape:cut(cylinder(14,18.6,0,10.8,3.2,.3),cylinder(14,15.5,0,9.4,3.2,.3)),paint:p=>Math.hypot(p[0]-14,p[2])<9.55&&p[1]>RIM+.3?PLUM:null},{shape:union(...pins),ramp:ROSE.slice(2,8),gloss:.4}]});
  // Keep only the mouth of the bowl; the body image shows everything below the rim.
- const W=image.width,ct=Math.cos(GRIND.tilt*Math.PI/180),st=Math.sin(GRIND.tilt*Math.PI/180),cy=11+(RIM-11)*ct;
- for(let j=0;j<image.height;j++)for(let i=0;i<W;i++){const e=Math.hypot(((i+.5)/density-14)/12.8,((j+.5)/density-cy)/(12.8*st));if(e>1)image.data[(j*W+i)*4+3]=0;}
+ const W=image.width,ct=Math.cos(GRIND.tilt*Math.PI/180),st=Math.sin(GRIND.tilt*Math.PI/180),cy=14+(RIM-14)*ct;
+ for(let j=0;j<image.height;j++)for(let i=0;i<W;i++){const e=Math.hypot(((i+.5)/density-14)/10.8,((j+.5)/density-cy)/(10.8*st));if(e>1)image.data[(j*W+i)*4+3]=0;}
  return image;
 }
 const PIPE={tilt:35};
@@ -136,5 +137,5 @@ function ashtray(){
 }
 const steam=()=>draw(10,7,{outline:'#c4ccd4',ambient:.5,parts:[{shape:blend(.5,ellipsoid(5,4,0,4.2,2.4,2),sphere(2.4,3.6,.8,1.7),sphere(5,2.5,.9,2.1),sphere(7.7,3.7,.7,1.7),sphere(4.7,5,1.4,1.5)),ramp:['#a9aecb','#c4ccd4','#CDD0F9','#dde3e8','#f2f4f6','#ffffff'],alpha:(n,f)=>.6+.4*Math.min(1,f*1.4)}]});
 export function propArt(){
- return [['jar',22,30,jar],['buds',14,14,buds],['dust',22,12,dust],['grinder',28,22,grinder],['grinder-top',28,22,grinderTop],['grinder-well',28,22,grinderWell],['pipe',34,20,pipe],['oregano',34,20,oregano],['lighter',14,23,lighter],['lighter-lid',14,7,lighterLid],['paw',24,18,paw],['muscle',24,10,muscle],['hotrod',24,10,hotrod],['ashtray',37,18,ashtray],['steam',10,7,steam]].map(([name,width,height,make])=>({name,width,height,density,data:make().data}));
+ return [['jar',22,30,jar],['buds',14,14,buds],['dust',22,12,dust],['grinder',28,28,grinder],['grinder-top',28,28,grinderTop],['grinder-well',28,28,grinderWell],['pipe',34,20,pipe],['oregano',34,20,oregano],['lighter',14,23,lighter],['lighter-lid',14,7,lighterLid],['paw',24,18,paw],['muscle',24,10,muscle],['hotrod',24,10,hotrod],['ashtray',37,18,ashtray],['steam',10,7,steam]].map(([name,width,height,make])=>({name,width,height,density,data:make().data}));
 }

@@ -463,11 +463,11 @@
     "file": "grinder.png",
     "logicalSize": [
       112,
-      88
+      112
     ],
     "sourcePixelSize": [
       112,
-      88
+      112
     ],
     "pivot": [
       0,
@@ -480,17 +480,17 @@
     "layer": "grinder",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "23487b5a8cbf55bfab51a9387fcabe50f6c425d96d7593fd375dfd1cf3707464"
+    "sha256": "bb24ab05a2815d35a3d4587918a08ae3f98af48ee0c819c57f4d22d928a5adb5"
   },
   {
     "file": "grinder-top.png",
     "logicalSize": [
       112,
-      88
+      112
     ],
     "sourcePixelSize": [
       112,
-      88
+      112
     ],
     "pivot": [
       0,
@@ -503,17 +503,17 @@
     "layer": "grinder-top",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "69444855019a6feb7f42d2ccd6a2df0665beb5e379e856fcaa0fa862cd5dbdad"
+    "sha256": "f28c98af30ef08c1c05d05a4c85680380493c1bc565e3be1d8a615ac7f20197c"
   },
   {
     "file": "grinder-well.png",
     "logicalSize": [
       112,
-      88
+      112
     ],
     "sourcePixelSize": [
       112,
-      88
+      112
     ],
     "pivot": [
       0,
@@ -526,7 +526,7 @@
     "layer": "grinder-well",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "c751a141381372be4eff93a13a935d7ee8202b7f202e61845273387fe311162c"
+    "sha256": "a30cbabafdb682a8c2998ac5c69627bf1526792a6b0c9eb21d46f491d036948c"
   },
   {
     "file": "page-corner.png",

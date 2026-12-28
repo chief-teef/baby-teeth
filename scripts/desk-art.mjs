@@ -35,7 +35,7 @@ export function deskAssets(){
  // Orange paw reaching left; notches split the toes and the arm runs off the right edge.
  const bean='#f6a3b5',fur='#8f4518';
  const paw=sprite([[1,3,6],[2,1,8],[3,0,10],[4,0,23],[5,1,23],[6,0,23],[7,0,23],[8,0,23],[9,1,23],[10,0,23],[11,0,23],[12,0,23],[13,1,23],[14,2,23],[15,4,23],[16,6,12]],[],[fur,'#d6702a','#f39a3d','#ffc983'],[[2,2,2,2,bean],[2,6,2,2,bean],[2,10,2,2,bean],[6,5,2,1,bean],[5,6,4,6,bean],[6,12,2,1,bean],[6,7,1,1,'#ffd3dc'],[2,5,2,1,fur],[2,9,2,1,fur],[3,13,2,1,fur],[14,6,2,8,'#d6702a'],[18,6,2,8,'#d6702a']]);
- return [['desk-wood',256,128,wood],['lighter',14,23,lighter],['lighter-lid',14,7,lid],['grinder',28,22,grinder],['grinder-top',28,22,top],['grinder-well',28,22,well],['page-corner',16,16,corner],['pipe',34,20,pipe],['oregano',34,20,herbs],['jar',22,30,jar],['buds',14,14,bud],['dust',22,12,dust],['figurine',20,29,figure],['mp3',55,75,mp3],['tinky',20,33,tinky],['dipsy',20,31,dipsy],['po',20,26,po],['paw',24,18,paw],...toyAssets(r,sprite)].map(a=>[...a,[0,0]]);
+ return [['desk-wood',256,128,wood],['lighter',14,23,lighter],['lighter-lid',14,7,lid],['grinder',28,28,grinder],['grinder-top',28,28,top],['grinder-well',28,28,well],['page-corner',16,16,corner],['pipe',34,20,pipe],['oregano',34,20,herbs],['jar',22,30,jar],['buds',14,14,bud],['dust',22,12,dust],['figurine',20,29,figure],['mp3',55,75,mp3],['tinky',20,33,tinky],['dipsy',20,31,dipsy],['po',20,26,po],['paw',24,18,paw],...toyAssets(r,sprite)].map(a=>[...a,[0,0]]);
 }
 // Second desk-toy set: original whole-pixel drawings, no traced art or logo files.
 function toyAssets(r,sprite){

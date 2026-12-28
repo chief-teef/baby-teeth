@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {createHandler} from '../worker/index.js';
 import {seal,open,digest,cleanJpeg} from '../worker/security.js';
@@ -52,13 +53,13 @@ test('Spotify lookup is authenticated, URL errors are 400, provider failures are
  const f=fixture(),url='https://open.spotify.com/artist/'+'a'.repeat(22);assert.equal((await f.request('/api/spotify?url='+encodeURIComponent(url),{cookie:false})).status,401);await f.signedIn();assert.equal((await f.request('/api/spotify?url=https://evil.test')).status,400);assert.equal((await f.request('/api/spotify?url='+encodeURIComponent(url))).status,502);
  const p=doc();p.music={artists:[{name:'brakence',url}],songs:[]};const r=await f.request(`/api/posts/${ID}`,{method:'PUT',body:{post:p,action:'save'}});assert.equal(r.status,200);assert.deepEqual((await r.json()).post.music,p.music);assert.deepEqual((await (await f.request(`/api/posts/${ID}`)).json()).post.music,p.music);
  f.env.WRITE_LIMIT.limit=async()=>({success:false});assert.equal((await f.request('/api/spotify?url='+encodeURIComponent(url))).status,429);
- const headers=await f.request('/');assert.ok(headers.headers.get('Content-Security-Policy').includes('https://image-cdn-fa.spotifycdn.com'));assert.ok(!headers.headers.get('Content-Security-Policy').includes('https:;'));
+ const policy=(await f.request('/')).headers.get('Content-Security-Policy'),images=value=>value.match(/img-src ([^;]+);/)[1];assert.equal(images(policy),"'self' data: https://i.scdn.co https://*.spotifycdn.com");assert.equal(images(fs.readFileSync('public/_headers','utf8')),images(policy));
 });
 test('Spotify preview fixes host, forbids redirects, bounds response and ignores embed HTML',async()=>{
  const url='https://open.spotify.com/track/'+'a'.repeat(22),image='https://i.scdn.co/image/'+'f'.repeat(40);
  const result=await spotifyPreview(url,async(endpoint,options)=>{assert.equal(new URL(endpoint).origin,'https://open.spotify.com');assert.equal(new URL(endpoint).searchParams.get('url'),url);assert.equal(options.redirect,'error');assert.ok(options.signal instanceof AbortSignal);return Response.json({title:'Song',thumbnail_url:image,html:'<script>evil()</script>'});});assert.deepEqual(result,{name:'Song',url,image});
  assert.deepEqual(await spotifyPreview(url,async()=>Response.json({title:'Song',thumbnail_url:'https://evil.test/art'})),{name:'Song',url});
- const cdn='https://image-cdn-fa.spotifycdn.com/image/'+'a'.repeat(40);assert.equal((await spotifyPreview(url,async()=>Response.json({title:'Song',thumbnail_url:cdn}))).image,cdn);
+ for(const host of ['image-cdn-fa','image-cdn-ak']){const cdn=`https://${host}.spotifycdn.com/image/`+'a'.repeat(40);assert.equal((await spotifyPreview(url,async()=>Response.json({title:'Song',thumbnail_url:cdn}))).image,cdn);}
  assert.deepEqual(await spotifyPreview(url,async(endpoint,options)=>{assert.equal(options.redirect,'error');return endpoint===url?new Response(`<meta property="og:image" content="${image}"/>`):Response.json({title:'Song'});}),{name:'Song',url,image});
  assert.deepEqual(await spotifyPreview(url,async endpoint=>endpoint===url?new Response('<meta property="og:image" content="https://evil.test/art"/>'):Response.json({title:'Song'})),{name:'Song',url});
  assert.deepEqual(await spotifyPreview(url,async endpoint=>endpoint===url?new Response('x'.repeat(1048577)):Response.json({title:'Song'})),{name:'Song',url});

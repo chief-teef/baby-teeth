@@ -1,5 +1,6 @@
 export const MUSIC_SLOTS=3;
-export const spotifyImage=value=>typeof value==='string'&&/^https:\/\/(i\.scdn\.co|image-cdn-fa\.spotifycdn\.com)\/image\/[a-f0-9]{20,80}$/.test(value);
+// Spotify serves artwork from several image-cdn-* hosts. The studio CSPs (worker/index.js, public/_headers) can only say *.spotifycdn.com, so this is the strict check.
+export const spotifyImage=value=>typeof value==='string'&&/^https:\/\/(i\.scdn\.co|image-cdn-[a-z0-9]+(?:-[a-z0-9]+)*\.spotifycdn\.com)\/image\/[a-f0-9]{20,80}$/.test(value);
 export function spotifyUrl(value){
  if(typeof value!=='string'||value.length>2000)throw Error('Paste a Spotify artist or song link.');
  let url;try{url=new URL(value);}catch{throw Error('Paste a Spotify artist or song link.');}

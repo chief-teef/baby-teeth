@@ -131,7 +131,7 @@ test('trash preserves content, prevents stale resurrection, and restores as draf
   assert.equal(response.status,200);saved=await response.json();
   assert.equal(saved.post.status,'trashed');assert.equal(saved.publishing,true);
   assert.deepEqual(saved.post.elements,doc().elements);assert.ok(saved.post.trashedAt);
-  const list=await (await f.request('/api/posts')).json();assert.equal(list.posts[0].status,'trashed');
+  const list=await (await f.request('/api/posts')).json();assert.equal(list.posts[0].status,'trashed');assert.equal(list.posts[0].pageCount,1,'The online list carries page counts for book numbering');
   assert.equal((await f.request(`/api/posts/${ID}`,{method:'PUT',body:{post:doc(),action:'save',baseRevision:oldRevision}})).status,409);
   assert.equal((await f.request(`/api/posts/${ID}`,{method:'PUT',body:{post:doc(),action:'publish',baseRevision:saved.revision}})).status,409);
   response=await f.request(`/api/posts/${ID}/restore`,{method:'POST',body:{baseRevision:saved.revision}});

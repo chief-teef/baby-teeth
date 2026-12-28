@@ -1,10 +1,12 @@
 import {esc,renderText,resolveMediaUrl} from './document.js';
 import {entryDate,geometryOverflow,entryPages,pageGeometry} from './notebook-format.js';
 import {fontFamily,fontById} from './font-registry.js';
-export function renderNotebook(post,base='/',{deferMedia=false,pageIndex=0}={}){
+export function renderNotebook(post,base='/',{deferMedia=false,pageIndex=0,pageNumber=null}={}){
  const page=entryPages(post)[pageIndex],geometry=pageGeometry(pageIndex);if(!page)throw Error('Page index out of range.');
  const header=pageIndex===0?`<header class="notebook-header">${post.title.trim()?`<h2>${esc(post.title)}</h2>`:''}${entryDate(post)?`<span class="notebook-date">${esc(entryDate(post))}</span>`:''}</header>`:'';
- return header+`<div class="notebook-composition" data-page-index="${pageIndex}" style="top:${geometry.y}px;height:${geometry.height}px">${page.elements.map(e=>{
+ // First in the page, so authored content that reaches the bottom margin paints over it.
+ const number=pageNumber?`<span class="page-number" role="doc-pagebreak" aria-label="Page ${pageNumber}">${pageNumber}</span>`:'';
+ return number+header+`<div class="notebook-composition" data-page-index="${pageIndex}" style="top:${geometry.y}px;height:${geometry.height}px">${page.elements.map(e=>{
  const style=`left:${e.x}px;top:${e.y}px;width:${e.w}px;${e.type==='text'&&!e.fixedHeight?'min-height':'height'}:${e.h}px;transform:rotate(${e.rotation}deg)${e.type==='text'?`;--text-size:${e.fontSize??28}px;--text-font:${fontFamily(e.font)}`:''}`;
  let html;if(e.type==='text')html=renderText(e.doc);else if(e.type==='photo')html=`<img ${deferMedia?'data-src':'src'}="${esc(resolveMediaUrl(e.src,base))}" alt="${esc(e.alt)}" draggable="false" loading="lazy" decoding="async" width="${Math.round(e.w)}" height="${Math.round(e.h)}">`;
  else html=`<svg viewBox="0 0 ${e.sourceW} ${e.sourceH}" aria-hidden="true">${e.strokes.map(s=>`<path d="${s.points.map((p,i)=>`${i?'L':'M'}${p[0]},${p[1]}`).join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.size}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;

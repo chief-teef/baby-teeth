@@ -4,7 +4,8 @@ import {validatePost,cleanPost} from '../shared/document.js';
 import {validateBook,textDoc} from '../src/model.js';
 import {renderNotebook} from '../shared/notebook-renderer.js';
 import {geometryOverflow,assertPublicationGeometry,entryLabel,entryDate} from '../shared/notebook-format.js';
-import {spreadFor,sideFor,BookController} from '../shared/book/controller.js';
+import {spreadFor,sideFor,BookController,orderedEntries} from '../shared/book/controller.js';
+import {firstPageNumber} from '../shared/paper-colors.js';
 import {fitCamera,clampBook} from '../shared/book/camera.js';
 import {spotifyUrl,spotifyImage,validateMusic} from '../shared/music.js';
 import {renderMusic} from '../shared/renderer.js';
@@ -41,3 +42,16 @@ test('old and unknown formats reject without mutating recovery input',()=>{
  for(const change of [{version:3},{pageFormat:'future'},{version:1,pageFormat:'notebook-900x1200-v1'}]){const bad={...fixture(),...change},before=JSON.stringify(bad);assert.throws(()=>validatePost(bad));assert.throws(()=>validateBook({version:1,posts:[bad]}));assert.equal(JSON.stringify(bad),before);}
 });
 test('book clamps keep at least 120 screen pixels reachable independently of fit scale',()=>{for(const [w,h] of [[1440,900],[390,844],[320,568]])for(const open of [false,true]){const camera=fitCamera(w,h,open);for(const [x,y] of [[-10000,-10000],[10000,10000]]){const p=clampBook(x,y,camera,w,h,open),left=camera.x+p.x+(open?0:924*camera.scale),top=camera.y+p.y,right=left+(open?1912:988)*camera.scale,bottom=top+1280*camera.scale;assert.ok(right>=119.99&&left<=w-119.99&&bottom>=119.99&&top<=h-119.99);}}});
+
+test('book page numbers run straight through every post and close up after a removal',()=>{
+ const entry=(n,day,count)=>({...fixture(),version:3,elements:undefined,id:`0000000${n}-1111-4111-8111-111111111111`,publishedAt:`2026-11-0${day}T12:00:00.000Z`,pages:Array.from({length:count},(_,i)=>({id:`0000000${n}-1111-4111-8111-00000000000${i}`,elements:[]}))});
+ const posts=[entry(3,3,1),entry(1,1,2),entry(4,3,2),entry(2,2,3)],numbers=list=>new BookController(orderedEntries(list)).pages.map(page=>[page.entryId[7],page.pageIndex,page.pageNumber]);
+ assert.deepEqual(numbers(posts),[['1',0,1],['1',1,2],['2',0,3],['2',1,4],['2',2,5],['3',0,6],['4',0,7],['4',1,8]]);
+ assert.deepEqual(numbers(posts.filter(post=>post.id[7]!=='2')),[['1',0,1],['1',1,2],['3',0,3],['4',0,4],['4',1,5]]);
+ const countOf=post=>post.pages.length;
+ for(const post of posts)assert.equal(firstPageNumber(posts,post.id,countOf),numbers(posts).find(([id])=>id===post.id[7])[2]);
+ assert.equal(firstPageNumber(posts,posts[2].id,post=>post.id===posts[3].id?undefined:countOf(post)),null,'An unknown earlier count is never guessed');
+ assert.equal(firstPageNumber(posts,posts[1].id,()=>undefined),1,'Later unknown counts do not matter');
+ assert.equal(new BookController([posts[1]],0,null).pages[0].pageNumber,null);
+ assert.match(renderNotebook(posts[1],'/',{pageNumber:12}),/^<span class="page-number"[^>]*>12<\/span>/);assert.doesNotMatch(renderNotebook(posts[1]),/page-number/);
+});

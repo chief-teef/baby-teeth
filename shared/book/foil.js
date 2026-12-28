@@ -2,7 +2,7 @@
 // Light comes from the mouse, a touch, or device tilt; frames run only while the light is settling.
 export const FOIL_WIDTH=224,FOIL_HEIGHT=296;
 const FILM=['#A9D0AC','#BDE6DA','#BFC6F8','#DDC4F5','#FFB9E4','#FFE2E8','#E9EFC2'].map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
-const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],STEPS=28,GLINTS=230,TILT_RANGE=24;
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],STEPS=256,GLINTS=420,TILT_RANGE=24;
 const clamp=(v,low,high)=>Math.max(low,Math.min(high,v));
 // Seeded so the creases and sparkles never change between visits.
 const seeded=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
@@ -21,10 +21,10 @@ export function createFoilSurface(w=FOIL_WIDTH,h=FOIL_HEIGHT){
  return {render(pixels,lx,ly){
   for(let y=0,i=0;y<h;y++){const v=y/h*2-1;for(let x=0;x<w;x++,i++){
    const u=x/w*2-1,facing=nx[i]*lx+ny[i]*ly,phase=base[i]+facing*.55+(u*lx+v*ly)*.2+lx*.32+ly*.24;
-   const color=palette[Math.floor((phase-Math.floor(phase))*STEPS+dither[i])%STEPS];
+   const color=palette[Math.floor((phase-Math.floor(phase))*STEPS)%STEPS];
    // A broad soft streak of reflected light, bent by the creases.
    const rx=u-lx*.95+nx[i]*.8,ry=v-ly*.95+ny[i]*.8,across=rx*.85+ry*.4,along=ry*.85-rx*.4;
-   const light=Math.floor(Math.exp(-(across*across*7+along*along*1.1))*8+dither[i])/8*.7,shade=1+clamp(facing*.1,-.06,.04),p=i*4;
+   const light=Math.exp(-(across*across*7+along*along*1.1))*.7+(dither[i]-.5)*.012,shade=1+clamp(facing*.1,-.06,.04),p=i*4;
    for(let c=0;c<3;c++){const tone=Math.min(255,color[c]*shade);pixels[p+c]=tone+(255-tone)*light;}
    pixels[p+3]=255;
   }}

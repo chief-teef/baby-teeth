@@ -1,32 +1,37 @@
 import {PROPS,worldSize} from './sizes.js';
 // The desk is laid out in book units (see sizes.js) and scaled once, so every object keeps its true size beside the book.
-export const HUDDLE=['po','figurine','dipsy','tinky'];
-const BOOK_W=1912,BOOK_H=1280,RAIL=72;
+// This is the far view: the whole desk with room between things. bookView moves the camera in to read.
+export const FAMILY=['tinky','dipsy','figurine','po'];
+const BOOK_W=1912,BOOK_H=1280,RAIL=72,WIDE=[3900,2330],TALL=[2400,4300];
 export function deskLayout(width,height){
- const tall=width/height<.95,kinds=Object.keys(PROPS),world=Object.fromEntries(kinds.map(k=>[k,worldSize(k)])),at={};let cam,book,paw;
- const huddle=(x,y,dx,dy)=>HUDDLE.forEach((k,i)=>{at[k]=[x+i*dx,y+(HUDDLE.length-1-i)*dy+world.tinky[1]-world[k][1]];});
+ const tall=width/height<.95,kinds=Object.keys(PROPS),world=Object.fromEntries(kinds.map(k=>[k,worldSize(k)])),at={},[dw,dh]=tall?TALL:WIDE;let book,paw;
+ const cam=Math.min(width/dw,(height-RAIL-12)/dh,.9),W=width/cam,H=(height-RAIL)/cam,sx=Math.max(0,W-dw),sy=Math.max(0,H-dh);
+ // Standing figures share a floor line, so each whole body shows.
+ const stand=(k,x,floor)=>{at[k]=[x,floor-world[k][1]];};
  if(tall){
-  // Portrait: two shelves of things above the open book and two below it.
-  cam=Math.min(width/2030,(height-RAIL-12)/3560,.72);const W=width/cam,H=(height-RAIL)/cam,spare=Math.max(0,H-3560),pad=30+spare*.12,left=(W-2030)/2;
-  huddle(left+30,pad,58,48);at.jar=[left+640,pad+20];at.grinder=[left+1150,pad+250];at.note=[left+1590,pad+40];
-  at.thomas=[left+560,pad+800+spare*.1];at.muscle=[left+1080,pad+720+spare*.1];at.hotrod=[left+1110,pad+960+spare*.1];
-  book={x:(W-BOOK_W)/2,y:pad+1170+spare*.3};const low=book.y+BOOK_H;
-  at.mp3=[left+1520,low+80+spare*.12];at.lighter=[left+60,low+70+spare*.12];at.geekbar=[left+320,low+80+spare*.12];at.pipe=[left+800,low+110+spare*.12];
-  at.ashtray=[left+420,low+530+spare*.25];paw=pad+960+spare*.1;
+  // Portrait: two rows of things above the open book and two below it.
+  const l=sx*.5,g=sy*.2;
+  FAMILY.forEach((k,i)=>stand(k,l+80+i*360,g*.5+600));at.note=[l+1790,g*.5+150];
+  at.jar=[l+110,g+800];at.grinder=[l+720,g+1040];at.thomas=[l+1240,g+800];at.hotrod=[l+1890,g+840];at.muscle=[l+1500,g+1290];paw=g+1270;
+  book={x:(W-BOOK_W)/2,y:g*1.6+1570};const low=book.y+BOOK_H+g*.6;
+  at.lighter=[l+130,low+150];at.geekbar=[l+500,low+130];at.pipe=[l+990,low+220];at.mp3=[l+1800,low+120];at.ashtray=[l+480,low+840];
  }else{
-  cam=Math.min(width/2904,(height-RAIL-16)/1665,.9);
-  // When the menu reaches under the side columns, everything has to end above it.
-  if((width-478)/2<900*cam)cam=Math.min(cam,(height-RAIL-8)/1850);const W=width/cam,H=(height-RAIL)/cam,spare=Math.max(0,H-1665),side=(W-BOOK_W)/2;
-  book={x:side,y:20+spare*.35};const low=book.y+BOOK_H,l=(side-484)*.2,r=W-484-(side-484)*.2;
-  huddle(l+4,book.y-14,56,92);at.jar=[l+16,book.y+712];at.grinder=[l+10,low+72];
-  at.hotrod=[Math.min(l+410,side+40),low+14];at.thomas=[l+392,low+166];
-  at.note=[side+410,low+3];at.pipe=[side+810,low+18];
-  at.geekbar=[r+34,book.y-2];at.lighter=[r+296,book.y+14];at.mp3=[r+14,book.y+452];at.muscle=[side+1385,low+6];at.ashtray=[W-884,low+92];paw=book.y+1440;
+  const l=sx*.22,r=W-994-sx*.22,g=sy*.4;
+  book={x:(W-BOOK_W)/2,y:300+g};const low=book.y+BOOK_H;
+  stand('tinky',l+90,g+580);stand('dipsy',l+530,g+640);stand('figurine',l+130,g+1150);stand('po',l+570,g+1190);
+  at.jar=[l+90,low-250];at.grinder=[l+610,low-130];at.hotrod=[l+140,low+500];at.thomas=[l+700,low+400];
+  at.pipe=[book.x+330,low+270];at.note=[book.x+1090,low+210];
+  at.geekbar=[r+170,g+120];at.lighter=[r+610,g+140];at.mp3=[r+300,g+700];at.muscle=[r+80,low+40];at.ashtray=[r-330,low+290];paw=low+400;
  }
  const sizes={},positions={};for(const k of kinds){const [w,h]=sizes[k]=world[k].map(v=>v*cam);positions[k]={x:Math.max(2,Math.min(width-w-2,at[k][0]*cam)),y:Math.max(2,Math.min(height-h-4,at[k][1]*cam))};}
- return {scale:cam*2,cam,compact:sizes.mp3[0]<200,positions,sizes,book:{x:book.x*cam,y:book.y*cam},frame:{x:book.x*cam,y:book.y*cam,width:BOOK_W*cam,height:BOOK_H*cam},paw:paw*cam};
+ return {scale:cam*2,cam,compact:sizes.mp3[0]<125,positions,sizes,book:{x:book.x*cam,y:book.y*cam},frame:{x:book.x*cam,y:book.y*cam,width:BOOK_W*cam,height:BOOK_H*cam},paw:paw*cam};
 }
-// Open or closed, the book keeps one scale: nothing else on the desk could stay true to it otherwise.
+// Where the camera goes to read: the whole spread (or the closed cover) as large as the window allows, above the menu.
+// A view maps the desk plane to the screen as plane*s+(x,y); the desk itself is the identity view.
+export function bookView(width,height,open,{cam,x,y}){const w=(open?BOOK_W:988)*cam,h=BOOK_H*cam,pad=width>=768?28:8,room=height-RAIL-20,s=Math.max(1,Math.min((width-pad*2)/w,room/h)),left=x+(open?0:924*cam);return {s,x:width/2-s*(left+w/2),y:8+(room-h*s)/2-s*y};}
+// Zoomed by hand, the desk may slide only a little past its edge.
+export function clampView({s,x,y},width,height){const mx=Math.min(80,(s-1)*width*.3),my=Math.min(80,(s-1)*height*.3);return {s,x:Math.max(width*(1-s)-mx,Math.min(mx,x)),y:Math.max(height*(1-s)-my,Math.min(my,y))};}
+// Open or closed, the book keeps one scale on the desk: nothing else could stay true to it otherwise.
 export function fitCamera(width,height,open=true){const {cam,book}=deskLayout(width,height);return {scale:cam,x:book.x-(open?0:462*cam),y:book.y};}
 export function focusCamera(width,height,side,oneToOne=false){
  const padding=width>=768?24:12,scale=oneToOne?1:Math.min((width-padding*2)/900,1.2);

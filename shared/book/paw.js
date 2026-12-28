@@ -5,7 +5,7 @@ export function mountPaw(root,base,bat=()=>{}){
  const events=new AbortController(),edge=document.createElement('div'),paw=document.createElement('button');let still=false,motion,timer;
  paw.type='button';paw.className='desk-paw';paw.ariaLabel='cat paw';paw.innerHTML=`<span class="paw-arm"><img class="prop-shadow" src="${base}book/paw-shadow.png" alt=""><img src="${base}book/paw.png" alt=""></span>`;edge.className='desk-paw-edge';edge.append(paw);root.append(edge);
  const stop=()=>{clearTimeout(timer);motion?.cancel();motion=null;};
- paw.addEventListener('click',()=>{stop();motion=paw.firstElementChild.animate(still?WIGGLE:SWIPE,{duration:620});if(!still)timer=setTimeout(()=>{const r=paw.getBoundingClientRect(),o=root.getBoundingClientRect();bat(r.left-o.left-r.width*.1,r.top-o.top+r.height*.5,r.width*.75);},190);motion.onfinish=()=>{motion=null;};},{signal:events.signal});
+ paw.addEventListener('click',()=>{stop();motion=paw.firstElementChild.animate(still?WIGGLE:SWIPE,{duration:620});if(!still)timer=setTimeout(()=>{const r=paw.getBoundingClientRect(),o=root.getBoundingClientRect();const k=o.width/root.clientWidth||1;bat((r.left-o.left-r.width*.1)/k,(r.top-o.top+r.height*.5)/k,r.width*.75/k);},190);motion.onfinish=()=>{motion=null;};},{signal:events.signal});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal:events.signal});
  return {place(y,cam){paw.style.top=y+'px';paw.style.setProperty('--paw',Math.max(96,cam*471)+'px');},pause(value,reduced){still=value||reduced;if(still)stop();},dispose(){stop();events.abort();edge.remove();}};
 }

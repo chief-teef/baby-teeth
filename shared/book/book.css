@@ -1,7 +1,7 @@
 @import '../notebook.css';
 @import './desk.css';
-.book-scene{position:fixed;inset:0;overflow:clip;background:var(--desk-wood) url('../../public/book/desk-wood.png') center/calc(2048px*var(--world,.5)) auto;image-rendering:pixelated;color:var(--ink);height:100vh;height:100dvh;font-family:Georgia,serif;isolation:isolate}
-.book-camera{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform var(--camera-ms,380ms) cubic-bezier(.22,.8,.24,1);will-change:transform}.book-camera.gesture{transition:none}
+.book-scene{--camera-ease:cubic-bezier(.4,.05,.2,1);touch-action:none;position:fixed;inset:0;overflow:clip;background:var(--desk-wood) url('../../public/book/desk-wood.png') center/calc(2048px*var(--world,.5)) auto;image-rendering:pixelated;color:var(--ink);height:100vh;height:100dvh;font-family:Georgia,serif;isolation:isolate}
+.book-camera{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform var(--camera-ms,560ms) var(--camera-ease);will-change:transform}.book-camera.gesture{transition:none}
 .diary{position:relative;width:1912px;height:1280px;perspective:4200px}
 .book-art{position:absolute;image-rendering:pixelated;pointer-events:none}.back-left{left:0;top:0;width:988px;height:1280px}.back-right{left:924px;top:0;width:988px;height:1280px}.book-pages{position:absolute;left:44px;top:40px;width:1848px;height:1200px;z-index:2}
 .book-sheet{width:924px;height:1200px;background:var(--paper);color:var(--ink);position:relative}.book-sheet.--right>.notebook-page{margin-left:24px}.book-sheet.--left:after{content:'';position:absolute;right:0;top:0;bottom:0;width:26px;pointer-events:none;background:linear-gradient(90deg,transparent,#20352429)}.book-sheet.--right:after{content:'';position:absolute;left:0;top:0;bottom:0;width:24px;pointer-events:none;background:linear-gradient(90deg,#20352429,transparent)}

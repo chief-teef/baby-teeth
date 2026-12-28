@@ -26,7 +26,7 @@ export function createWorld({bounds,book,paint}){
  function walls(b){const {w,h}=bounds(),mx=b.w*.36,my=b.h*.36;const clip=(p,v,lo,hi)=>{if(b[p]<lo){b[p]=lo;if(b[v]<0)b[v]*=-.34;}else if(b[p]>hi){b[p]=hi;if(b[v]>0)b[v]*=-.34;}};clip('x','vx',Math.min(mx,w/2),Math.max(w-mx,w/2));clip('y','vy',Math.min(my,h/2),Math.max(h-my,h/2));}
  function step(dt){
   for(const b of bodies.values()){
-   if(b.held){const s=1-Math.exp(-dt*16);b.lift+=(1-b.lift)*s;const swing=b.spin?Math.max(-.5,Math.min(.5,b.pull*.00042)):Math.max(-.16,Math.min(.16,b.pull*.00016));b.va+=((b.home+swing-b.a)*170-b.va*15)*dt;b.a+=b.va*dt;b.pull*=Math.exp(-dt*9);continue;}
+   if(b.held){const s=1-Math.exp(-dt*16);b.lift+=(1-b.lift)*s;const swing=b.spin?Math.max(-.1,Math.min(.1,b.pull*.0001)):Math.max(-.16,Math.min(.16,b.pull*.00016));b.va+=((b.home+swing-b.a)*170-b.va*15)*dt;b.a+=b.va*dt;b.pull*=Math.exp(-dt*9);continue;}
    if(b.lift>0){b.fall+=dt*46;b.lift-=b.fall*dt;if(b.lift<=0){b.lift=0;if(b.fall>1.2){b.fall*=-.32;b.lift=.001;}else b.fall=0;}if(b.lift>0)b.awake=true;}
    if(!b.awake)continue;
    const speed=Math.hypot(b.vx,b.vy);
@@ -45,10 +45,13 @@ export function createWorld({bounds,book,paint}){
  function wake(){if(!frame&&!paused){last=performance.now();credit=0;frame=requestAnimationFrame(tick);}}
  // Things laid out touching or stacked stay that way until they part.
  function settleOverlaps(){free.clear();const list=[...bodies.values()].filter(b=>!b.hidden),r=book();for(let i=0;i<list.length;i++){const a=list[i];a.onBook=!!r&&spots(a).some(([x,y])=>x>r.x-a.r&&x<r.x+r.w+a.r&&y>r.y-a.r&&y<r.y+r.h+a.r);for(let j=i+1;j<list.length;j++){const b=list[j];if(spots(a).some(([x,y])=>spots(b).some(([u,v])=>Math.hypot(x-u,y-v)<a.r+b.r)))free.add(key(a,b));}}}
- return {add(id,data){const b={id,x:0,y:0,a:0,home:0,vx:0,vy:0,va:0,w:10,h:10,lift:0,fall:0,pull:0,held:false,awake:false,hidden:false,...data};bodies.set(id,b);return b;},shape,settleOverlaps,wake,
-  grab(b){b.held=true;b.awake=false;b.vx=b.vy=b.fall=0;b.home=b.spin?b.a:0;for(const o of bodies.values())if(o!==b&&!o.hidden&&spots(b).some(([x,y])=>spots(o).some(([u,v])=>Math.hypot(x-u,y-v)<b.r+o.r)))free.add(key(b,o));wake();},
-  drop(b,vx=0,vy=0){b.held=false;b.awake=true;b.vx=vx;b.vy=vy;b.fall=0;if(b.spin){b.home=b.a;}const r=book();b.onBook=!!r&&b.x>r.x&&b.x<r.x+r.w&&b.y>r.y&&b.y<r.y+r.h;for(const o of bodies.values())if(o!==b&&!o.hidden&&!o.held&&spots(b).some(([x,y])=>spots(o).some(([u,v])=>Math.hypot(x-u,y-v)<(b.r+o.r)*.55)))free.add(key(b,o));wake();},
+ return {view:{s:1,x:0,y:0},draw:paint,
+  // Point an object somewhere on purpose; it keeps that direction.
+  aim(b,angle){b.home=angle;if(b.held&&!paused)wake();else{b.a=angle;b.va=0;paint(b);}},
+  add(id,data){const b={id,x:0,y:0,a:0,home:0,vx:0,vy:0,va:0,w:10,h:10,lift:0,fall:0,pull:0,held:false,awake:false,hidden:false,...data};bodies.set(id,b);return b;},shape,settleOverlaps,wake,
+  grab(b){b.held=true;b.awake=false;b.vx=b.vy=b.fall=0;if(b.spin)b.home=b.a;for(const o of bodies.values())if(o!==b&&!o.hidden&&spots(b).some(([x,y])=>spots(o).some(([u,v])=>Math.hypot(x-u,y-v)<b.r+o.r)))free.add(key(b,o));wake();},
+  drop(b,vx=0,vy=0){b.held=false;b.awake=true;b.vx=vx;b.vy=vy;b.fall=0;if(b.spin&&Math.hypot(vx,vy)<60){b.a=b.home;b.va=0;}const r=book();b.onBook=!!r&&b.x>r.x&&b.x<r.x+r.w&&b.y>r.y&&b.y<r.y+r.h;for(const o of bodies.values())if(o!==b&&!o.hidden&&!o.held&&spots(b).some(([x,y])=>spots(o).some(([u,v])=>Math.hypot(x-u,y-v)<(b.r+o.r)*.55)))free.add(key(b,o));wake();},
   shove(x,y,radius,vx,vy){for(const b of bodies.values())if(!b.held&&!b.hidden){const near=Math.min(...spots(b).map(([u,v])=>Math.hypot(u-x,v-y)-b.r));if(near<radius){const k=(1-Math.max(0,near)/radius)/Math.sqrt(b.mass);b.vx+=vx*k;b.vy+=vy*k+(b.y-y)*2*k;b.va+=(b.y-y)*.03*k*(b.spin?1:.3);b.awake=true;}}wake();},
-  pause(value){paused=value;if(value){cancelAnimationFrame(frame);frame=0;for(const b of bodies.values()){b.vx=b.vy=b.va=0;b.awake=false;b.lift=0;b.fall=0;if(!b.spin)b.a=0;paint(b);}}},
+  pause(value){paused=value;if(value){cancelAnimationFrame(frame);frame=0;for(const b of bodies.values()){b.vx=b.vy=b.va=0;b.awake=false;b.lift=0;b.fall=0;if(!b.spin)b.a=b.home;paint(b);}}},
   get moving(){return busy();},bodies,dispose(){cancelAnimationFrame(frame);bodies.clear();}};
 }

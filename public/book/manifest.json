@@ -733,8 +733,8 @@
       116
     ],
     "sourcePixelSize": [
-      76,
-      110
+      80,
+      116
     ],
     "pivot": [
       0,
@@ -747,14 +747,14 @@
     "layer": "figurine",
     "license": "CC0-1.0",
     "source": "Original artwork; assets/book/figurine.svg",
-    "sha256": "db264c3af5547134d07f1a1fe9e2f10fd121d405ffb7c363384213a9bf88c538"
+    "sha256": "35f1b9d29f8a6319354997e9302f8269e4945cb3ef4159ae2d304186ccafdc5d"
   },
   {
     "file": "figurine-shadow.png",
     "logicalSize": null,
     "sourcePixelSize": [
-      107,
-      141
+      111,
+      147
     ],
     "pivot": [
       0,
@@ -767,7 +767,7 @@
     "layer": "figurine-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of figurine",
-    "sha256": "107ee4b3a7a4c950cfc0319c889b0063966c09e6477485df16e568da165ac42f"
+    "sha256": "6257d0eaa6309fba534edee9b887c530c1e3b3f932be437a5c681114d58e0168"
   },
   {
     "file": "mp3.png",
@@ -819,8 +819,8 @@
       132
     ],
     "sourcePixelSize": [
-      76,
-      125
+      80,
+      132
     ],
     "pivot": [
       0,
@@ -833,14 +833,14 @@
     "layer": "tinky",
     "license": "CC0-1.0",
     "source": "Original artwork; assets/book/tinky.svg",
-    "sha256": "cc1b12ec08ffd9f39fc0d96b7392b9124314cd845abcbc49dfcb739aa4cc1ec7"
+    "sha256": "396ad9c6eabd12799b9f665fb9c917d00781d4126790b0c7d5d774c69b737f50"
   },
   {
     "file": "tinky-shadow.png",
     "logicalSize": null,
     "sourcePixelSize": [
-      107,
-      156
+      111,
+      163
     ],
     "pivot": [
       0,
@@ -853,7 +853,7 @@
     "layer": "tinky-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of tinky",
-    "sha256": "13ff4b22cd52bfc05d9e1e50d4ad7d1c2a828beb68ee80b51bbe0e9a65850ec5"
+    "sha256": "582f3807e1d624c3baec8825394928390b72ed2aa2bd95de8ed4580d97ff3eeb"
   },
   {
     "file": "dipsy.png",
@@ -862,8 +862,8 @@
       124
     ],
     "sourcePixelSize": [
-      76,
-      117
+      80,
+      124
     ],
     "pivot": [
       0,
@@ -876,14 +876,14 @@
     "layer": "dipsy",
     "license": "CC0-1.0",
     "source": "Original artwork; assets/book/dipsy.svg",
-    "sha256": "202db6f8e6589f3819a70dc437299cec343a82dabce0d73fddd408f802c635f8"
+    "sha256": "537c769100036316cd5d1c16f00fcea144c0944b276fc5fb5f2734fefaf0e024"
   },
   {
     "file": "dipsy-shadow.png",
     "logicalSize": null,
     "sourcePixelSize": [
-      107,
-      148
+      111,
+      155
     ],
     "pivot": [
       0,
@@ -896,7 +896,7 @@
     "layer": "dipsy-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of dipsy",
-    "sha256": "1447cbae0c3fda13ff4f62b0f5bd05bc47283da5efd44e955d3109097f2c7dcf"
+    "sha256": "12401e1126e49558b601763d297b054dcc63459df05c04070032851f2fde822b"
   },
   {
     "file": "po.png",
@@ -905,8 +905,8 @@
       104
     ],
     "sourcePixelSize": [
-      76,
-      98
+      80,
+      104
     ],
     "pivot": [
       0,
@@ -919,14 +919,14 @@
     "layer": "po",
     "license": "CC0-1.0",
     "source": "Original artwork; assets/book/po.svg",
-    "sha256": "c6dff826cb2cb2d9f5c252d3b81cfb1ddae3e5c7e2866758922cf694d7c4962d"
+    "sha256": "f854fadf31456b6f3797848a6dfcd041c4a79789c16c6dbca07d4cc0775fa438"
   },
   {
     "file": "po-shadow.png",
     "logicalSize": null,
     "sourcePixelSize": [
-      107,
-      129
+      111,
+      135
     ],
     "pivot": [
       0,
@@ -939,7 +939,7 @@
     "layer": "po-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of po",
-    "sha256": "6b42c300b7998100d8fa6b423a87aea53981b39384af59fb243d57889927aaca"
+    "sha256": "044fc5226ff5c56fb65b65250d6da7e3ba971ccdedbca3209c27a4b546c53139"
   },
   {
     "file": "paw.png",
@@ -991,8 +991,8 @@
       80
     ],
     "sourcePixelSize": [
-      115,
-      82
+      112,
+      80
     ],
     "pivot": [
       0,
@@ -1005,14 +1005,14 @@
     "layer": "thomas",
     "license": "CC0-1.0",
     "source": "Original artwork; assets/book/thomas.svg",
-    "sha256": "6944a9db8278ea71cf091764d5db6303a713cf1d436a8e96a3278a7fadaecfeb"
+    "sha256": "75c5747e2e3c72c6445046f4de791619733bb9733b0ca5d7929692d29252a9b6"
   },
   {
     "file": "thomas-shadow.png",
     "logicalSize": null,
     "sourcePixelSize": [
-      136,
-      103
+      133,
+      101
     ],
     "pivot": [
       0,
@@ -1025,7 +1025,7 @@
     "layer": "thomas-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of thomas",
-    "sha256": "4769bb4db53f580cc888228b2e19c570a4eb10497e14385bbd8f71b3bb47f803"
+    "sha256": "00f94814f856f000ff54ccc6c0f1137116438a89dc652629f45d055e3284d2bc"
   },
   {
     "file": "steam.png",
@@ -1034,8 +1034,8 @@
       28
     ],
     "sourcePixelSize": [
-      31,
-      22
+      30,
+      21
     ],
     "pivot": [
       0,
@@ -1048,7 +1048,7 @@
     "layer": "steam",
     "license": "CC0-1.0",
     "source": "Original artwork; assets/book/steam.svg",
-    "sha256": "5266a1617bd71b206201902897a980f1b015a0dee868f0d0a5df185991622ffb"
+    "sha256": "7d64bd3ee4161ef4c9d49501a1c524cddee3fd2dd1f06c7047dd24efe990175e"
   },
   {
     "file": "muscle.png",

@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import sharp from 'sharp';
 import {coverFilm} from './cover-film.mjs';
 import {propArt} from './art/props.mjs';
-import {catArt,CAT} from './art/cat.mjs';
+import {catArt,catRun,catRoll,CAT,RUN,ROLL} from './art/cat.mjs';
 import {opal} from './art/opal.mjs';
 import {toyArt} from './art/toys.mjs';
 import {bookArt} from './art/book.mjs';
@@ -68,6 +68,15 @@ for(const [name,w,h,body,pivot] of assets){
  if(name==='paw'||PROPS[name]&&name!=='lighter')await save(name+'-shadow',castShadow(art,PROPS[name]??{thick:1.6}),null,[0,0],'Cast shadow of '+name);
 }
 {const lid=await sharp(`${dir}/lighter-lid.png`).ensureAlpha().raw().toBuffer({resolveWithObject:true}),box=worldSize('lighter').map(v=>Math.round(v/ART_PIXEL)),body=await sharp(`${dir}/lighter.png`).toBuffer(),top=Math.round(22/116*box[1]);const both=await sharp({create:{width:box[0]+2,height:box[1]+2,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).composite([{input:body,left:0,top},{input:`${dir}/lighter-lid.png`,left:0,top:0}]).raw().toBuffer();await save('lighter-shadow',castShadow({data:both,width:box[0]+2,height:box[1]+2},{thick:1.4}),null,[0,0],'Cast shadow of lighter');}
+// The cat's moving poses: one sheet per trick, each cell holding a frame over its own shadow. Frames share one palette.
+{const sheet=async(name,frames,{width,height},tall,both)=>{
+  const w=width*4,h=height*4,n=frames.length,D=10,wide=await sharp({create:{width:width*D*n,height:height*D,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).composite(frames.map((f,i)=>({input:f.data,raw:{width:width*D,height:height*D,channels:4},left:i*width*D,top:0}))).raw().toBuffer();
+  const strip=await pixelate({data:wide,width:width*n,height,density:D},w*n,h,FINISH.cat),cells=[];
+  for(const flip of both?[false,true]:[false])for(let i=0;i<n;i++){let cell=sharp(strip.data,{raw:{width:w*n,height:h,channels:4}}).extract({left:i*w,top:0,width:w,height:h});if(flip)cell=sharp(await cell.raw().toBuffer(),{raw:{width:w,height:h,channels:4}}).flop();const data=await cell.raw().toBuffer(),shadow=castShadow({data,width:w,height:h},{tall});cells.push({data,shadow,row:flip?1:0,i});}
+  const W=cells[0].shadow.width,H=cells[0].shadow.height,rows=both?2:1,size={width:W*n,height:H*rows};
+  const data=await sharp({create:{...size,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).composite(cells.flatMap(c=>[{input:c.shadow.data,raw:{width:W,height:H,channels:4},left:c.i*W,top:c.row*H},{input:c.data,raw:{width:w,height:h,channels:4},left:c.i*W,top:c.row*H}])).raw().toBuffer();
+  console.log(name,'cell',W,H);await save(name,{data,...size},null,[0,0],'Original procedural artwork; scripts/art/cat.mjs');};
+ await sheet('cat-run',await catRun(10),RUN,5,true);await sheet('cat-roll',await catRoll(10),ROLL,2.5,false);}
 // Deterministic original 140ms paper/chime samples, mono 22050Hz PCM.
 for(let variant=0;variant<2;variant++){const rate=22050,count=Math.floor(rate*.14),wav=Buffer.alloc(44+count*2);wav.write('RIFF');wav.writeUInt32LE(36+count*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(count*2,40);let seed=123+variant;for(let i=0;i<count;i++){const t=i/rate;seed=(seed*16807)%2147483647;const envelope=Math.min(1,t/.005,(.14-t)/.005)*Math.exp(-t*35);const sample=((seed/2147483647-.5)*.45+Math.sin(t*2*Math.PI*(2400+variant*170))*.15)*envelope;wav.writeInt16LE(Math.round(sample*32767),44+i*2);}const file=`turn-${variant}.wav`;fs.writeFileSync(`${dir}/${file}`,wav);manifest.push({file,logicalSize:null,sourcePixelSize:null,pivot:null,attachmentPoint:null,layer:'audio',license:'CC0-1.0',source:'Original deterministic synthesis; scripts/book-assets.mjs',sha256:crypto.createHash('sha256').update(wav).digest('hex')});}
 for(const file of fs.readdirSync(dir).filter(file=>/\.woff2$|^VT323.*\.ttf$|OFL\.txt$/.test(file)))if(fs.existsSync(`${dir}/${file}`))manifest.push({file,logicalSize:null,sourcePixelSize:null,pivot:null,attachmentPoint:null,layer:'font',license:'SIL-OFL-1.1',source:file.startsWith('Caveat')?'Google Fonts Caveat v23; https://github.com/google/fonts/tree/main/ofl/caveat; official fonts.gstatic.com Latin subsets':file.startsWith('VT323')?'Google Fonts VT323 v18; https://github.com/google/fonts/tree/main/ofl/vt323; official fonts.gstatic.com TTF':file.startsWith('Gelasio')?'Google Fonts Gelasio v14; https://github.com/google/fonts/tree/main/ofl/gelasio; official fonts.gstatic.com subsets':'Google Fonts Kalam v18; https://github.com/google/fonts/tree/main/ofl/kalam; official fonts.gstatic.com subsets',sha256:crypto.createHash('sha256').update(licenseText(file,fs.readFileSync(`${dir}/${file}`))).digest('hex')});

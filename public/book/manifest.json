@@ -1392,6 +1392,46 @@
     "sha256": "864fa01bf0bcf6707ce3d3ce4936a6f1aa0b8f617a30c64c223b224070599019"
   },
   {
+    "file": "cat-run.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      712,
+      244
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "cat-run",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art/cat.mjs",
+    "sha256": "ffa6f91de538df9d32a77fbb8b872ef9d1f07c75e6fbe81e4c48c573aa0c552f"
+  },
+  {
+    "file": "cat-roll.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      314,
+      109
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "cat-roll",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art/cat.mjs",
+    "sha256": "3c5818e1e7bc990edb882c0c6047d3c58d9a7c06e843210390554bf4546c6f30"
+  },
+  {
     "file": "turn-0.wav",
     "logicalSize": null,
     "sourcePixelSize": null,

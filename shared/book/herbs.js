@@ -1,6 +1,7 @@
+import {softSprite,stamp} from './glow.js';
 export function mountHerbs(root,{jar,grinder,pipe},base,lighter){
  const events=new AbortController(),options={signal:events.signal};let stage='empty',drag=null,ghost=null,paused=false,reduced=false,frame=0,last=0,started=0,credit=0,previous=null,actionTimer=0,lighting=null,grindPointer=null,grindMoved=false;
- const particles=[],canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.className='pipe-smoke';canvas.ariaHidden='true';root.append(canvas);
+ const particles=[],canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),puff=softSprite([[0,'rgba(244,238,232,.9)'],[.45,'rgba(236,228,224,.42)'],[1,'rgba(230,222,222,0)']]);canvas.className='pipe-smoke';canvas.ariaHidden='true';root.append(canvas);
  const status=document.createElement('div');status.className='book-sr herb-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(status);
  function control(parent,label,cls){const b=document.createElement('button');b.className=cls;b.ariaLabel=label;parent.append(b);return b;}
  const buds=control(jar,'Put buds in grinder','herb-buds'),grind=control(grinder,'Grind herbs','herb-grind'),dust=control(grinder,'Fill pipe with dust','herb-dust');
@@ -34,7 +35,8 @@ export function mountHerbs(root,{jar,grinder,pipe},base,lighter){
    pipe.style.setProperty('--ember',String(.65+Math.sin(now*.014)*.2));
   }
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.age+=dt;if(p.age>=p.life){particles.splice(i,1);continue;}p.vx+=(Math.sin(now*.002+p.y*.08+p.phase)*9-p.vx*.8)*dt;p.vy-=10*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const fade=Math.sin(Math.PI*p.age/p.life),edge=Math.max(0,Math.min(1,p.x/8,(canvas.width-p.x)/8,p.y/8,(canvas.height-p.y)/8)),size=Math.round(p.r+p.age*2);ctx.fillStyle=`rgba(239,229,221,${fade*.22*edge})`;ctx.fillRect(Math.round(p.x)-size,Math.round(p.y)-size,size*2,size*2);ctx.fillRect(Math.round(p.x)-size-1,Math.round(p.y)-size+1,1,size);}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.age+=dt;if(p.age>=p.life){particles.splice(i,1);continue;}p.vx+=(Math.sin(now*.002+p.y*.08+p.phase)*9-p.vx*.8)*dt;p.vy-=10*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const fade=Math.sin(Math.PI*p.age/p.life),edge=Math.max(0,Math.min(1,p.x/8,(canvas.width-p.x)/8,p.y/8,(canvas.height-p.y)/8)),size=p.r+p.age*2.4;stamp(ctx,puff,p.x,p.y,size*2.3,size*2,fade*.3*edge,p.phase+p.age);}
+  ctx.globalAlpha=1;
   if(stage==='smoking'||particles.length)frame=requestAnimationFrame(tick);else pipe.style.removeProperty('--ember');
  }
  function resize(){cancelDrag();stop();const r=root.getBoundingClientRect();canvas.width=Math.ceil(r.width/3);canvas.height=Math.ceil(r.height/3);}

@@ -1,7 +1,7 @@
 export const HUDDLE=['po','figurine','dipsy','tinky'];
 export function deskLayout(width,height){
  const scale=Math.max(.5,Math.min(1,width/1440,height/900)),compact=width<1280||height<850,gap=16,bottom=height-84;
- const sizes={figurine:[80*scale,116*scale],po:[80*scale,104*scale],dipsy:[80*scale,124*scale],tinky:[80*scale,132*scale],jar:[121*scale,165*scale],grinder:[112*scale,112*scale],lighter:[56*scale,116*scale],pipe:[204*scale,120*scale],mp3:compact?[88,120]:[280,460]},positions={};
+ const sizes={figurine:[80*scale,116*scale],po:[80*scale,104*scale],dipsy:[80*scale,124*scale],tinky:[80*scale,132*scale],jar:[121*scale,165*scale],grinder:[112*scale,112*scale],lighter:[56*scale,116*scale],pipe:[204*scale,120*scale],mp3:compact?[80,131]:[280,460]},positions={};
  let frame,paw=height/2;
  // Teletubby huddle in Laa-Laa's slot, front to back; each step goes right and up so heads stay visible.
  const huddle=(dx,rise)=>{const {x,y}=positions.figurine;HUDDLE.forEach((k,i)=>{positions[k]={x:x+i*dx,y:y+(HUDDLE.length-1-i)*rise};});};
@@ -21,7 +21,7 @@ export function deskLayout(width,height){
   for(const column of [left,right])column.forEach((k,i)=>{const [w,h]=sizes[k];positions[k]={x:column===left?gap:width-gap-w,y:i===0?gap:i===1?(gap+bottom-h)/2:bottom-h};});
   const leftWidth=Math.max(...left.map(k=>sizes[k][0]))+gap*2,rightWidth=Math.max(...right.map(k=>sizes[k][0]))+gap*2;
   frame={x:leftWidth,y:gap,width:Math.max(1,width-leftWidth-rightWidth),height:Math.max(1,bottom-gap)};
-  huddle(Math.min(20*scale,(leftWidth-gap-sizes.tinky[0])/3),46);
+  huddle(Math.min(20*scale,(leftWidth-gap-sizes.tinky[0])/3),58*scale);
   // The compact player sits at mid-height on the right edge; the paw drops into the gap above the pipe so it never covers the heart button.
   if(compact)paw=(positions.mp3.y+sizes.mp3[1]+positions.pipe.y)/2;
   // Larger screens only. The Geek Bar is life-size against the lighter (~14.5px/cm); the rest are sized to read at a glance.
@@ -39,6 +39,8 @@ export function deskLayout(width,height){
   positions.ashtray={x:width-gap-aw,y:height-gap-ah};
   positions.pipe.y=Math.min(positions.pipe.y,positions.ashtray.y-gap-sizes.pipe[1]);
   positions.mp3.y=Math.min(positions.mp3.y,positions.pipe.y-gap-sizes.mp3[1]);
+  // Room for the paw to hold the player's edge without covering its screen.
+  if(!compact)positions.mp3.x-=28;
   if(compact)paw=(positions.mp3.y+sizes.mp3[1]+positions.pipe.y)/2;
  }
  return {scale,compact,positions,sizes,frame,paw};

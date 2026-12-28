@@ -1,7 +1,7 @@
 // Journal, desk wood, music player and small ornaments. Flat pieces are height maps lit from the
 // upper left; rounded charms use the solid renderer. Units are the original sprite pixels.
 import sharp from 'sharp';
-import {hex,noise,renderSolid,ellipsoid,capsule,blend,torus,union} from './render.mjs';
+import {hex,noise,renderSolid,ellipsoid,capsule,blend,torus,union,shade as shadeOf} from './render.mjs';
 const PINK=['#4a2443','#7A4468','#a85c8c','#d67fb2','#FC9BD0','#ffb3de','#FFC9EB','#FFE3F2','#fffafc'];
 const GREEN=['#1f3d27','#33603b','#4B8352','#6C9F6D','#88B586','#a3c79f','#BAD6B5','#DCEBD8','#fbfff6'];
 const PAPER=['#6f6650','#a39a78','#c6be9b','#DDD9B9','#ebe6cb','#F6F2DC','#fffdf0'];
@@ -31,9 +31,9 @@ function relief(w,h,d,at,{dither=.35,relief:strength=.62,reach=5}={}){
   let shade=0;for(let t=1;t<=reach*d;t++){const rise=get(Math.round(i+ux*t),Math.round(j+uy*t),own)-own-t/d*slope;if(rise>0){shade=Math.max(shade,clamp(rise*2.5));if(shade===1)break;}}
   let pit=0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])pit+=Math.max(0,get(i+a*near,j+b*near,own)-own);
   const spec=(c.gloss||0)*Math.max(0,nx*HF[0]+ny*HF[1]+nz*HF[2])**(c.shine||24)*(1-shade),flat=(c.gloss||0)*HF[2]**(c.shine||24);
-  const light=(nx*L[0]+ny*L[1]+nz*L[2]-L[2])*strength+spec-flat-shade*.2-Math.min(.22,pit*.09),o=(j*W+i)*4,b=BAYER[(j%4)*4+i%4]*dither;
-  if(c.rgb){const k=Math.round((light+(c.lift||0))*24+b*1.6)/24;for(let q=0;q<3;q++)out.data[o+q]=clamp(Math.round(k>0?mix(c.rgb[q],255,Math.min(1,k*1.5)):c.rgb[q]*(1+k*[.95,1.15,.8][q])),0,255);}
-  else{const r=rampOf(c.ramp),n=clamp(Math.round(((c.tone??.6)+light)*(r.length-1)+b),0,r.length-1);for(let q=0;q<3;q++)out.data[o+q]=r[n][q];}
+  const light=(nx*L[0]+ny*L[1]+nz*L[2]-L[2])*strength+spec-flat-shade*.2-Math.min(.22,pit*.09),o=(j*W+i)*4;
+  if(c.rgb){const k=light+(c.lift||0);for(let q=0;q<3;q++)out.data[o+q]=clamp(Math.round(k>0?mix(c.rgb[q],255,Math.min(1,k*1.5)):c.rgb[q]*(1+k*[.95,1.15,.8][q])),0,255);}
+  else{const v=shadeOf(rampOf(c.ramp),(c.tone??.6)+light);for(let q=0;q<3;q++)out.data[o+q]=v[q];}
   out.data[o+3]=Math.round(255*(c.alpha??1));
  }
  return out;
@@ -67,7 +67,7 @@ function filmColor(x,y){
 }
 // Cover shell shared by both covers: piping, padded vinyl border with two stitched seams, then film.
 function cover(){
- const img=relief(W,H,2,(x,y)=>{
+ const img=relief(W,H,4,(x,y)=>{
   const e=roundBox(x,y,0,0,W,H,9);if(e<0)return null;
   if(e<4){const v=(e-2)/2.05;return {z:1.9*Math.sqrt(Math.max(0,1-v*v)),ramp:GREEN,tone:.42,gloss:.5,shine:18};}
   if(x>12&&x<236&&y>12&&y<308){
@@ -92,20 +92,20 @@ const LETTERS={b:'M1 0 V18 M1 10 Q12 3 12 12 Q12 21 1 18',y:'M0 7 L5 17 L11 7 M5
 const word=(stroke,width,dx=0,dy=0,opacity=1)=>`<g transform="translate(${51+dx} ${105+dy}) rotate(-4)" fill="none" stroke="${stroke}" stroke-opacity="${opacity}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${[...'bbyteeth'].map((l,i)=>`<path transform="translate(${i*17} ${i%3-1})" d="${LETTERS[l]}"/>`).join('')}</g>`;
 const twinkle=(x,y,r,fill,waist=.14)=>`<path d="M${x} ${y-r} Q${x+r*waist} ${y-r*waist} ${x+r} ${y} Q${x+r*waist} ${y+r*waist} ${x} ${y+r} Q${x-r*waist} ${y+r*waist} ${x-r} ${y} Q${x-r*waist} ${y-r*waist} ${x} ${y-r} Z" fill="${fill}"/>`;
 async function marks(){
- const img=await vector(W,H,2,word('#ffffff',2.2,.45,.6,.55)+word(INK,2.15)+[[188,52,.6],[42,192,.7],[187,216,.55]].map(([x,y,s])=>twinkle(x+s+.35,y-s+.45,7*s+.6,'#ffffff')+twinkle(x+s,y-s,7*s+.6,INK)).join(''));
- const place=(sprite,x,y)=>{paste(img,tint(sprite,'#4a3a5c',.28),x+2,y+2);paste(img,sprite,x,y);};
+ const img=await vector(W,H,4,word('#ffffff',2.2,.45,.6,.55)+word(INK,2.15)+[[188,52,.6],[42,192,.7],[187,216,.55]].map(([x,y,s])=>twinkle(x+s+.35,y-s+.45,7*s+.6,'#ffffff')+twinkle(x+s,y-s,7*s+.6,INK)).join(''));
+ const place=(sprite,x,y)=>{paste(img,tint(sprite,'#4a3a5c',.28),x+4,y+4);paste(img,sprite,x,y);};
  // Pink check sticker: glossy vinyl, thin plum edge, one lifted corner.
- const a=8*Math.PI/180,c=Math.cos(a),s=Math.sin(a),check=relief(34,30,2,(x,y)=>{const X=x-3,Y=y-6,u=X*c-Y*s,v=X*s+Y*c,e=roundBox(u,v,-1,-1,26,20,1.6);if(e<0)return null;
+ const a=8*Math.PI/180,c=Math.cos(a),s=Math.sin(a),check=relief(34,30,4,(x,y)=>{const X=x-3,Y=y-6,u=X*c-Y*s,v=X*s+Y*c,e=roundBox(u,v,-1,-1,26,20,1.6);if(e<0)return null;
   const peel=u+v-39;if(peel>0&&peel<=7){if(peel>4)return null;return {z:1.6-peel*.3,ramp:PAPER,tone:.86-peel*.05};}
   if(e<.75)return {z:.3,ramp:PINK,tone:.16};const odd=(Math.floor(u/4)+Math.floor(v/4))%2===0;
   const lift=Math.exp(-(((u*.8+v*.6-7)/2.2)**2))*.16;return {z:.3+dome(e-.75,1.3,.5),ramp:odd?PINK:PAPER,tone:(odd?.5:.82)+lift+(peel>-3?-.12:0),gloss:.15};});
- place(check,(28-3)*2,(38-6)*2);
- const big=rimmed(starSprite(1.7,PAPER,.78,PLUM,PINK),PLUM,2),small=rimmed(starSprite(1.2,PINK,.6,PLUM,PAPER),PLUM,1);
- place(big,(36-7.65)*2-2,(264-7.65)*2-2);place(small,(49-5.4)*2-1,(271-5.4)*2-1);
- place(rimmed(toothSprite(1.5556),INK,1),197*2-1,270*2-1);
+ place(check,(28-3)*4,(38-6)*4);
+ const big=rimmed(starSprite(3.4,PAPER,.78,PLUM,PINK),PLUM,3),small=rimmed(starSprite(2.4,PINK,.6,PLUM,PAPER),PLUM,2);
+ place(big,Math.round((36-7.65)*4)-3,Math.round((264-7.65)*4)-3);place(small,Math.round((49-5.4)*4)-2,Math.round((271-5.4)*4)-2);
+ place(rimmed(toothSprite(3.1112),INK,2),197*4-2,270*4-2);
  return img;
 }
-function insideCover(){return edge(relief(W,H,2,(x,y)=>{const e=roundBox(x,y,0,0,W,H,9);if(e<0)return null;if(e<3.6)return {z:1.7*Math.sqrt(Math.max(0,1-((e-1.8)/1.85)**2)),ramp:GREEN,tone:.42,gloss:.45,shine:18};
+function insideCover(){return edge(relief(W,H,4,(x,y)=>{const e=roundBox(x,y,0,0,W,H,9);if(e<0)return null;if(e<3.6)return {z:1.7*Math.sqrt(Math.max(0,1-((e-1.8)/1.85)**2)),ramp:GREEN,tone:.42,gloss:.45,shine:18};
  const s=Math.min(x,W-x)<Math.min(y,H-y)?y-1:x+.5;
  if(e<9.4){const v=e-6.4,z=.5+Math.sqrt(Math.max(0,1-((e-6.4)/3.1)**2)),t=stitch(s,v,6,3.2,.5);if(t?.hole)return {z:z-.1,ramp:GREEN,tone:.58};if(t)return {z:z+t.z*.45,...cream};return {z:z+.1*noise(x*1.6,y*1.6,2),ramp:GREEN,tone:.7,gloss:.25,shine:16};}
  // Endpaper: pale green with a small woven diamond print.
@@ -113,7 +113,7 @@ function insideCover(){return edge(relief(W,H,2,(x,y)=>{const e=roundBox(x,y,0,0
  const u=(x+y)/9,v=(x-y)/9,line=Math.min(Math.abs(u-Math.round(u)),Math.abs(v-Math.round(v)))*9,dot=Math.hypot(u-Math.floor(u)-.5,v-Math.floor(v)-.5)*6.4;
  return {z:.45+.12*noise(x*1.2,y*1.2,6),ramp:GREEN,tone:.86-(line<.45?.09:0)-(dot<.9?.09:0)-(1-smooth(12,18,e))*.08};
  }),'#2b5434',.8);}
-function paperStack(){return relief(225,300,2,(x,y)=>{
+function paperStack(){return relief(225,300,4,(x,y)=>{
  const side=Math.min(x,225-x),low=300-y,depth=Math.max(5-side*1.7,6-low);
  if(depth<=0)return {z:.08*noise(x/1.4,y/1.4,9),ramp:PAPER,tone:.82-.05*(1-smooth(0,16,Math.min(side-2.9,low-6)))+.03*(noise(x/14,y/14,3)-.5)};
  // Leaf edges: fine uneven lines, darker as they go down the stack.
@@ -125,7 +125,7 @@ function deskWood(){
  // Value noise whose lattice repeats across the tile.
  const loop=(x,y,cx,cy,seed)=>{const nx=Math.round(w/cx),ny=Math.round(h/cy),X=x/w*nx,Y=y/h*ny,i=Math.floor(X),j=Math.floor(Y),u=X-i,v=Y-j,s=u*u*(3-2*u),t=v*v*(3-2*v),n=(a,b)=>noise(wrap(a,nx),wrap(b,ny),seed);return mix(mix(n(i,j),n(i+1,j),s),mix(n(i,j+1),n(i+1,j+1),s),t);};
  const knots=[[182,24,3.1,2.5],[66,71,3.7,2.3],[232,112,1.9,2.2],[118,8,1.4,2]],scars=[[20,107.5,24,.5],[142,58,15,-.35],[86,118,11,.25],[206,82,19,.2]];
- return relief(w,h,2,(x,y)=>{
+ return relief(w,h,4,(x,y)=>{
   const dA=near(y-31.5,h),dB=near(y-96.5,h),seam=Math.min(Math.abs(dA),Math.abs(dB)),plank=y>=31.5&&y<96.5?1:0;
   // One staggered end joint in each plank.
   const end=Math.abs(near(x-(plank?150:34),w)),board=plank*2;
@@ -230,7 +230,7 @@ function grain(){
 }
 export async function bookArt(){
  const shell=cover(),mark=await marks(),front=paste({...shell,data:Buffer.from(shell.data)},mark);
- const list=[['front-cover',W,H,2,front],['cover-marks',W,H,2,mark],['back-cover',W,H,2,shell],['inside-cover',W,H,2,insideCover()],['paper-stack',225,300,2,paperStack()],['desk-wood',256,128,2,deskWood()],
-  ['spine',7,320,4,spine()],['clasp',35,25,4,clasp()],['clasp-anchor',9,25,4,anchor()],['tooth',18,22,4,toothSprite(4)],['star',18,18,4,starSprite(4)],['heart',17,16,4,heartSprite(4)],['ribbon',7,25,4,ribbon()],['ring-chain',16,54,4,ringChain()],['page-corner',16,16,4,pageCorner()],['stars',32,24,4,await starSheet()],['icons',104,8,4,await icons()],['mp3',55,75,4,player()],['grain',16,16,2,grain()]];
+ const list=[['front-cover',W,H,4,front],['cover-marks',W,H,4,mark],['back-cover',W,H,4,shell],['inside-cover',W,H,4,insideCover()],['paper-stack',225,300,4,paperStack()],['desk-wood',256,128,4,deskWood()],
+  ['spine',7,320,4,spine()],['clasp',35,25,4,clasp()],['clasp-anchor',9,25,4,anchor()],['tooth',18,22,4,toothSprite(4)],['star',18,18,4,starSprite(4)],['heart',17,16,4,heartSprite(4)],['ribbon',7,25,4,ribbon()],['ring-chain',16,54,4,ringChain()],['page-corner',16,16,4,pageCorner()],['stars',32,24,4,await starSheet()],['icons',104,8,4,await icons()],['grain',16,16,2,grain()]];
  return list.map(([name,width,height,density,{data}])=>({name,width,height,density,data}));
 }

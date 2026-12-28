@@ -1,7 +1,7 @@
 // Desk objects drawn as solids at 4x the original sprite grid (see render.mjs).
 // Every sprite keeps its original unit box, because desk.css stacks and animates the parts by position.
 import {renderSolid,box,cylinder,sphere,capsule,ellipsoid,torus,extrude,union,blend,cut,intersect,turn,noise,over} from './render.mjs';
-const density=4,dither=.35;
+const density=8;
 const PINK=['#4a2443','#7A4468','#a85c8c','#d67fb2','#FC9BD0','#ffa9d8','#ffb9e2','#FFC9EB','#FFF0F6'];
 const GREEN=['#1a3029','#2a4f38','#3a6a45','#4B8352','#6C9F6D','#88B586','#a3c79f','#BAD6B5','#DCEBD8'];
 const MINT=['#2f5548','#3f7350','#5a9162','#74a674','#88B586','#a0c59c','#BAD6B5','#d3e7cd','#f6fcf0'];
@@ -16,7 +16,7 @@ const GLAZE=['#8f3f2a','#b9511f','#d96722','#ee7a2a','#f5934a','#f9b071','#ffd3a
 const ASH=['#2b272b','#403a3d','#5a5355','#767070','#8e8a84','#a8a39c','#bdb7ad','#d5d0c6'];
 const INK=['#151016','#241c26','#3a3040','#665a6c','#b9afc0','#ffffff'];
 const HAIR=['#7d5a34','#a8733c','#cf955a','#ecc090'];
-const draw=(width,height,options)=>renderSolid({width,height,density,dither,...options});
+const draw=(width,height,options)=>renderSolid({width,height,density,...options});
 // Leafy surface shared by every bud: soft lumps, fine grain and a few amber hairs.
 const leafy=p=>.5*noise(p[0]*1.7+p[2],p[1]*1.7,3)+.28*noise(p[0]*4,p[1]*4+p[2]*3,5);
 const hairs=p=>noise(p[0]*3+9,p[1]*3+p[2]*2,8)>.84?HAIR:null;
@@ -137,5 +137,5 @@ function ashtray(){
 }
 const steam=()=>draw(10,7,{outline:'#c4ccd4',ambient:.5,parts:[{shape:blend(.5,ellipsoid(5,4,0,4.2,2.4,2),sphere(2.4,3.6,.8,1.7),sphere(5,2.5,.9,2.1),sphere(7.7,3.7,.7,1.7),sphere(4.7,5,1.4,1.5)),ramp:['#a9aecb','#c4ccd4','#CDD0F9','#dde3e8','#f2f4f6','#ffffff'],alpha:(n,f)=>.6+.4*Math.min(1,f*1.4)}]});
 export function propArt(){
- return [['jar',22,30,jar],['buds',14,14,buds],['dust',22,12,dust],['grinder',28,28,grinder],['grinder-top',28,28,grinderTop],['grinder-well',28,28,grinderWell],['pipe',34,20,pipe],['oregano',34,20,oregano],['lighter',14,23,lighter],['lighter-lid',14,7,lighterLid],['paw',24,18,paw],['muscle',24,10,muscle],['hotrod',24,10,hotrod],['ashtray',37,18,ashtray],['steam',10,7,steam]].map(([name,width,height,make])=>({name,width,height,density,data:make().data}));
+ return [['jar',22,30,jar],['buds',14,14,buds],['dust',22,12,dust],['grinder',28,28,grinder],['grinder-top',28,28,grinderTop],['grinder-well',28,28,grinderWell],['pipe',34,20,pipe],['oregano',34,20,oregano],['lighter',14,23,lighter],['lighter-lid',14,7,lighterLid],['muscle',24,10,muscle],['hotrod',24,10,hotrod],['ashtray',37,18,ashtray],['steam',10,7,steam]].map(([name,width,height,make])=>({name,width,height,density,data:make().data}));
 }

@@ -3,8 +3,9 @@
 // hand-picked color ramps so every sprite shares one light and stays recognizably pixel art.
 // Units are the original sprite pixels: x right, y down, z toward the viewer.
 export const hex=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
-const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16-.5);
 const clamp=(v,low,high)=>Math.max(low,Math.min(high,v)),mix=(a,b,t)=>a+(b-a)*t;
+// Continuous color along a hand-picked ramp.
+export const shade=(ramp,t)=>{const v=clamp(t,0,1)*(ramp.length-1),i=Math.min(ramp.length-2,Math.floor(v)),a=ramp[i],b=ramp[i+1]||a;return a.map((n,c)=>Math.round(mix(n,b[c],v-i)));};
 const unit=([x,y,z])=>{const l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l];};
 const LIGHT=unit([-.55,-.7,.75]),HALF=unit([LIGHT[0],LIGHT[1],LIGHT[2]+1]);
 // Solids: each returns the distance from p to its surface.
@@ -27,7 +28,13 @@ export const turn=(shape,degrees,[x,y,z],axis='z')=>{const a=degrees*Math.PI/180
 export const noise=(x,y,seed=0)=>{const h=(i,j)=>{const v=Math.sin(i*127.1+j*311.7+seed*74.7)*43758.5453;return v-Math.floor(v);},i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,s=u*u*(3-2*u),t=v*v*(3-2*v);return mix(mix(h(i,j),h(i+1,j),s),mix(h(i,j+1),h(i+1,j+1),s),t);};
 // parts: [{shape, ramp:[dark..light hex], gloss 0..1, shine power, rim 0..1, glow, paint(p,n)=>ramp|null, bump(p)=>height}]
 // tilt looks slightly down on the object (degrees). Returns raw RGBA at width*density x height*density.
-export function renderSolid({width,height,density=2,parts,tilt=0,alpha=1,outline=null,dither=.7,far=60,ambient=.3,shadow=.45}){
+// Rendered at twice the size and averaged down, so silhouettes and highlights have clean edges.
+export function renderSolid(options){
+ const big=solidPass({...options,density:(options.density||2)*2}),W=big.width/2,H=big.height/2,out=Buffer.alloc(W*H*4);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=0;const c=[0,0,0];for(let k=0;k<4;k++){const o=((y*2+(k>>1))*big.width+x*2+(k&1))*4,v=big.data[o+3];a+=v;for(let q=0;q<3;q++)c[q]+=big.data[o+q]*v;}const o=(y*W+x)*4;if(a)for(let q=0;q<3;q++)out[o+q]=Math.round(c[q]/a);out[o+3]=Math.round(a/4);}
+ return {data:out,width:W,height:H};
+}
+function solidPass({width,height,density=2,parts,tilt=0,alpha=1,outline=null,far=60,ambient=.3,shadow=.45}){
  const W=Math.round(width*density),H=Math.round(height*density),out=Buffer.alloc(W*H*4),a=tilt*Math.PI/180,ct=Math.cos(a),st=Math.sin(a),cy=height/2;
  const view=(x,y,z)=>[x,cy+(y-cy)*ct-z*st,(y-cy)*st+z*ct],ramps=new Map(),colors=r=>{let v=ramps.get(r);if(!v)ramps.set(r,v=r.map(hex));return v;};
  const solids=parts.map(part=>part.bump?p=>part.shape(p)-part.bump(p):part.shape);
@@ -44,13 +51,13 @@ export function renderSolid({width,height,density=2,parts,tilt=0,alpha=1,outline
   const diffuse=Math.max(0,n[0]*world[0]+n[1]*world[1]+n[2]*world[2])*mix(1-shadow,1,lit),facing=Math.max(0,n[0]*eye[0]+n[1]*eye[1]+n[2]*eye[2]);
   const spec=(part.gloss||0)*Math.max(0,n[0]*half[0]+n[1]*half[1]+n[2]*half[2])**(part.shine||28)*lit,rim=(part.rim??.12)*(1-facing)**3*(.5-.5*n[1]);
   const ramp=colors(part.paint?.(p,n)||part.ramp),tone=part.glow?1:clamp((ambient+diffuse*.78)*occlusion+rim+spec,0,1);
-  const at=clamp(Math.round(tone*(ramp.length-1)+BAYER[(j%4)*4+i%4]*dither),0,ramp.length-1),c=ramp[at],o=(j*W+i)*4;
+  const c=shade(ramp,tone),o=(j*W+i)*4;
   out[o]=c[0];out[o+1]=c[1];out[o+2]=c[2];out[o+3]=Math.round(255*(typeof part.alpha==='function'?part.alpha(n,facing,spec):part.alpha??alpha));
  }
- if(outline)drawOutline(out,W,H,hex(outline));
+ if(outline)drawOutline(out,W,H,hex(outline),.8,Math.max(1,Math.round(density/5)));
  return {data:out,width:W,height:H};
 }
 // Recolor the silhouette's own edge pixels, so the sprite never grows past its box.
-export function drawOutline(data,W,H,color,strength=.8){const solid=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&source[(y*W+x)*4+3]>100,source=Buffer.from(data);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(solid(x,y)&&(!solid(x-1,y)||!solid(x+1,y)||!solid(x,y-1)||!solid(x,y+1))){const o=(y*W+x)*4;for(let c=0;c<3;c++)data[o+c]=Math.round(mix(source[o+c],color[c],strength));}}
+export function drawOutline(data,W,H,color,strength=.8,t=1){const solid=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&source[(y*W+x)*4+3]>100,source=Buffer.from(data);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(solid(x,y)&&(!solid(x-t,y)||!solid(x+t,y)||!solid(x,y-t)||!solid(x,y+t))){const o=(y*W+x)*4;for(let c=0;c<3;c++)data[o+c]=Math.round(mix(source[o+c],color[c],strength));}}
 // Paint one image over another of the same size.
 export function over(base,top){const data=Buffer.from(base.data);for(let o=0;o<data.length;o+=4){const a=top.data[o+3]/255,b=data[o+3]/255,t=a+b*(1-a);if(!t)continue;for(let c=0;c<3;c++)data[o+c]=Math.round((top.data[o+c]*a+data[o+c]*b*(1-a))/t);data[o+3]=Math.round(t*255);}return {...base,data};}

@@ -8,3 +8,4 @@ playwright-report/
 dist-blog/
 .astro/
 blog/.astro/
+dist-old/

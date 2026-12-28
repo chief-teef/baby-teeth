@@ -1,0 +1,15 @@
+{
+  // The public blog: static files only, so every visit is free. The studio is a separate Worker (wrangler.jsonc).
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bbyteeth-blog",
+  "account_id": "2fdb4c593783891835c64435c52a2b0d",
+  "compatibility_date": "2026-10-12",
+  "workers_dev": false,
+  "preview_urls": true,
+  "routes": [{ "pattern": "bbyteeth.fyi", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist-blog",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

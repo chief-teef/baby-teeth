@@ -67,6 +67,9 @@ test('manifest rejects unsafe identity, fields, duplicates and canonical URL cha
   assert.doesNotThrow(()=>validateManifest(manifest([post(1)]),settings));
   for(const change of [{version:2},{commit:null},{commit:'main'},{posts:[post(1),post(1)]},{posts:[{...post(1),id:'bad'}]},{posts:[{...post(1),publishedAt:'never'}]},{posts:[{...post(1),title:3}]}])assert.throws(()=>validateManifest({...manifest([post(1)]),...change},settings));
   for(const url of ['http://example.org/journal/posts/'+id(1)+'/',post(1).url+'?x=1',post(1).url+'#x',post(1).url.replace('example.org','evil.example'),post(1).url.replace('/journal/','/'),post(1).url.replace('https://','https://user:pass@')])assert.throws(()=>validateManifest(manifest([{...post(1),url}]),settings));
+  const moved={...settings,publicUrl:'https://my-blog.example/',previousUrls:[settings.publicUrl]},ledger={version:1,initializedAt:'2026-10-01T00:00:00Z',records:{[id(1)]:{status:'baseline',url:post(1).url,commit:'a'.repeat(40)}}};
+  assert.doesNotThrow(()=>validateState(ledger,moved),'History survives a move');assert.throws(()=>validateState(ledger,{...moved,previousUrls:[]}));
+  assert.throws(()=>validateManifest({version:1,commit:'a'.repeat(40),posts:[post(1)]},moved),'New links must use the new address');
   const custom={...settings,publicUrl:'https://my-blog.example/'};
   assert.doesNotThrow(()=>validateManifest(manifest([{...post(1),url:`${custom.publicUrl}posts/${id(1)}/`}]),custom));
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
 try{
   const page=await browser.newPage({viewport:{width:1100,height:850}});
-  await page.goto('https://chief-teef.github.io/baby-teeth/');
+  await page.goto('https://bbyteeth.fyi/');
   await page.locator('.reader-entry:not([hidden])').waitFor();
   assert.equal(await page.getByRole('button',{name:'+ Text box',exact:true}).count(),0);
   await page.screenshot({path:'test-results/live-public-blog.png'});

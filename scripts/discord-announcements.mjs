@@ -14,6 +14,8 @@ const date=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function canonical(id,settings){return new URL(`posts/${id}/`,settings.publicUrl).href;}
 function validUrl(url,id,settings){return typeof url==='string'&&url===canonical(id,settings);}
+// History may hold links from before the blog moved; new links must always be current.
+const pastUrl=(url,id,settings)=>[settings.publicUrl,...(settings.previousUrls||[])].some(publicUrl=>validUrl(url,id,{publicUrl}));
 export function validateManifest(value,settings){
   if(!object(value)||value.version!==1||!SHA.test(value.commit)||!Array.isArray(value.posts))throw Error('Invalid live manifest.');
   const ids=new Set();
@@ -26,7 +28,7 @@ export function validateManifest(value,settings){
 export function validateState(value,settings){
   if(!object(value)||value.version!==1||!date(value.initializedAt)||!object(value.records)||value.rejectedWebhook!==undefined&&!/^[a-f0-9]{64}$/.test(value.rejectedWebhook))throw Error('Invalid announcement ledger.');
   for(const [id,r] of Object.entries(value.records)){
-    if(!ID.test(id)||!object(r)||!['baseline','pending','sent'].includes(r.status)||!validUrl(r.url,id,settings)||!SHA.test(r.commit))throw Error('Invalid ledger record.');
+    if(!ID.test(id)||!object(r)||!['baseline','pending','sent'].includes(r.status)||!pastUrl(r.url,id,settings)||!SHA.test(r.commit))throw Error('Invalid ledger record.');
     if(r.status!=='baseline'&&(!Number.isSafeInteger(r.attempts)||r.attempts<1||!date(r.attemptedAt)||typeof r.outcome!=='string'))throw Error('Invalid attempt record.');
     if(r.nextAttemptAt!==undefined&&!date(r.nextAttemptAt)||r.status==='sent'&&!messageId(r.messageId)||r.messageId!==undefined&&!messageId(r.messageId))throw Error('Invalid delivery record.');
   }

@@ -1,0 +1,8 @@
+{
+  "name": "bbyteeth-www",
+  "account_id": "2fdb4c593783891835c64435c52a2b0d",
+  "main": "index.js",
+  "compatibility_date": "2026-10-12",
+  "workers_dev": false,
+  "routes": [{ "pattern": "www.bbyteeth.fyi", "custom_domain": true }]
+}

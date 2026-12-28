@@ -8,9 +8,13 @@ export function validateSettings(settings) {
   }
   const branch = settings.branch;
   if (typeof branch !== 'string' || !branch || /[\s~^:?*\[\\]/.test(branch) || branch.includes('..') || branch.includes('@{') || branch.includes('//') || branch.startsWith('/') || branch.endsWith('/') || branch.endsWith('.') || branch.split('/').some(p => p.startsWith('.') || p.endsWith('.lock'))) throw Error('branch must be a valid Git branch name.');
-  let url;
-  try { url = new URL(settings.publicUrl); } catch { throw Error('publicUrl must be an HTTPS URL.'); }
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || !url.pathname.endsWith('/')) throw Error('publicUrl must be HTTPS with a trailing slash and no credentials, query, or fragment.');
+  // previousUrls: addresses the blog used to live at, so records made under them stay valid.
+  if (settings.previousUrls !== undefined && !Array.isArray(settings.previousUrls)) throw Error('previousUrls must be a list.');
+  for (const [name, value] of [['publicUrl', settings.publicUrl], ...(settings.previousUrls || []).map(v => ['previousUrls', v])]) {
+    let url;
+    try { url = new URL(value); } catch { throw Error(`${name} must be an HTTPS URL.`); }
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || !url.pathname.endsWith('/')) throw Error(`${name} must be HTTPS with a trailing slash and no credentials, query, or fragment.`);
+  }
   for (const key of ['title', 'tagline']) {
     if (typeof settings[key] !== 'string' || (key === 'title' && !settings[key].trim())) throw Error(`${key} must be text${key === 'title' ? ' with a nonempty title' : ''}.`);
   }

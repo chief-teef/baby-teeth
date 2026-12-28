@@ -2,7 +2,7 @@ name: Publish blog
 on:
   push:
     branches: [main]
-    paths: ['config/**', 'content/**', 'media/**', 'blog/**', 'shared/**', 'public/**', 'scripts/**', 'package.json', 'package-lock.json', '.github/workflows/publish.yml']
+    paths: ['config/**', 'content/**', 'media/**', 'blog/**', 'shared/**', 'public/**', 'scripts/**', 'package.json', 'package-lock.json', 'wrangler.blog.jsonc', '.github/workflows/publish.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,33 +10,39 @@ concurrency:
   group: public-blog
   cancel-in-progress: true
 jobs:
-  build:
+  publish:
     if: vars.BLOG_PUBLISHING_ENABLED == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: bbyteeth.fyi
+      url: https://bbyteeth.fyi/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run test:server
-      - run: npx playwright install --with-deps chromium
-      - run: npm run build:blog
-      - uses: actions/upload-pages-artifact@v3
+      - id: modules
+        uses: actions/cache@v4
         with:
-          path: dist-blog
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          path: node_modules
+          key: modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Test and build together
+        env:
+          NOTEBOOK_BROWSER: /usr/bin/google-chrome
+        run: |
+          npm test > unit.log 2>&1 & unit=$!
+          npm run test:server > server.log 2>&1 & server=$!
+          npm run build:blog > build.log 2>&1 & build=$!
+          failed=0
+          wait $unit || { failed=1; cat unit.log; }
+          wait $server || { failed=1; cat server.log; }
+          wait $build || { failed=1; cat build.log; }
+          tail -n 1 build.log
+          exit $failed
+      - name: Deploy to bbyteeth.fyi
+        run: npx wrangler deploy --config wrangler.blog.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -43,6 +43,11 @@ else if(mode==='blog'){
     await image.raw().toBuffer();fs.mkdirSync(path.dirname(output),{recursive:true});fs.copyFileSync(input,output);
   }
   fs.writeFileSync(path.join(root,'dist-blog','published-media.json'),JSON.stringify({version:1,commit:process.env.GITHUB_SHA||null,media:publishedMedia}));
+  // The host enforces public/_headers: allow exactly the inline scripts this build contains, and cache by how files change.
+  const hashes=new Set(),out=path.join(root,'dist-blog');
+  for(const file of fs.readdirSync(out,{recursive:true}).filter(f=>f.endsWith('.html')))for(const [,attributes,code] of fs.readFileSync(path.join(out,file),'utf8').matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g))if(code&&!/\bsrc=|application\/json/.test(attributes))hashes.add(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
+  const headers=fs.readFileSync(path.join(root,'public/_headers'),'utf8');if(!headers.includes("script-src 'self'"))throw Error('public/_headers must set script-src.');
+  fs.writeFileSync(path.join(out,'_headers'),headers.replace("script-src 'self'",["script-src 'self'",...[...hashes].sort()].join(' ')).trimEnd()+'\n/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n/media/*\n  Cache-Control: public, max-age=31536000, immutable\n/book/*\n  Cache-Control: public, max-age=3600, stale-while-revalidate=86400\n');
   fs.writeFileSync(path.join(root,'dist-blog','revision.json'),JSON.stringify({commit:process.env.GITHUB_SHA||null,builtAt:new Date().toISOString()}));
   console.log(`Published-only build: ${posts.length} entries, ${paths.size} photos. Draft documents and assets excluded.`);
 }else throw Error('Unknown build target.');

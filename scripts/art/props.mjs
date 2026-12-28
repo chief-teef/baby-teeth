@@ -44,8 +44,8 @@ const dots=(p,y,count,size,offset)=>{const angle=Math.atan2(p[0]-14,p[2])-offset
 const cap=blend(5,ellipsoid(14,11.2,0,13.4,1.7,13.4),ellipsoid(14,10.4,0,11.4,6.2,11.4),ellipsoid(14,8.4,0,7.4,5.6,7.4));
 // Polished metal mirrors the room: hard bright and dark bands that run around the form, instead of soft shading.
 const ROOM=[[-3.2,.35],[-1.75,.12],[-1.3,.5],[-1.02,.2],[-.72,.95],[-.5,1],[-.34,.55],[.05,.3],[.42,.12],[.62,.62],[.76,.8],[.9,.34],[1.3,.08],[1.65,.42],[3.2,.35]];
-const mirror=colors=>{const steps=Array.from({length:25},(_,i)=>{const v=i/24*(colors.length-1),k=Math.min(colors.length-2,Math.floor(v)),mix=(a,b,t)=>'#'+[1,3,5].map(c=>Math.round(parseInt(a.slice(c,c+2),16)*(1-t)+parseInt(b.slice(c,c+2),16)*t).toString(16).padStart(2,'0')).join(''),c=mix(colors[k],colors[k+1],v-k);return [mix(c,colors[0],.45),mix(c,colors[0],.15),c,mix(c,'#ffffff',.12)];});
- return (p,n)=>{let a=Math.atan2(p[0]-14,p[2])+(n?n[1]*.22:0);a=Math.max(-3.2,Math.min(3.2,a));const i=ROOM.findIndex(([x])=>x>=a),[x0,y0]=ROOM[Math.max(0,i-1)],[x1,y1]=ROOM[Math.max(1,i)],v=y0+(y1-y0)*(a-x0)/(x1-x0||1);return steps[Math.round(Math.max(0,Math.min(1,v))*24)];};};
+const mirror=(colors,cx=14,cz=0,spread=1)=>{const steps=Array.from({length:25},(_,i)=>{const v=i/24*(colors.length-1),k=Math.min(colors.length-2,Math.floor(v)),mix=(a,b,t)=>'#'+[1,3,5].map(c=>Math.round(parseInt(a.slice(c,c+2),16)*(1-t)+parseInt(b.slice(c,c+2),16)*t).toString(16).padStart(2,'0')).join(''),c=mix(colors[k],colors[k+1],v-k);return [mix(c,colors[0],.45),mix(c,colors[0],.15),c,mix(c,'#ffffff',.12)];});
+ return (p,n)=>{let a=Math.atan2(p[0]-cx,p[2]-cz)*spread+(n?n[1]*.22:0);a=Math.max(-3.2,Math.min(3.2,a));const i=ROOM.findIndex(([x])=>x>=a),[x0,y0]=ROOM[Math.max(0,i-1)],[x1,y1]=ROOM[Math.max(1,i)],v=y0+(y1-y0)*(a-x0)/(x1-x0||1);return steps[Math.round(Math.max(0,Math.min(1,v))*24)];};};
 const STEEL=['#4a4660','#77738a','#a3a1b0','#c6c6ce','#eeefee','#ffffff'],rosy=mirror([...ROSE,'#fff2f8']),violet=mirror([...VIOLET,'#ffffff']),steel=mirror(STEEL);
 const metal={ramp:ROSE,gloss:.7,shine:40,rim:.3};
 const grinder=()=>draw(28,28,{...GRIND,parts:[{...metal,shape:cylinder(14,18.6,0,10.8,3.2,.3),paint:(p,n)=>dots(p,18.8,6,2.1,-.3)?steel(p,n):rosy(p,n)},{shape:cylinder(14,22,0,10.6,.35,.1),ramp:ROSE.slice(5),glow:true},{...metal,shape:intersect(ellipsoid(14,21.6,0,10.7,5.2,10.7),box(14,25.2,0,14,3,14,.1)),paint:(p,n)=>dots(p,25.3,6,1.7,.25)?steel(p,n):rosy(p,n)}]});
@@ -76,17 +76,18 @@ function oregano(){
  const top=flat(11.7)-5.6;
  return draw(34,20,{...PIPE,outline:'#33603b',parts:[{shape:bowl(),ramp:PINK,alpha:0},{shape:blend(.6,ellipsoid(26.8,top+.9,0,3.7,1.7,3.7),sphere(25.4,top+.2,.6,1.3),sphere(28.2,top+.1,-.4,1.4),sphere(27,top+.2,1.8,1.2)),ramp:GREEN.slice(1),bump:p=>.5*noise(p[0]*2.4+p[2],p[1]*2.4+p[2]*2,3)+.25*noise(p[0]*5,p[2]*5,5),paint:hairs}]});
 }
-// Lighter: gently bowed front so the metal and enamel both pick up a vertical sheen.
+// Lighter: gently bowed polished metal, mint below and steel above, with the same room reflected as the grinder.
+const CHROMED=['#4c5a5e','#7d8c8e','#a9b6b4','#cdd7d2','#edf3ee','#ffffff'],mintMetal=mirror(['#24503f','#3a7558','#5a9a74','#83bd93','#aedbb4','#d6f3d6','#ffffff'],7,-5,1.12),chrome=mirror(CHROMED,7,-5,1.12),pinkMetal=mirror(['#8a3d70','#b8609a','#e08cc0','#f8b4dc','#ffe0f2','#ffffff'],7,-5,1.12);
 const bowed=(y,h,w,r)=>intersect(cylinder(7,y,-5,8.4,h,r),box(7,y,0,w,h,6,r));
 function lighter(){
  const holes=[];for(const [y,shift] of [[1.35,0],[3,1]])for(let i=0;i<4-shift;i++)holes.push(cylinder(3.7+shift*1.1+i*2.2,y,3.2,.5,2.2,.1,'z'));
  return draw(14,23,{outline:'#3f6d4b',parts:[
-  {shape:cut(bowed(2.8,2.75,6.6,.4),...holes),ramp:METAL,gloss:.28,shine:40,paint:p=>holes.some(h=>h(p)<.06)?['#26302f','#33413d','#4b5a53']:null},
-  {shape:bowed(13.8,9.05,6.85,.9),ramp:MINT,gloss:.3,shine:40},
-  {shape:union(box(7,13.4,3.3,3.5,1.05,.7,.3),box(7,13.4,3.3,1.05,3.5,.7,.3)),ramp:PINK.slice(2),gloss:.4},
-  {shape:bowed(21.9,.35,6.95,.2),ramp:MINT.slice(0,5)}]});
+  {shape:cut(bowed(2.8,2.75,6.6,.4),...holes),ramp:METAL,gloss:.6,shine:40,rim:.3,paint:(p,n)=>holes.some(h=>h(p)<.06)?['#1b2422','#26302f','#3d4a45']:chrome(p,n)},
+  {shape:bowed(13.8,9.05,6.85,.9),ramp:MINT,gloss:.6,shine:40,rim:.3,paint:mintMetal},
+  {shape:union(box(7,13.4,3.3,3.5,1.05,.7,.3),box(7,13.4,3.3,1.05,3.5,.7,.3)),ramp:PINK.slice(2),gloss:.7,paint:pinkMetal},
+  {shape:bowed(21.9,.35,6.95,.2),ramp:MINT.slice(0,5),gloss:.5,paint:chrome}]});
 }
-const lighterLid=()=>draw(14,7,{outline:'#46574f',parts:[{shape:intersect(cylinder(7,5.1,-5,8.4,4.95,1),box(7,5.1,0,6.85,4.95,6,1.7)),ramp:METAL,gloss:.35,shine:40},{shape:bowed(5.7,.22,6.95,.1),ramp:METAL.slice(1,5)},{shape:capsule([1.05,5.4,3],[1.05,7,3],.6),ramp:METAL.slice(1),gloss:.6}]});
+const lighterLid=()=>draw(14,7,{outline:'#46574f',parts:[{shape:intersect(cylinder(7,5.1,-5,8.4,4.95,1),box(7,5.1,0,6.85,4.95,6,1.7)),ramp:METAL,gloss:.6,shine:40,rim:.3,paint:chrome},{shape:bowed(5.7,.22,6.95,.1),ramp:METAL.slice(0,4)},{shape:capsule([1.05,5.4,3],[1.05,7,3],.6),ramp:METAL.slice(1),gloss:.6}]});
 function paw(){
  const toes=[[4.6,4,2.5],[2.9,7.3,2.55],[2.9,11,2.55],[4.8,14.2,2.4]];
  const fur=blend(1.1,blend(3,ellipsoid(9.2,9.1,0,6.4,7.3,3.9),capsule([12,9.2,-.4],[32,9.2,-.4],5.7,6.1)),...toes.map(([x,y,r])=>ellipsoid(x,y,.7,r+.15,r-.35,r)));

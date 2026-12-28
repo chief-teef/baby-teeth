@@ -1,5 +1,7 @@
 // The pink music player and the Geek Bar, painted as glossy moulded plastic (vector layers at 8x).
+import sharp from 'sharp';
 import {paint,random} from './fur.mjs';
+import {renderSolid,box,extrude,intersect} from './render.mjs';
 const f=n=>+n.toFixed(2),rr=(x,y,w,h,r,fill,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
 const grad=(id,stops,x2=0,y2=1,x1=0,y1=0)=>`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops.map(([o,c,a=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
 const glow=(id,stops,cx=.5,cy=.5,r=.5)=>`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops.map(([o,c,a=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`;
@@ -24,23 +26,40 @@ export function player(){
  const stickers=`<path d="${star(16.4,87.5,1.5,.5,.2)}" fill="#ffe693" stroke="#c98f2c" stroke-width=".2" stroke-linejoin="round"/><path d="${star(39.8,87.6,1.2,.5,-.2)}" fill="#fff" stroke="#c06a9c" stroke-width=".18" stroke-linejoin="round"/>`;
  return paint(56,92,8,defs+body+top+bezel+pad(11.6,80)+pad(44.4,80)+button+vents+stickers);
 }
-const GLYPHS={G:'M4 1.1Q3.4 0 2 0Q0 0 0 3Q0 6 2 6Q4 6 4 3.3H2.4',E:'M3.6 0H.3V6H3.6M.3 3H3',K:'M.3 0V6M3.8 0L.5 3.2L3.9 6',B:'M.3 0V6H2.2Q3.8 6 3.8 4.5Q3.8 3 2.2 3H.3M2.1 3Q3.5 3 3.5 1.5Q3.5 0 2.1 0H.3',A:'M0 6L2 0L4 6M.8 4H3.2',R:'M.3 6V0H2.2Q3.8 0 3.8 1.6Q3.8 3.2 2.2 3.2H.3M2.2 3.2L3.9 6'};
-const SEGMENTS={8:'abcdefg',5:'acdfg',9:'abcdfg'};
-const digit=(n,x,y,on,off)=>Object.entries({a:'M.5 0H2.5',b:'M3 .4V2.1',c:'M3 2.9V4.6',d:'M.5 5H2.5',e:'M0 2.9V4.6',f:'M0 .4V2.1',g:'M.5 2.5H2.5'}).map(([k,d])=>`<path transform="translate(${x} ${y}) scale(.86)" d="${d}" stroke="${SEGMENTS[n].includes(k)?on:off}" stroke-width=".72" stroke-linecap="round" fill="none"/>`).join('');
-const readout=(cyan,orange,blue,off)=>digit(9,20.7,16.2,cyan,off)+digit(8,20.7,33.2,cyan,off)+`<path d="M22 25Q24.4 27 23.4 29.2Q22.9 30.6 21.7 30.6Q19.9 30.4 20 28.5Q20.1 27.2 21.1 26.6Q21.2 27.6 21.8 27.7Q22.4 26.6 22 25Z" fill="${orange}"/><circle cx="21.9" cy="23.1" r=".5" fill="${blue}"/><circle cx="21.9" cy="32" r=".5" fill="${blue}"/>`;
-const holo=(id)=>grad(id,[[0,'#c7a6ff'],[.22,'#9d8cf0'],[.42,'#7fa8f7'],[.6,'#8be0f2'],[.76,'#f3a9de'],[1,'#7f9df5']],.2,1);
-export function geekbar(){
- const rnd=random(23);let sky='';for(let i=0;i<95;i++){const x=9.4+rnd()*10,y=14+rnd()*27,s=rnd();sky+=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(.06+s*s*.24)}" fill="${['#fff','#fff','#ffd9a0','#a6e4ff','#ffc0e6'][i%5]}" opacity="${f(.4+rnd()*.6)}"/>`;}
- const spark=(x,y,r,c)=>`<path d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z" fill="${c}"/>`;
- const strip='M1.2 15Q1.2 12.8 3.4 12.8H7.6C9.8 18 8.9 23 7 27.5C5.4 31.6 5.6 37 7.4 42.4H3.4Q1.2 42.4 1.2 40.2Z';
- let word='',at=0;for(const c of 'GEEK BAR'){if(c===' '){at+=1.6;continue;}word+=`<path transform="translate(${f(at)} 0) scale(.62 .56)" d="${GLYPHS[c]}"/>`;at+=3.45;}
- const defs=`<defs>${grad('case',[[0,'#4a4a5c'],[.08,'#24242f'],[.5,'#101016'],[.9,'#08080c'],[1,'#1c1c26']],1,.35)}${grad('mouth',[[0,'#0c0c10'],[.2,'#565666'],[.38,'#24242e'],[.75,'#121218'],[1,'#3a3a48']],1,0)}${holo('holo')}${grad('sheen',[[0,'#fff',.4],[.5,'#fff',.1],[1,'#fff',0]],.6,1)}${glow('neb1',[[0,'#8a4ce0',.75],[1,'#8a4ce0',0]])}${glow('neb2',[[0,'#1f8fd0',.65],[1,'#1f8fd0',0]])}${glow('neb3',[[0,'#e0489a',.55],[1,'#e0489a',0]])}${glow('sun',[[0,'#fff6c0'],[.5,'#f7cf4a'],[1,'#c8781e']],.35,.3,.8)}${glow('sea',[[0,'#d0fff4'],[.5,'#54cfd0'],[1,'#1c6a8c']],.35,.3,.8)}${blur('s',.5)}<clipPath id="c"><rect x=".6" y="12.3" width="24.8" height="30.6" rx="2.6"/></clipPath></defs>`;
- return paint(26,44,8,defs
-  +`<path d="M5.8 12.6V11.2Q5.8 10.4 6.6 10.4V4.4Q6.6 1.6 9.6 1.6Q12.6 1.6 12.6 4.4V10.4Q13.4 10.4 13.4 11.2V12.6Z" fill="url(#mouth)" stroke="#07070a" stroke-width=".3"/><ellipse cx="9.6" cy="2.9" rx="1.6" ry=".55" fill="#000"/><path d="M8 3.4Q9.6 4.1 11.2 3.4" stroke="#8a8a9c" stroke-width=".22" fill="none"/><path d="M7.9 5V10" stroke="#fff" stroke-width=".4" stroke-linecap="round" opacity=".35"/>`
-  +rr(.3,12,25.4,31.4,2.9,'#050508')+rr(.6,12.3,24.8,30.6,2.6,'url(#case)')
-  +`<g clip-path="url(#c)"><ellipse cx="13" cy="20" rx="7" ry="6" fill="url(#neb1)"/><ellipse cx="17" cy="31" rx="7" ry="7" fill="url(#neb2)"/><ellipse cx="11" cy="38" rx="6" ry="5" fill="url(#neb3)"/>${sky}<circle cx="13.6" cy="29.4" r="1.45" fill="url(#sun)"/><circle cx="16.2" cy="36.4" r="1.15" fill="url(#sea)"/><ellipse cx="16.2" cy="36.4" rx="2.1" ry=".45" fill="none" stroke="#c8f4ff" stroke-width=".18" transform="rotate(-20 16.2 36.4)"/><circle cx="12.2" cy="19.2" r=".8" fill="#e6e6f4"/><circle cx="12.5" cy="19.4" r=".7" fill="#b6b6d2"/>${spark(16.6,17.2,1.3,'#fff')}${spark(11.2,25,.9,'#ffd9f2')}${spark(17.8,23.4,.7,'#fff')}${spark(12,34,.8,'#bff')}</g>`
-  +`<path d="${strip}" fill="url(#holo)"/><path d="M1.6 40V15.2Q1.6 13.3 3.5 13.3H7.2" stroke="#fff" stroke-width=".35" fill="none" opacity=".7"/><path d="M7.6 12.8C9.8 18 8.9 23 7 27.5C5.4 31.6 5.6 37 7.4 42.4" stroke="#fff" stroke-width=".28" fill="none" opacity=".75"/><g transform="translate(2.25 40.6) rotate(-90)" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#3b2a78" stroke-width="1.5" opacity=".55" transform="translate(-.2 .25)">${word}</g><g stroke="#fff" stroke-width="1.12">${word}</g></g>`
-  +rr(19.2,14.2,5.3,26.4,1.3,'#05070c','stroke="#3a4254" stroke-width=".22"')+readout('#4b8ea4','#8c4a22','#2c5a8c','#15202b')
-  +`<path d="M3 12.9H22.8Q24.7 13 24.8 14.8" stroke="#fff" stroke-width=".3" fill="none" opacity=".55"/><path d="M9 12.6H18.5L12.5 42.6H7.5Q12 27 9 12.6Z" fill="url(#sheen)" opacity=".28"/><path d="M4 42.6H22.5" stroke="#7a86c8" stroke-width=".25" opacity=".6"/>`);
+// The Geek Bar, after photos of the author's own: a frosted pink and blue shell with gold lettering, a rosy
+// see-through panel full of sparkles, and a light bar at each end. Box 26x44; U is one art pixel.
+const U=26/64,GEEK={width:26,height:44},FONT={G:['.###','#...','#.##','#..#','.###'],E:['####','#...','###.','#...','####'],K:['#..#','#.#.','##..','#.#.','#..#'],B:['###.','#..#','###.','#..#','###.'],A:['.##.','#..#','####','#..#','#..#'],R:['###.','#..#','###.','#.#.','#..#']};
+const dot=(x,y,w,h,c,o=1)=>`<rect x="${f(x*U)}" y="${f(y*U)}" width="${f(w*U)}" height="${f(h*U)}" fill="${c}" opacity="${o}"/>`;
+// Reads downward, tops of the letters toward the panel.
+const lettering=(px,py,c)=>{let out='',at=py;for(const l of 'GEEK BAR'){if(l===' '){at+=3;continue;}FONT[l].forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='#')out+=dot(px+(4-j)*1.4,at+i*1.15,1.45,1.2,c);}));at+=5.9;}return out;};
+const twinkle=(x,y,r,c)=>dot(x,y,1,1,'#ffffff')+(r?[[1,0],[-1,0],[0,1],[0,-1]].map(([i,j])=>dot(x+i,y+j,1,1,c,.85)).join(''):'')+(r>1?[[2,0],[-2,0],[0,2],[0,-2]].map(([i,j])=>dot(x+i,y+j,1,1,c,.5)).join(''):'');
+const BARS=['M10.2 10.1H23.6','M10 40.2Q13 41.2 18.4 41.2Q22.4 41.1 23.8 39.4'],bars=(color,core,o=1)=>`<g fill="none" stroke-linecap="round" opacity="${o}">${BARS.map(d=>`<path d="${d}" stroke="${color}" stroke-width="2.4" opacity=".55" filter="url(#g)"/><path d="${d}" stroke="${color}" stroke-width="1"/><path d="${d}" stroke="${core}" stroke-width=".42"/>`).join('')}</g>`;
+const blendHex=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+export async function geekbar(){
+ const {width,height}=GEEK,clampT=v=>Math.max(0,Math.min(1,v)),steps=(n,make)=>{const list=Array.from({length:n+1},(_,i)=>make(i/n));return t=>list[Math.round(clampT(t)*n)];};
+ // Frosted plastic: blue round the outer edge, pink toward the panel.
+ const frost=steps(16,t=>{const c=blendHex('#74a8dd','#ee86bf',t);return [blendHex(c,'#3a2450',.72),blendHex(c,'#5a3a78',.45),blendHex(c,'#8a5aa0',.24),blendHex(c,'#8a5aa0',.08),c,blendHex(c,'#ffffff',.16)];});
+ // Tinted glass over brushed metal, with violet light spilling in from the side display.
+ const glass=steps(40,t=>{const sheen=.5+.5*Math.sin(t*9.5-.6),violet=clampT((t-.8)/.2);let c=blendHex('#6b4458','#c896aa',sheen*.8);c=blendHex(c,'#7d5cf0',violet*.75);return [blendHex(c,'#1d0f1c',.72),blendHex(c,'#2a1526',.42),blendHex(c,'#2a1526',.12),c,blendHex(c,'#ffe6f0',.45)];});
+ const outline=[[9.7,6.6],[9.7,12],[7.6,15.6],[7.6,36.2],[9.7,40],[9.7,45],[27,45],[27,6.6]],body=r=>box(13,25.4,0,12.4+r,18+r,3.3+r,3.1);
+ const base=renderSolid({width,height,density:8,ambient:.42,shadow:.3,parts:[
+  {shape:box(8.9,5.2,-.2,3.8,4.6,1.9,1.8),gloss:.35,shine:24,rim:.3,ramp:frost(1),paint:p=>p[1]<2.9+((p[0]-8.9)/3.8)**2*1.3?['#7c6a80','#b59db4','#e6d3e2','#f8edf4','#ffffff']:null},
+  {shape:body(0),gloss:.3,shine:16,rim:.35,ramp:frost(1),paint:p=>frost((p[0]-1.2)/5.2)},
+  {shape:intersect(extrude(outline,0,6,.3),body(.3)),gloss:.75,shine:44,rim:.3,ramp:glass(.5),paint:p=>glass((p[0]-7.6)/17.4)}]});
+ const rnd=random(31);let sky='';const taken=[];
+ for(let tries=0;taken.length<44&&tries<900;tries++){const x=Math.round(21+rnd()*36),y=Math.round(30+rnd()*64),big=taken.length<5?2:taken.length<14?1:0,space=big?7:3.2;if(taken.some(([a,b,q])=>Math.hypot(a-x,b-y)<Math.max(space,q)))continue;taken.push([x,y,space]);sky+=big?twinkle(x,y,big,['#ffe3a0','#ffd0ee','#c9e4ff'][taken.length%3]):dot(x,y,1,1,['#fff','#ffe9b8','#ffd6ee','#cfe6ff'][tries%4],f(.55+rnd()*.45));}
+ const over=await paint(width,height,8,`<defs>${blur('g',.55)}${grad('shine',[[0,'#fff',.34],[1,'#fff',0]],1,0)}</defs>`
+  +'<path d="M9.7 7.6V12Q9.6 13 8.6 14.2Q7.6 15.3 7.6 16.6V35.4Q7.6 36.6 8.5 37.8Q9.6 39.2 9.7 40.2V43" fill="none" stroke="#4a2440" stroke-width=".5" opacity=".85"/>'
+  +'<path d="M19.4 12.6H20.8V38.6H19.4Z" fill="#ffe6ee" opacity=".2"/><path d="M8.6 16.4H13.4L10 37H8.6Z" fill="url(#shine)"/><path d="M10.6 12.4H21" stroke="#8dff6a" stroke-width=".34" opacity=".5"/>'
+  +bars('#5df02c','#d8ffb8')+sky+'<path d="M11 8.35H22.4" stroke="#ffe9f2" stroke-width=".4" stroke-linecap="round" opacity=".8"/>'
+  +'<path d="M1.7 12V38" stroke="#fff" stroke-width=".45" stroke-linecap="round" opacity=".4"/>'+lettering(7.7,37.7,'#7a3f7c').replaceAll('opacity="1"','opacity=".7"')+lettering(7,37,'#fff6dc'));
+ return {data:await sharp(base.data,{raw:{width:base.width,height:base.height,channels:4}}).composite([{input:over.data,raw:{width:base.width,height:base.height,channels:4},blend:'atop'}]).raw().toBuffer(),width:base.width,height:base.height};
 }
-export function geekbarScreen(){return paint(26,44,8,`<defs>${blur('g',.9)}${blur('w',2)}</defs>${rr(19.4,14.4,4.9,26,1.2,'#58c8ff','opacity=".28" filter="url(#g)"')}<g filter="url(#g)" opacity=".95">${readout('#4fdcff','#ff7a1f','#3c9cff','none')}</g>${readout('#d2f8ff','#ffb04a','#9ad2ff','#17303a')}`);}
+// Picked up, the light bars turn orange and the display on the side comes on: a ring round an X between two readings.
+export function geekbarScreen(){
+ const px=(list,c)=>list.map(([x,y,w=1,h=1])=>dot(x,y,w,h,c)).join(''),digits=y=>[[55,y,3,1],[55,y+2,3,1],[55,y+4,3,1],[55,y,1,5],[57,y,1,5]];
+ const ring=[[55,55,3,1],[53,57,1,2],[54,56,1,1],[52,59,1,7],[53,66,1,2],[54,68,1,1],[55,69,3,1],[58,56,1,1],[59,57,1,2],[60,59,1,7],[59,66,1,2],[58,68,1,1]],cross=[[54,60],[55,61],[56,62],[57,63],[58,64],[58,60],[57,61],[55,63],[54,64]];
+ const all=(c,x,w)=>px(ring,c)+px(cross,x)+px([...digits(38),...digits(82)],w)+px([[56,34,1,2],[56,89,1,2]],c);
+ return paint(26,44,8,`<defs>${blur('g',.55)}${blur('w',1.1)}</defs><rect x="20.6" y="13" width="4.4" height="25" rx="2" fill="#5a4dff" opacity=".5" filter="url(#w)"/>${bars('#ff7a1c','#ffd9a0')}<g filter="url(#g)" opacity=".9">${all('#4a8bff','#7fd0ff','#a58bff')}</g>${all('#7cc4ff','#ffffff','#efe6ff')}`
+  +[[26,35,'#fff'],[34,41,'#ffc25a'],[41,36,'#b58bff'],[29,84,'#ffd36a'],[45,46,'#fff'],[38,80,'#fff']].map(([x,y,c])=>dot(x,y,1,5,c,.95)+dot(x,y-1,1,7,c,.35)).join(''));
+}

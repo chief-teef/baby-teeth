@@ -434,7 +434,7 @@
     "layer": "lighter",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "0e0ea070e7587e2fbab60c2011d4b978ef6f6d0785b80ca42c42c0073d3ef097"
+    "sha256": "7fb71486c8de9ff9e89b33a06d6e95b773494ec0252e74d24cbb3a19b73ed293"
   },
   {
     "file": "lighter-lid.png",
@@ -457,7 +457,7 @@
     "layer": "lighter-lid",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "2244c7d2d4327972322085b9b270d65ae9d6a624feec59f7ffe8e15cc2f5521a"
+    "sha256": "567ccf9cabd20672fb7d52db0c1189cc617344388ce3cfdc5ab11e74a39d1c81"
   },
   {
     "file": "grinder.png",
@@ -984,8 +984,8 @@
     ],
     "layer": "geekbar",
     "license": "CC0-1.0",
-    "source": "Original artwork; assets/book/geekbar.svg",
-    "sha256": "222d52b9162563f8abdcec1638a92d9d752d5196fc42b408b5a45ca49ebb455d"
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "7955562a98d2390d5ef57c737ebc8be00cdd7ca9106b27d67a8091d295b71095"
   },
   {
     "file": "geekbar-shadow.png",
@@ -1005,7 +1005,7 @@
     "layer": "geekbar-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of geekbar",
-    "sha256": "a4a9b722baf5a9e4be57d617663108e9f46a3720420e9d8fbcfb9a23b7f2a4de"
+    "sha256": "a87a0ec038ca3452f9ab07b97f8fb390ef5ed772b6d958050f445e6f6a8bf95e"
   },
   {
     "file": "geekbar-screen.png",
@@ -1027,8 +1027,8 @@
     ],
     "layer": "geekbar-screen",
     "license": "CC0-1.0",
-    "source": "Original artwork; assets/book/geekbar-screen.svg",
-    "sha256": "e22ba79934dfdfedc6bd80e928418b5271a909fb2bc73c764c96fb5437142255"
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "f87d87a71ed7d8877951510e716fdcb7e5c05e5ae7d5ffd95f91bcc972c33f35"
   },
   {
     "file": "cat.png",

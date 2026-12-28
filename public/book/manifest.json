@@ -1033,12 +1033,12 @@
   {
     "file": "cat.png",
     "logicalSize": [
-      120,
-      96
+      104,
+      112
     ],
     "sourcePixelSize": [
-      120,
-      96
+      104,
+      112
     ],
     "pivot": [
       0,
@@ -1051,14 +1051,14 @@
     "layer": "cat",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "f6810b9a85ec6841daea4720a1a0ba9ca8e1fe68bb2577ba057bd48fee4087e7"
+    "sha256": "0f0af93a5423aa58a6133b9a42b798d506c77475ec2d2a95b315cc843a801315"
   },
   {
     "file": "cat-shadow.png",
     "logicalSize": null,
     "sourcePixelSize": [
-      146,
-      122
+      135,
+      143
     ],
     "pivot": [
       0,
@@ -1071,7 +1071,7 @@
     "layer": "cat-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of cat",
-    "sha256": "530a7a427727033936ca01566bc1d5ab24086f1a54529c3c0731ddc3973c69f4"
+    "sha256": "df36dece426dbafb9fac178c4edea3ae03fccb9a20d64a99cecd47d4b05877ac"
   },
   {
     "file": "jester.png",
@@ -1094,7 +1094,27 @@
     "layer": "jester",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "142f63f4dd3563c1a60046baf6ffc69e1666424185f073b6068d9718ed7c3be9"
+    "sha256": "4a9fe48957762903dc78036854c1a286de08f36baa8f087027e15a2e3a66e531"
+  },
+  {
+    "file": "jester-opal.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      80,
+      140
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "jester-opal",
+    "license": "CC0-1.0",
+    "source": "Where the opal shimmer shows on jester",
+    "sha256": "528e9b0d8a04c1d229bcf547390adc325d605c594d47dab39145321dc32f3dff"
   },
   {
     "file": "jester-shadow.png",
@@ -1180,7 +1200,27 @@
     "layer": "egg",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "cd0e16b6a1a396b7b4169181e17743a468ac715288cc6daa1252f4aa49618432"
+    "sha256": "ff42f3122f76e37536236964db2fbd2b8ffaff981915eefdb106a3e9b91a952a"
+  },
+  {
+    "file": "egg-opal.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      112,
+      108
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "egg-opal",
+    "license": "CC0-1.0",
+    "source": "Where the opal shimmer shows on egg",
+    "sha256": "8354a5650a0240a8d48b1c6a12dde7e563ddc786167aae72942dd169c23395d7"
   },
   {
     "file": "egg-shadow.png",

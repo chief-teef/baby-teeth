@@ -46,7 +46,7 @@
 
 .mp3-screen .spotify-attribution{position:absolute;left:5px;right:5px;bottom:5px;margin:0}.awake .mp3-screen{padding-bottom:52px}
 .book-scene .desk-prop,.book-charms,.front-cover{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.book-scene .desk-prop[data-held]:focus{outline:none}.desk-prop:not(.pointer-focused):focus-visible>.prop-art,.desk-prop:not(.pointer-focused) :focus-visible>img,.desk-lighter:not(.pointer-focused):focus-visible .lighter-body{filter:drop-shadow(2px 0 0 var(--paper)) drop-shadow(-2px 0 0 var(--paper))}
-.held.desk-toy>.prop-art{animation:toy-hop 420ms ease-out}@keyframes toy-hop{0%,100%{transform:translateY(0) rotate(0)}28%{transform:translateY(-18px) rotate(-9deg)}52%{transform:translateY(0) rotate(5deg)}72%{transform:translateY(-7px) rotate(-4deg)}}.still.held.desk-toy>.prop-art{animation:none}@media(prefers-reduced-motion:reduce){.held.desk-toy>.prop-art{animation:none}}
+.held.desk-toy>:is(.prop-art,.opal-sheen){animation:toy-hop 420ms ease-out}@keyframes toy-hop{0%,100%{transform:translateY(0) rotate(0)}28%{transform:translateY(-18px) rotate(-9deg)}52%{transform:translateY(0) rotate(5deg)}72%{transform:translateY(-7px) rotate(-4deg)}}.still.held.desk-toy>:is(.prop-art,.opal-sheen){animation:none}@media(prefers-reduced-motion:reduce){.held.desk-toy>:is(.prop-art,.opal-sheen){animation:none}}
 
 .desk-prop{transform-origin:center}.herb-buds,.herb-dust,.herb-grind{min-width:calc(44px / var(--prop-scale,1));min-height:calc(44px / var(--prop-scale,1))}
 
@@ -59,7 +59,7 @@
 .desk-paw-edge{position:absolute;inset:0;overflow:clip;pointer-events:none}.desk-paw{position:absolute;z-index:67;pointer-events:auto;right:-76px;top:50%;translate:0 -50%;width:160px;height:120px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.desk-paw>img{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}.desk-paw:focus-visible{outline:none}.desk-paw:focus-visible>img{filter:drop-shadow(2px 0 0 var(--paper)) drop-shadow(-2px 0 0 var(--paper)) drop-shadow(0 2px 0 var(--paper))}
 @media(max-width:767px){.desk-paw{right:-52px;width:104px;height:78px}}
 
-.desk-cat{width:120px;height:96px}.desk-jester{width:80px;height:140px}.desk-narwhal{width:144px;height:92px}.desk-egg{width:112px;height:108px}.desk-bear{width:96px;height:120px}.desk-cub{width:64px;height:80px}.desk-tulip{width:64px;height:136px}.desk-muscle,.desk-hotrod{width:96px;height:40px}.desk-ashtray{width:240px;height:117px}.desk-geekbar{width:78px;height:132px}
+.desk-cat{width:104px;height:112px}.desk-jester{width:80px;height:140px}.desk-narwhal{width:144px;height:92px}.desk-egg{width:112px;height:108px}.desk-bear{width:96px;height:120px}.desk-cub{width:64px;height:80px}.desk-tulip{width:64px;height:136px}.desk-muscle,.desk-hotrod{width:96px;height:40px}.desk-ashtray{width:240px;height:117px}.desk-geekbar{width:78px;height:132px}
 .narwhal-spout,.geekbar-screen,.geekbar-vapor{position:absolute;image-rendering:pixelated;pointer-events:none}
 .narwhal-spout{left:48px;top:-8px;width:30px;height:21px;opacity:0}.held.desk-narwhal .narwhal-spout{animation:narwhal-spout 700ms ease-out}@keyframes narwhal-spout{0%{opacity:0;transform:translateY(8px) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translateY(-18px) scale(1.25)}}
 .geekbar-screen{inset:0;width:100%;height:100%;opacity:0}.held.desk-geekbar .geekbar-screen{opacity:1}
@@ -79,3 +79,8 @@
 .desk-mp3.compact .mp3-handle{font-size:0;left:50%;translate:-50% 0;bottom:0;width:max(44px,70%);height:44px}.desk-mp3.compact:not(.awake) .mp3-screen{display:none}
 .compact.awake{z-index:100}.compact.awake .mp3-screen{display:block;position:fixed;inset:76px 20px auto auto;box-sizing:border-box;width:min(280px,calc(100vw - 40px));height:356px;max-height:calc(100dvh - 96px);padding:12px 12px 62px;border:0;outline:0;box-shadow:inset 0 0 0 2px #0a1713,0 0 0 4px #7a2f62,0 0 0 12px #ffb0dc,0 0 0 16px #7a2f62,16px 20px 0 12px #12080eb0}.compact .mp3-close{margin-bottom:8px}
 @media(max-height:500px){.compact.awake .mp3-screen{top:16px;max-height:calc(100dvh - 32px)}}
+/* Opal: the hue layer tints the sprite and keeps its own colours and shading, the glint only lifts what is already light, so faces stay clear. */
+.opal-sheen{position:absolute;inset:0;pointer-events:none;image-rendering:pixelated;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;background-repeat:no-repeat;background-position:calc(var(--shine,.4)*100%) calc(var(--shine,.4)*100%)}
+.opal-hue{mix-blend-mode:multiply;opacity:.9;background-size:340% 340%;background-image:repeating-linear-gradient(118deg,#ffb0e0 0,#d9baff 6%,#afcbff 12%,#a9f0f2 18%,#b8f7cc 23%,#fff5bd 28%,#ffc9d2 32%,#ffb0e0 36%)}
+.opal-glint{mix-blend-mode:overlay;background-size:300% 300%;background-image:repeating-linear-gradient(118deg,#fff0 0,#fff0 9%,#ffffffd0 13%,#fff0 17%,#fff0 24%)}
+.desk-tulip>.opal-sheen{clip-path:inset(72% 0 0)}

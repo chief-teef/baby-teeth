@@ -20,7 +20,7 @@ export function deskLayout(width,height){
   book={x:(W-BOOK_W)/2,y:300+g};const low=book.y+BOOK_H;
   stand('jester',l+90,g+620);stand('tulip',l+580,g+620);stand('bear',l+80,g+1200);stand('cub',l+560,g+1200);
   at.jar=[l+90,low-250];at.grinder=[l+610,low-130];at.hotrod=[l+140,low+500];at.narwhal=[l+640,low+365];
-  at.pipe=[book.x+330,low+270];at.cat=[book.x+1050,low+230];
+  at.pipe=[book.x+330,low+270];at.cat=[book.x+1070,low+200];
   at.geekbar=[r+170,g+120];at.lighter=[r+610,g+140];at.egg=[r+30,g+840];at.mp3=[r+500,g+700];at.muscle=[r+80,low+40];at.ashtray=[r-330,low+290];paw=low+400;
  }
  const sizes={},positions={};for(const k of kinds){const [w,h]=sizes[k]=world[k].map(v=>v*cam);positions[k]={x:Math.max(2,Math.min(width-w-2,at[k][0]*cam)),y:Math.max(2,Math.min(height-h-4,at[k][1]*cam))};}

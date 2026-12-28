@@ -10,7 +10,7 @@ export const PROPS={
  lighter:{base:[56,116],cm:3.7,mass:.8,grip:3.4,spin:true},
  pipe:{base:[204,120],cm:11.5,thick:.7,mass:1.6,grip:3.2,spin:true},
  mp3:{base:[280,460],cm:9.4,thick:.6,mass:2.4,grip:4.5,spin:true},
- cat:{base:[120,96],cm:9.375,tall:5,mass:.9,grip:5},
+ cat:{base:[104,112],cm:8.125,tall:6,mass:.9,grip:5},
  jester:{base:[80,140],cm:6.25,tall:7,mass:.8,grip:5},
  narwhal:{base:[144,92],cm:11.25,tall:4,mass:1.1,grip:5},
  egg:{base:[112,108],cm:8.75,tall:5,mass:1.5,grip:6},

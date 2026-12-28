@@ -727,49 +727,6 @@
     "sha256": "13ab3369ee52c8c4c6dd9472b953c8c7a15183a6cb683273a87514f42ddbf3ec"
   },
   {
-    "file": "figurine.png",
-    "logicalSize": [
-      80,
-      116
-    ],
-    "sourcePixelSize": [
-      80,
-      116
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "figurine",
-    "license": "CC0-1.0",
-    "source": "Original artwork; assets/book/figurine.svg",
-    "sha256": "35f1b9d29f8a6319354997e9302f8269e4945cb3ef4159ae2d304186ccafdc5d"
-  },
-  {
-    "file": "figurine-shadow.png",
-    "logicalSize": null,
-    "sourcePixelSize": [
-      111,
-      147
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "figurine-shadow",
-    "license": "CC0-1.0",
-    "source": "Cast shadow of figurine",
-    "sha256": "6257d0eaa6309fba534edee9b887c530c1e3b3f932be437a5c681114d58e0168"
-  },
-  {
     "file": "mp3.png",
     "logicalSize": [
       224,
@@ -813,135 +770,6 @@
     "sha256": "a8071051b6079fcf1d118374018d5e87099ed115ac980b98ff00d7034ececb8f"
   },
   {
-    "file": "tinky.png",
-    "logicalSize": [
-      80,
-      132
-    ],
-    "sourcePixelSize": [
-      80,
-      132
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "tinky",
-    "license": "CC0-1.0",
-    "source": "Original artwork; assets/book/tinky.svg",
-    "sha256": "396ad9c6eabd12799b9f665fb9c917d00781d4126790b0c7d5d774c69b737f50"
-  },
-  {
-    "file": "tinky-shadow.png",
-    "logicalSize": null,
-    "sourcePixelSize": [
-      111,
-      163
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "tinky-shadow",
-    "license": "CC0-1.0",
-    "source": "Cast shadow of tinky",
-    "sha256": "582f3807e1d624c3baec8825394928390b72ed2aa2bd95de8ed4580d97ff3eeb"
-  },
-  {
-    "file": "dipsy.png",
-    "logicalSize": [
-      80,
-      124
-    ],
-    "sourcePixelSize": [
-      80,
-      124
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "dipsy",
-    "license": "CC0-1.0",
-    "source": "Original artwork; assets/book/dipsy.svg",
-    "sha256": "537c769100036316cd5d1c16f00fcea144c0944b276fc5fb5f2734fefaf0e024"
-  },
-  {
-    "file": "dipsy-shadow.png",
-    "logicalSize": null,
-    "sourcePixelSize": [
-      111,
-      155
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "dipsy-shadow",
-    "license": "CC0-1.0",
-    "source": "Cast shadow of dipsy",
-    "sha256": "12401e1126e49558b601763d297b054dcc63459df05c04070032851f2fde822b"
-  },
-  {
-    "file": "po.png",
-    "logicalSize": [
-      80,
-      104
-    ],
-    "sourcePixelSize": [
-      80,
-      104
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "po",
-    "license": "CC0-1.0",
-    "source": "Original artwork; assets/book/po.svg",
-    "sha256": "f854fadf31456b6f3797848a6dfcd041c4a79789c16c6dbca07d4cc0775fa438"
-  },
-  {
-    "file": "po-shadow.png",
-    "logicalSize": null,
-    "sourcePixelSize": [
-      111,
-      135
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "po-shadow",
-    "license": "CC0-1.0",
-    "source": "Cast shadow of po",
-    "sha256": "044fc5226ff5c56fb65b65250d6da7e3ba971ccdedbca3209c27a4b546c53139"
-  },
-  {
     "file": "paw.png",
     "logicalSize": [
       128,
@@ -983,49 +811,6 @@
     "license": "CC0-1.0",
     "source": "Cast shadow of paw",
     "sha256": "9a89cf4b77c2d4aedea5e28c214dcd24ef7de279eee1d3820b565e9bddd6e1c4"
-  },
-  {
-    "file": "thomas.png",
-    "logicalSize": [
-      112,
-      80
-    ],
-    "sourcePixelSize": [
-      112,
-      80
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "thomas",
-    "license": "CC0-1.0",
-    "source": "Original artwork; assets/book/thomas.svg",
-    "sha256": "75c5747e2e3c72c6445046f4de791619733bb9733b0ca5d7929692d29252a9b6"
-  },
-  {
-    "file": "thomas-shadow.png",
-    "logicalSize": null,
-    "sourcePixelSize": [
-      133,
-      101
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "thomas-shadow",
-    "license": "CC0-1.0",
-    "source": "Cast shadow of thomas",
-    "sha256": "00f94814f856f000ff54ccc6c0f1137116438a89dc652629f45d055e3284d2bc"
   },
   {
     "file": "steam.png",
@@ -1137,49 +922,6 @@
     "sha256": "e834cf9492cbb27c0a75ae652226af1643edb46ac77fb85fb1733d59f2905123"
   },
   {
-    "file": "note.png",
-    "logicalSize": [
-      128,
-      128
-    ],
-    "sourcePixelSize": [
-      95,
-      95
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "note",
-    "license": "CC0-1.0",
-    "source": "Original artwork; assets/book/note.svg",
-    "sha256": "91644b4149f3c538def05bb2bd285ad6c2631a738e2712c48a988137bf92bf89"
-  },
-  {
-    "file": "note-shadow.png",
-    "logicalSize": null,
-    "sourcePixelSize": [
-      100,
-      100
-    ],
-    "pivot": [
-      0,
-      0
-    ],
-    "attachmentPoint": [
-      0,
-      0
-    ],
-    "layer": "note-shadow",
-    "license": "CC0-1.0",
-    "source": "Cast shadow of note",
-    "sha256": "cdf35ff16b7e95a95ab76acb671c7a833b926a2e5286b6756be4c065fe5fe68e"
-  },
-  {
     "file": "ashtray.png",
     "logicalSize": [
       148,
@@ -1287,6 +1029,307 @@
     "license": "CC0-1.0",
     "source": "Original artwork; assets/book/geekbar-screen.svg",
     "sha256": "e22ba79934dfdfedc6bd80e928418b5271a909fb2bc73c764c96fb5437142255"
+  },
+  {
+    "file": "cat.png",
+    "logicalSize": [
+      120,
+      96
+    ],
+    "sourcePixelSize": [
+      120,
+      96
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "cat",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "bddac2a9fe0643e1aca212fed4f0f623c83896c10cf8b47f6b6f74f39afe67b3"
+  },
+  {
+    "file": "cat-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      146,
+      122
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "cat-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of cat",
+    "sha256": "530a7a427727033936ca01566bc1d5ab24086f1a54529c3c0731ddc3973c69f4"
+  },
+  {
+    "file": "jester.png",
+    "logicalSize": [
+      80,
+      140
+    ],
+    "sourcePixelSize": [
+      80,
+      140
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "jester",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "2fe4aef33fb9f3bf4fda177a789e3bf869abf377332da56c98321e2a41449dd9"
+  },
+  {
+    "file": "jester-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      116,
+      176
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "jester-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of jester",
+    "sha256": "1f333ef78bbc0713e9c1c312526ec6f2c25d01aef87f3020a1ada03f9291f5f5"
+  },
+  {
+    "file": "narwhal.png",
+    "logicalSize": [
+      128,
+      80
+    ],
+    "sourcePixelSize": [
+      128,
+      80
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "narwhal",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "687935f2113fc264761c1f0234b67718c4ddab0910b112f062cc6335a1350224"
+  },
+  {
+    "file": "narwhal-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      149,
+      101
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "narwhal-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of narwhal",
+    "sha256": "cf422403dce9605f9df4d55c3131e219fb6323eac61c3131c88093aac9d61025"
+  },
+  {
+    "file": "egg.png",
+    "logicalSize": [
+      112,
+      108
+    ],
+    "sourcePixelSize": [
+      112,
+      108
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "egg",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "157e1b8919649b2900c766fa5462161bbbd5cec7af0e5a3a2cc06f8bb3c0ed45"
+  },
+  {
+    "file": "egg-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      138,
+      134
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "egg-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of egg",
+    "sha256": "bbfc5eaa495e74f3009a67fe631a62035dff76b3d0f3d264e06eb56280b66179"
+  },
+  {
+    "file": "bear.png",
+    "logicalSize": [
+      96,
+      120
+    ],
+    "sourcePixelSize": [
+      96,
+      120
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "bear",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "18183876e5bb9cf6df389f8efadad091889f9f8a3633ac6ee7250cc0df54a65d"
+  },
+  {
+    "file": "bear-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      127,
+      151
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "bear-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of bear",
+    "sha256": "e8bf879f7cd30ec26cc5d5ab822ec0c41ba58b18ad76f8bf12c55047cf9f2943"
+  },
+  {
+    "file": "cub.png",
+    "logicalSize": [
+      64,
+      80
+    ],
+    "sourcePixelSize": [
+      64,
+      80
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "cub",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "b355ce7a7377afff5b06cb28db40a77caf934e32d4fde930d32cd48ccb0cbc98"
+  },
+  {
+    "file": "cub-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      85,
+      101
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "cub-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of cub",
+    "sha256": "bb3da74b8e4b0c4465b00568bd0b38cd6d287c08ba0d6b2c0c49618096a616ea"
+  },
+  {
+    "file": "tulip.png",
+    "logicalSize": [
+      64,
+      136
+    ],
+    "sourcePixelSize": [
+      64,
+      136
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "tulip",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "5fbe2e879cc7ef587c7eec6656991d14e6f383640d043606c450b53514600a1d"
+  },
+  {
+    "file": "tulip-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      100,
+      172
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "tulip-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of tulip",
+    "sha256": "3333384d86bedc11217518e6bf5a8f7510165e804f9460b9c15e3aaa95873899"
   },
   {
     "file": "lighter-shadow.png",

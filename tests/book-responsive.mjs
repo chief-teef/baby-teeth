@@ -37,7 +37,7 @@ try{
  await page.setViewportSize({width:320,height:400});await page.waitForTimeout(100);
  assert.ok(await page.locator('.book-camera').evaluate((e,old)=>new DOMMatrix(getComputedStyle(e).transform).a<old,large));
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.reload();await page.waitForFunction(()=>window.bookScene);
- const figurine=page.locator('.desk-po'),box=await figurine.boundingBox(),left=await figurine.evaluate(e=>parseFloat(e.style.left));
+ const figurine=page.locator('.desk-cub'),box=await figurine.boundingBox(),left=await figurine.evaluate(e=>parseFloat(e.style.left));
  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+20,box.y+box.height/2+10);await page.waitForTimeout(140);await page.mouse.up();await page.waitForTimeout(500);
  assert.ok(Math.abs(await figurine.evaluate(e=>parseFloat(e.style.left))-left-20)<1,'Scaled props drag in screen coordinates');
  await page.locator('.herb-buds').focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#demo').dataset.herbs==='buds');
@@ -46,5 +46,5 @@ try{
  const lighter=await page.locator('.desk-lighter').boundingBox(),pipe=await page.locator('.desk-pipe').boundingBox(),propScale=lighter.width/56;
  assert.ok(Math.abs(lighter.x+28*propScale-(pipe.x+pipe.width*.82))<2,'Scaled lighter reaches the pipe horizontally');
  assert.ok(Math.abs(lighter.y+4*propScale-(pipe.y+pipe.height*.35))<2,'Scaled lighter reaches the pipe vertically');
- assert.deepEqual(errors,[]);console.log('PASS separated book, fifteen true-to-scale props that can all be grabbed and reachable controls across ten desktop/tablet/phone/short viewports, plus resize. Chromium only.');
+ assert.deepEqual(errors,[]);console.log('PASS separated book, sixteen true-to-scale props that can all be grabbed and reachable controls across ten desktop/tablet/phone/short viewports, plus resize. Chromium only.');
 }finally{await browser.close();}

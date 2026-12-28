@@ -1,4 +1,4 @@
-import {deskLayout,safeViewport} from './camera.js';
+import {deskLayout,safeViewport,TOYS} from './camera.js';
 import {mountLighter} from './lighter.js';
 import {movableProp,propBody,paintBody} from './prop.js';
 import {createWorld} from './physics.js';
@@ -6,20 +6,19 @@ import {mountMusicPlayer} from './music-player.js';
 import {mountHerbs} from './herbs.js';
 import {mountPaw} from './paw.js';
 import {mountTurnKnob} from './turn-knob.js';
-const TUBBIES=['tinky','dipsy','figurine','po'];
 export function mountDesk(root,base,{bookRect=()=>null,wantDesk=()=>{}}={}){
  const desk=document.createElement('div');desk.className='book-desk';desk.ariaHidden='true';desk.innerHTML='<div class="desk-wood"></div>';root.prepend(desk);
  // Everything on the desk lives on one plane that the camera moves as a whole.
  const plane=document.createElement('div'),wood=desk.firstElementChild;plane.className='desk-plane';root.append(plane);let knob=null;
  const world=createWorld({bounds:()=>({w:root.clientWidth,h:root.clientHeight,s:scale}),book:bookRect,paint(b){paintBody(b);knob?.follow(b);}});let scale=1;
  const lighter=mountLighter(plane,base,world,b=>knob?.show(b)),props=[['lighter',lighter]],objects={};let player,herbs,compact=null,width=0,height=0;
- for(const [kind,label] of [['jar','Glass herb jar'],['grinder','Pink herb grinder'],['pipe','Pink glass pipe'],['tinky','Tall purple Teletubby'],['dipsy','Green Teletubby'],['figurine','Little yellow Teletubby'],['po','Small red Teletubby'],['mp3','Pink MP3 player'],['thomas','Thomas the Tank Engine toy'],['muscle','Orange toy car'],['hotrod','Blue toy car'],['note','Sticky note with a Courage doodle'],['ashtray','Puppy ashtray'],['geekbar','Geek Bar vape']]){
-  const element=document.createElement(TUBBIES.includes(kind)?'button':'div');element.className=`desk-prop desk-${kind}${TUBBIES.includes(kind)?' desk-tubby':''}`;objects[kind]=element;
+ for(const [kind,label] of [['jar','Glass herb jar'],['grinder','Pink herb grinder'],['pipe','Pink glass pipe'],['cat','Tortoiseshell cat with white socks'],['jester','Jester bunny'],['bear','Big bear'],['cub','Little bear'],['tulip','Potted tulip'],['egg','Egg on a brick wall'],['mp3','Pink MP3 player'],['narwhal','Narwhal'],['muscle','Orange toy car'],['hotrod','Blue toy car'],['ashtray','Puppy ashtray'],['geekbar','Geek Bar vape']]){
+  const element=document.createElement(TOYS.includes(kind)?'button':'div');element.className=`desk-prop desk-${kind}${TOYS.includes(kind)?' desk-toy':''}`;objects[kind]=element;
   if(element.tagName!=='BUTTON'){element.tabIndex=0;element.setAttribute('role','group');}
   element.innerHTML=`<img class="prop-art" src="${base}book/${kind}.png" alt="">`;
   if(kind==='grinder')element.insertAdjacentHTML('beforeend',`<img class="grinder-top" src="${base}book/grinder-top.png" alt="">`);
   if(kind==='pipe')element.insertAdjacentHTML('beforeend',`<img class="pipe-herbs" src="${base}book/oregano.png" alt="">`);
-  if(kind==='thomas')element.insertAdjacentHTML('beforeend',`<img class="thomas-steam" src="${base}book/steam.png" alt="">`);
+  if(kind==='narwhal')element.insertAdjacentHTML('beforeend',`<img class="narwhal-spout" src="${base}book/steam.png" alt="">`);
   if(kind==='geekbar')element.insertAdjacentHTML('beforeend',`<img class="geekbar-screen" src="${base}book/geekbar-screen.png" alt=""><img class="geekbar-vapor" src="${base}book/steam.png" alt="">`);
   if(kind==='mp3'){const control=document.createElement('button');control.className='mp3-handle';control.textContent='♡';control.ariaLabel='Toggle music screen';control.setAttribute('aria-expanded',String(element.classList.contains('awake')));control.onclick=()=>{if(compact&&world.view.s!==1)wantDesk();element.classList.toggle('awake');control.setAttribute('aria-expanded',String(element.classList.contains('awake')));};element.append(control);player=mountMusicPlayer(element,base);}
   element.ariaLabel=`Pick up ${label} · arrow keys move · Escape puts down`;plane.append(element);props.push([kind,movableProp(plane,element,element,{world,body:propBody(world,kind,element,base),pickup(){knob.show(world.bodies.get(kind));if(kind==='pipe')herbs.smoke();}})]);

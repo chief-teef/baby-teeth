@@ -1,55 +1,33 @@
+import {PROPS,worldSize} from './sizes.js';
+// The desk is laid out in book units (see sizes.js) and scaled once, so every object keeps its true size beside the book.
 export const HUDDLE=['po','figurine','dipsy','tinky'];
+const BOOK_W=1912,BOOK_H=1280,RAIL=72;
 export function deskLayout(width,height){
- const scale=Math.max(.5,Math.min(1,width/1440,height/900)),compact=width<1280||height<850,gap=16,bottom=height-84;
- const sizes={figurine:[80*scale,116*scale],po:[80*scale,104*scale],dipsy:[80*scale,124*scale],tinky:[80*scale,132*scale],jar:[121*scale,165*scale],grinder:[112*scale,112*scale],lighter:[56*scale,116*scale],pipe:[204*scale,120*scale],mp3:compact?[80,131]:[280,460]},positions={};
- let frame,paw=height/2;
- // Teletubby huddle in Laa-Laa's slot, front to back; each step goes right and up so heads stay visible.
- const huddle=(dx,rise)=>{const {x,y}=positions.figurine;HUDDLE.forEach((k,i)=>{positions[k]={x:x+i*dx,y:y+(HUDDLE.length-1-i)*rise};});};
- if(width<768&&!(height<600&&width>=600&&width>height)){
-  const top=['figurine','jar','grinder'],lower=['lighter','pipe','mp3'];
-  const topHeight=Math.max(...top.map(k=>sizes[k][1])),lowerHeight=Math.max(...lower.map(k=>sizes[k][1]));
-  for(const row of [top,lower])row.forEach((k,i)=>{const [w,h]=sizes[k];positions[k]={x:i===0?gap:i===1?(width-w)/2:width-gap-w,y:row===top?gap:bottom-h};});
-  huddle(20*scale,6);
-  frame={x:gap,y:gap+topHeight+gap,width:width-gap*2,height:Math.max(1,bottom-lowerHeight-gap-(gap+topHeight+gap))};
- }else if(height<600){
-  const keys=['figurine','jar','grinder','lighter','pipe','mp3'],rowHeight=Math.max(...keys.map(k=>sizes[k][1]));
-  keys.forEach((k,i)=>{const [w,h]=sizes[k];positions[k]={x:gap+(width-gap*2)/keys.length*(i+.5)-w/2,y:gap+(rowHeight-h)/2};});
-  huddle(20*scale,6);
-  frame={x:gap,y:gap+rowHeight+gap,width:width-gap*2,height:Math.max(1,bottom-(gap+rowHeight+gap)-gap)};
+ const tall=width/height<.95,kinds=Object.keys(PROPS),world=Object.fromEntries(kinds.map(k=>[k,worldSize(k)])),at={};let cam,book,paw;
+ const huddle=(x,y,dx,dy)=>HUDDLE.forEach((k,i)=>{at[k]=[x+i*dx,y+(HUDDLE.length-1-i)*dy+world.tinky[1]-world[k][1]];});
+ if(tall){
+  // Portrait: two shelves of things above the open book and two below it.
+  cam=Math.min(width/2030,(height-RAIL-12)/3560,.72);const W=width/cam,H=(height-RAIL)/cam,spare=Math.max(0,H-3560),pad=30+spare*.12,left=(W-2030)/2;
+  huddle(left+30,pad,58,48);at.jar=[left+640,pad+20];at.grinder=[left+1150,pad+250];at.note=[left+1590,pad+40];
+  at.thomas=[left+560,pad+800+spare*.1];at.muscle=[left+1080,pad+720+spare*.1];at.hotrod=[left+1110,pad+960+spare*.1];
+  book={x:(W-BOOK_W)/2,y:pad+1170+spare*.3};const low=book.y+BOOK_H;
+  at.mp3=[left+1520,low+80+spare*.12];at.lighter=[left+60,low+70+spare*.12];at.geekbar=[left+320,low+80+spare*.12];at.pipe=[left+800,low+110+spare*.12];
+  at.ashtray=[left+420,low+530+spare*.25];paw=pad+960+spare*.1;
  }else{
-  const left=['figurine','jar','grinder'],right=['lighter','mp3','pipe'];
-  for(const column of [left,right])column.forEach((k,i)=>{const [w,h]=sizes[k];positions[k]={x:column===left?gap:width-gap-w,y:i===0?gap:i===1?(gap+bottom-h)/2:bottom-h};});
-  const leftWidth=Math.max(...left.map(k=>sizes[k][0]))+gap*2,rightWidth=Math.max(...right.map(k=>sizes[k][0]))+gap*2;
-  frame={x:leftWidth,y:gap,width:Math.max(1,width-leftWidth-rightWidth),height:Math.max(1,bottom-gap)};
-  huddle(Math.min(20*scale,(leftWidth-gap-sizes.tinky[0])/3),58*scale);
-  // The compact player sits at mid-height on the right edge; the paw drops into the gap above the pipe so it never covers the heart button.
-  if(compact)paw=(positions.mp3.y+sizes.mp3[1]+positions.pipe.y)/2;
-  // Larger screens only. The Geek Bar is life-size against the lighter (~14.5px/cm); the rest are sized to read at a glance.
-  Object.assign(sizes,{thomas:[112*scale,80*scale],muscle:[96*scale,40*scale],hotrod:[96*scale,40*scale],note:[96*scale,96*scale],ashtray:[240*scale,117*scale],geekbar:[78*scale,132*scale]});
-  // shortcut: measured menu width (470px, centred); re-measure if the menu changes (book-responsive catches overlap).
-  const menuLeft=(width-470)/2-8,lane=height-44,s=12*scale,[tw,th]=sizes.thomas,[cw,ch]=sizes.muscle;
-  positions.thomas={x:gap,y:lane-th/2};
-  // Cars park in a row after Thomas, or stack in the strip when the row would reach the menu.
-  if(gap+tw+s+cw+s+cw<=menuLeft){positions.muscle={x:gap+tw+s,y:lane-ch/2};positions.hotrod={x:gap+tw+s+cw+s,y:lane-ch/2};}
-  else{positions.muscle={x:gap+tw+s,y:lane-ch-2};positions.hotrod={x:gap+tw+s,y:lane+2};}
-  positions.note={x:gap,y:(positions.jar.y+sizes.jar[1]+positions.grinder.y-sizes.note[1])/2};
-  const base=positions.lighter.y+sizes.lighter[1],column=width-rightWidth+gap,[gw,gh]=sizes.geekbar,[aw,ah]=sizes.ashtray,beside=positions.lighter.x-gap-gw;
-  positions.geekbar=beside>=column?{x:beside,y:Math.max(gap,base-gh)}:{x:column,y:base+gap};
-  // The ashtray is wider than the pipe, so it takes the bottom-right corner and the pipe and player shift up above it.
-  positions.ashtray={x:width-gap-aw,y:height-gap-ah};
-  positions.pipe.y=Math.min(positions.pipe.y,positions.ashtray.y-gap-sizes.pipe[1]);
-  positions.mp3.y=Math.min(positions.mp3.y,positions.pipe.y-gap-sizes.mp3[1]);
-  // Room for the paw to hold the player's edge without covering its screen.
-  if(!compact)positions.mp3.x-=28;
-  if(compact)paw=(positions.mp3.y+sizes.mp3[1]+positions.pipe.y)/2;
+  cam=Math.min(width/2904,(height-RAIL-16)/1665,.9);
+  // When the menu reaches under the side columns, everything has to end above it.
+  if((width-478)/2<900*cam)cam=Math.min(cam,(height-RAIL-8)/1850);const W=width/cam,H=(height-RAIL)/cam,spare=Math.max(0,H-1665),side=(W-BOOK_W)/2;
+  book={x:side,y:20+spare*.35};const low=book.y+BOOK_H,l=(side-484)*.2,r=W-484-(side-484)*.2;
+  huddle(l+4,book.y-14,56,92);at.jar=[l+16,book.y+712];at.grinder=[l+10,low+72];
+  at.hotrod=[Math.min(l+410,side+40),low+14];at.thomas=[l+392,low+166];
+  at.note=[side+410,low+3];at.pipe=[side+810,low+18];
+  at.geekbar=[r+34,book.y-2];at.lighter=[r+296,book.y+14];at.mp3=[r+14,book.y+452];at.muscle=[side+1385,low+6];at.ashtray=[W-884,low+92];paw=book.y+1440;
  }
- return {scale,compact,positions,sizes,frame,paw};
+ const sizes={},positions={};for(const k of kinds){const [w,h]=sizes[k]=world[k].map(v=>v*cam);positions[k]={x:Math.max(2,Math.min(width-w-2,at[k][0]*cam)),y:Math.max(2,Math.min(height-h-4,at[k][1]*cam))};}
+ return {scale:cam*2,cam,compact:sizes.mp3[0]<200,positions,sizes,book:{x:book.x*cam,y:book.y*cam},frame:{x:book.x*cam,y:book.y*cam,width:BOOK_W*cam,height:BOOK_H*cam},paw:paw*cam};
 }
-export function fitCamera(width,height,open=true){
- const {frame}=deskLayout(width,height),w=open?2120:1196,h=1420;
- const scale=Math.min(frame.width/w,frame.height/h,.72);
- return {scale,x:frame.x+(frame.width-w*scale)/2-(open?0:924*scale),y:frame.y+(frame.height-h*scale)/2};
-}
+// Open or closed, the book keeps one scale: nothing else on the desk could stay true to it otherwise.
+export function fitCamera(width,height,open=true){const {cam,book}=deskLayout(width,height);return {scale:cam,x:book.x-(open?0:462*cam),y:book.y};}
 export function focusCamera(width,height,side,oneToOne=false){
  const padding=width>=768?24:12,scale=oneToOne?1:Math.min((width-padding*2)/900,1.2);
  return {scale,x:padding-(side==='left'?44:968)*scale,y:52-40*scale};

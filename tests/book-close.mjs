@@ -8,7 +8,7 @@ try{
  await page.locator('.book-rail').getByRole('button',{name:'Open book',exact:true}).click();await page.waitForFunction(()=>bookScene.controller.state==='open-idle');
  await page.locator('.book-rail').getByRole('button',{name:'Close book',exact:true}).click();
  for(const progress of [25,50,75]){await page.waitForTimeout(CLOSE_MS/4);await page.screenshot({path:`test-results/book-close-${progress}.png`});}
- await page.waitForFunction(()=>bookScene.controller.state==='closed');assert.equal(await page.locator('.closing-leaf').count(),0);assert.equal(await page.locator('.book-pages').evaluate(e=>getComputedStyle(e).visibility),'hidden');
+ await page.waitForFunction(()=>bookScene.controller.state==='closed');assert.equal(await page.locator('.closing-leaf').count(),0);assert.equal(await page.locator('.book-pages').evaluate(e=>getComputedStyle(e).opacity),'0.002','Closed pages are only pre-painted');
  await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(async()=>{await bookScene.open();await bookScene.close();});assert.equal(await page.locator('.closing-leaf').count(),0);
  console.log('PASS closing sheet folds into the right stack; no leftover paper after close; reduced motion uses no moving copy.');
 }finally{await browser.close();await site.close();}

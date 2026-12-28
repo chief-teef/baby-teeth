@@ -63,14 +63,16 @@ test('desk toys: Teletubby and paw sprites ship, and the huddle runs Po to Tinky
  assert.deepEqual(HUDDLE,['po','figurine','dipsy','tinky']);
  for(const [w,h] of [[1440,900],[1024,768],[390,844],[320,568],[844,390]]){const {positions}=deskLayout(w,h);for(let i=1;i<HUDDLE.length;i++){const front=positions[HUDDLE[i-1]],back=positions[HUDDLE[i]];assert.ok(back.x>front.x&&back.y<front.y,`${w}x${h}: ${HUDDLE[i]} sits right of and behind ${HUDDLE[i-1]}`);}}
 });
-test('desk toys 2: six toy sprites ship and appear only in the larger-screen layout',async()=>{
- const {deskAssets}=await import('../scripts/desk-art.mjs'),{deskLayout}=await import('../shared/book/camera.js');
- const sprites=deskAssets().map(([name])=>name),manifest=JSON.parse(readFileSync('public/book/manifest.json','utf8')).map(a=>a.file),toys=['thomas','muscle','hotrod','note','ashtray','geekbar'];
- for(const name of [...toys,'steam','geekbar-screen'])assert.ok(sprites.includes(name)&&manifest.includes(`${name}.png`),name);
- for(const [w,h] of [[1440,900],[1280,800],[1024,768],[834,1194],[768,600]]){const {positions}=deskLayout(w,h);for(const k of toys)assert.ok(positions[k],`${w}x${h}: ${k} placed`);const {thomas,muscle,hotrod}=positions;assert.ok(thomas.x<muscle.x&&(muscle.x<hotrod.x||muscle.x===hotrod.x&&muscle.y<hotrod.y),'Toy lane runs Thomas, orange, blue (cars stack when the row would reach the menu)');}
- for(const [w,h] of [[390,844],[320,568],[844,390],[600,400]]){const {positions}=deskLayout(w,h);for(const k of toys)assert.equal(positions[k],undefined,`${w}x${h}: ${k} hidden`);}
- // Round 2: ashtray and Geek Bar life-size against the ~8cm lighter; upright Geek Bar; note between jar and grinder.
- const {sizes,positions}=deskLayout(1440,900),cm=sizes.lighter[1]/8;
- assert.ok(sizes.ashtray[0]>sizes.pipe[0],'Ashtray is wider than the pipe');assert.ok(Math.abs(sizes.geekbar[1]/cm-9.2)<.5&&sizes.geekbar[1]>sizes.geekbar[0],'Geek Bar stands about 9cm tall');
- assert.ok(positions.note.y>=positions.jar.y+sizes.jar[1]&&positions.note.y+sizes.note[1]<=positions.grinder.y,'Note sits between jar and grinder');
+test('one world: every desk object keeps its true size beside the book at every screen size',async()=>{
+ const {deskLayout,fitCamera}=await import('../shared/book/camera.js'),{PROPS,worldSize}=await import('../shared/book/sizes.js'),manifest=new Map(JSON.parse(readFileSync('public/book/manifest.json','utf8')).map(a=>[a.file,a]));
+ for(const [w,h] of [[1920,1080],[1440,900],[1280,800],[1024,768],[834,1194],[768,600],[390,844],[320,568],[844,390]]){
+  const {positions,sizes,cam,book}=deskLayout(w,h);
+  for(const [kind,p] of Object.entries(PROPS)){assert.ok(positions[kind],`${w}x${h}: ${kind} placed`);const cm=1280*cam/25;assert.ok(Math.abs(sizes[kind][0]/cm-p.cm)<.01,`${w}x${h}: ${kind} is ${p.cm}cm wide`);}
+  assert.ok(sizes.ashtray[0]>=sizes.mp3[1],'The ashtray is at least as long as the phone');
+  for(const open of [true,false])assert.equal(fitCamera(w,h,open).scale,cam,'Opening the book does not rescale the desk');
+  assert.ok(book.x>=0&&book.y>=0&&book.x+1912*cam<=w&&book.y+1280*cam<=h-60,`${w}x${h}: the open book fits`);
+ }
+ // One pixel size: each sprite has exactly one pixel for every four book units.
+ for(const kind of Object.keys(PROPS).filter(k=>k!=='lighter')){const [pw,ph]=manifest.get(kind+'.png').sourcePixelSize,[w,h]=worldSize(kind);assert.ok(Math.abs(pw-w/4)<=.5&&Math.abs(ph-h/4)<=.5,kind+' sits on the shared pixel grid');assert.ok(manifest.has(kind+'-shadow.png'),kind+' casts a shadow');}
 });
+

@@ -1,20 +1,31 @@
-// One pickup lifecycle for desk objects; positions stay in this scene only.
-export function movableProp(root,element,handle,{pickup=()=>{},release=()=>{},move=()=>{},roll=false}={}){
- const events=new AbortController(),options={signal:events.signal};let x=0,y=0,pointer=null,start,held=false,reduced=false,paused=false,vx=0,vy=0,glide=0;
- function clamp(){const r=root.getBoundingClientRect(),size=element.getBoundingClientRect();x=Math.max(0,Math.min(Math.max(0,r.width-size.width),x));y=Math.max(0,Math.min(Math.max(0,r.height-size.height),y));element.style.left=x+'px';element.style.top=y+'px';}
+import {PROPS,worldSize,UNITS_PER_CM} from './sizes.js';
+// One pickup lifecycle for desk objects. The world (physics.js) owns motion; this file owns pointers, keys and drawing.
+export function propBody(world,kind,element,base){
+ const p=PROPS[kind],shadow=new Image();shadow.className='prop-shadow';shadow.alt='';shadow.src=`${base}book/${kind}-shadow.png`;
+ const fit=()=>{const unit=body.box[0]/worldSize(kind)[0]*4;shadow.style.width=shadow.naturalWidth*unit+'px';shadow.style.height=shadow.naturalHeight*unit+'px';};shadow.onload=fit;
+ element.prepend(shadow);const body=world.add(kind,{fit,kind,element,box:p.base,k:1,tall:p.tall??0,thick:p.thick??.4,mass:p.mass,grip:p.grip,spin:!!p.spin,roll:!!p.roll});return body;
+}
+export function paintBody(b){
+ const {style}=b.element,[w,h]=b.box,k=b.k*(1+b.lift*.05);style.left=b.x-w/2+'px';style.top=b.y-h/2+'px';style.scale=b.flat?'none':k;style.rotate=b.a&&!b.flat?b.a.toFixed(4)+'rad':'none';
+ // The lamp does not turn with the object: undo the spin before offsetting its shadow.
+ const reach=((b.tall?0:b.thick*.5)+b.lift*1.5)*UNITS_PER_CM*b.cam/k,c=Math.cos(b.a),s=Math.sin(b.a),x=reach*.8,y=reach;style.setProperty('--sx',(x*c+y*s).toFixed(1)+'px');style.setProperty('--sy',(-x*s+y*c).toFixed(1)+'px');
+}
+export function movableProp(root,element,handle,{pickup=()=>{},release=()=>{},move=()=>{},world,body}={}){
+ const events=new AbortController(),options={signal:events.signal};let pointer=null,start,held=false,reduced=false,paused=false,vx=0,vy=0;
+ const still=()=>reduced||paused;
+ function clamp(){const w=body.w/2,h=body.h/2;body.x=Math.max(Math.min(w,22),Math.min(root.clientWidth-Math.min(w,22),body.x));body.y=Math.max(Math.min(h,22),Math.min(root.clientHeight-Math.min(h,22),body.y));}
  function pressed(value){element.dataset.held=String(value);if(handle.tagName==='BUTTON')handle.setAttribute('aria-pressed',String(value));else handle.setAttribute('aria-description',value?'Picked up. Arrow keys move; Escape puts down.':'Enter or Space picks up; arrow keys move.');}
- function stopGlide(){cancelAnimationFrame(glide);glide=0;element.classList.remove('rolling');}
- // Toy cars keep their release velocity and coast to a stop; edges stop that axis.
- function coast(){const speed=Math.hypot(vx,vy),cap=Math.min(1,2/Math.max(speed,1e-6));vx*=cap;vy*=cap;if(speed<.15)return;let last=performance.now();element.classList.add('rolling');const step=now=>{const dt=Math.min(32,now-last);last=now;const bx=x+vx*dt,by=y+vy*dt;x=bx;y=by;clamp();if(x!==bx)vx=0;if(y!==by)vy=0;const f=Math.pow(.993,dt);vx*=f;vy*=f;if(Math.hypot(vx,vy)>.02)glide=requestAnimationFrame(step);else stopGlide();};glide=requestAnimationFrame(step);}
- function down(){if(held)return;stopGlide();held=true;element.classList.add('held');pressed(true);pickup();}
- function up(thrown=false){held=false;const id=pointer;pointer=null;if(id!==null&&handle.hasPointerCapture(id))handle.releasePointerCapture(id);element.classList.remove('held');pressed(false);release();if(thrown&&roll&&!reduced&&!paused&&performance.now()-start.time<80)coast();}
+ function down(){if(held)return;held=true;element.classList.add('held');pressed(true);if(!still())world.grab(body);pickup();}
+ function up(thrown=false){if(!held&&pointer===null)return;held=false;const id=pointer;pointer=null;if(id!==null&&handle.hasPointerCapture(id))handle.releasePointerCapture(id);element.classList.remove('held');pressed(false);release();if(still()){body.held=false;body.lift=0;paintBody(body);}else{const quick=thrown&&performance.now()-start.time<80,cap=2600/Math.max(2600,Math.hypot(vx,vy));world.drop(body,quick?vx*cap:0,quick?vy*cap:0);}}
  pressed(false);
- handle.addEventListener('pointerdown',e=>{const control=e.target.closest('button,a,input,select,[data-prop-control]');if(e.button!==0||pointer!==null||control&&control!==handle)return;e.preventDefault();e.stopPropagation();handle.focus({preventScroll:true});pointer=e.pointerId;element.classList.add('pointer-focused');vx=vy=0;start={x,y,cx:e.clientX,cy:e.clientY,last:e.clientX,lastY:e.clientY,time:performance.now()};handle.setPointerCapture(pointer);down();},options);
- handle.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;const now=performance.now(),dt=Math.max(1,now-start.time),velocity=(e.clientX-start.last)/dt;vx=velocity;vy=(e.clientY-start.lastY)/dt;x=start.x+e.clientX-start.cx;y=start.y+e.clientY-start.cy;clamp();move(reduced||paused?0:velocity);start.last=e.clientX;start.lastY=e.clientY;start.time=now;},options);
+ handle.addEventListener('pointerdown',e=>{const control=e.target.closest('button,a,input,select,[data-prop-control]');if(e.button!==0||pointer!==null||control&&control!==handle)return;e.preventDefault();e.stopPropagation();handle.focus({preventScroll:true});pointer=e.pointerId;element.classList.add('pointer-focused');vx=vy=0;start={x:body.x,y:body.y,cx:e.clientX,cy:e.clientY,last:e.clientX,lastY:e.clientY,time:performance.now(),arm:e.clientY-body.y};handle.setPointerCapture(pointer);down();},options);
+ handle.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;const now=performance.now(),dt=Math.max(4,now-start.time),ix=(e.clientX-start.last)/dt*1000,iy=(e.clientY-start.lastY)/dt*1000;vx+=(ix-vx)*.55;vy+=(iy-vy)*.55;body.x=start.x+e.clientX-start.cx;body.y=start.y+e.clientY-start.cy;clamp();
+  // Grabbed above or below its middle, a thing trails behind the hand.
+  body.vx=vx;body.vy=vy;body.pull=vx*(start.arm>0?-1:1);if(still())paintBody(body);else world.wake();move(still()?0:ix/1000);start.last=e.clientX;start.lastY=e.clientY;start.time=now;},options);
  handle.addEventListener('pointerup',e=>{if(e.pointerId===pointer)up(true);},options);
  for(const event of ['pointercancel','lostpointercapture'])handle.addEventListener(event,e=>{if(e.pointerId===pointer)up();},options);
  handle.addEventListener('focus',()=>element.classList.remove('pointer-focused'),options);
- handle.addEventListener('keydown',e=>{if(e.target!==handle)return;element.classList.remove('pointer-focused');if(['Enter',' ','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();if(e.repeat&&['Enter',' '].includes(e.key))return;if(e.key==='Escape')up();else if(['Enter',' '].includes(e.key))held?up():down();else{const step=e.shiftKey?40:10;x+=(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0);y+=(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0);clamp();}}},options);
+ handle.addEventListener('keydown',e=>{if(e.target!==handle)return;element.classList.remove('pointer-focused');if(['Enter',' ','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopPropagation();if(e.repeat&&['Enter',' '].includes(e.key))return;if(e.key==='Escape')up();else if(['Enter',' '].includes(e.key))held?up():down();else{const step=e.shiftKey?40:10;body.x+=(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0);body.y+=(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0);clamp();body.vx=body.vy=0;paintBody(body);if(!still()&&held)world.wake();}}},options);
  handle.addEventListener('blur',()=>{if(pointer===null)up();},options);
- return {cancel(){stopGlide();up();},resize(position){stopGlide();up();x=position.x;y=position.y;clamp();},pause(value,resting){paused=value;reduced=resting;element.classList.toggle('still',value||resting);if(value||resting||document.hidden)stopGlide();if(document.hidden)up();},dispose(){stopGlide();up();events.abort();element.remove();}};
+ return {body,cancel(){up();},resize(position,size,layout){up();Object.assign(body,{x:position.x+size[0]/2,y:position.y+size[1]/2,w:size[0],h:size[1],cam:layout.cam,k:size[0]/body.box[0],a:0,home:0,vx:0,vy:0,va:0,lift:0,fall:0,awake:false,held:false});world.shape(body);body.fit();paintBody(body);},pause(value,resting){paused=value;reduced=resting;element.classList.toggle('still',value||resting);if(document.hidden)up();},dispose(){up();events.abort();element.remove();}};
 }

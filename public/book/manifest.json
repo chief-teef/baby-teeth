@@ -6,8 +6,8 @@
       1280
     ],
     "sourcePixelSize": [
-      988,
-      1280
+      247,
+      320
     ],
     "pivot": [
       32,
@@ -20,7 +20,7 @@
     "layer": "front-cover",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "93c97ff0e1caf01dbd99dd8840360da70d24a1b0ae9af11389002450b0e8a21d"
+    "sha256": "db76908ca2d06a8d3f05e3cb52cc37d43fe1aa2b868e5b03d29d4fb3605e437d"
   },
   {
     "file": "cover-marks.png",
@@ -29,8 +29,8 @@
       1280
     ],
     "sourcePixelSize": [
-      988,
-      1280
+      247,
+      320
     ],
     "pivot": [
       32,
@@ -43,7 +43,7 @@
     "layer": "cover-marks",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "f131e07eba7332d9961a5b6afc0dc1355101e7750d0d13f1a0b7e7bdd80dcb84"
+    "sha256": "7c501cc919946b195ab705ed8192bc9fe49db2affbf0973f1b7495fa348c4fba"
   },
   {
     "file": "back-cover.png",
@@ -52,8 +52,8 @@
       1280
     ],
     "sourcePixelSize": [
-      988,
-      1280
+      247,
+      320
     ],
     "pivot": [
       0,
@@ -66,7 +66,7 @@
     "layer": "back-cover",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "2ab51c08adc4d24659b86d3bc8f1a98203994302126d3442aa45b0752e8ca3e6"
+    "sha256": "b33ace1c6a2dbfa905fee9882254b59110c290be773abe01c0be30e5b973b28c"
   },
   {
     "file": "inside-cover.png",
@@ -75,8 +75,8 @@
       1280
     ],
     "sourcePixelSize": [
-      988,
-      1280
+      247,
+      320
     ],
     "pivot": [
       0,
@@ -89,7 +89,7 @@
     "layer": "inside-cover",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "d6a14f22ae4459d02a3e9a67965f48b8c4e0b04b1d24302d3498344ad0ac6418"
+    "sha256": "bedb0be63693f3dee800ad34a50be74e5392bdcb03b5306f8d56388498f2a64f"
   },
   {
     "file": "spine.png",
@@ -98,8 +98,8 @@
       1280
     ],
     "sourcePixelSize": [
-      28,
-      1280
+      7,
+      320
     ],
     "pivot": [
       0,
@@ -112,7 +112,7 @@
     "layer": "spine",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "36360c19fc8a41fd01f7e050be5b1a44b634fdd092b524fc9031637d9e4438dd"
+    "sha256": "d7c21db76a77e93ec954ed1e69d155fdc6f90e9b84d31ee736d50b60f1e75ea6"
   },
   {
     "file": "paper-stack.png",
@@ -121,8 +121,8 @@
       1200
     ],
     "sourcePixelSize": [
-      900,
-      1200
+      225,
+      300
     ],
     "pivot": [
       0,
@@ -135,7 +135,7 @@
     "layer": "paper-stack",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "cccca2438e186ca1ab0b6092930323b8aac62e3a9bbb68c1ab34fd6e4adad496"
+    "sha256": "ede201c6649048e0634cae5325d7b8bc4d223ab06c9c3d9e2af9d2a3b59d70b2"
   },
   {
     "file": "clasp.png",
@@ -144,8 +144,8 @@
       100
     ],
     "sourcePixelSize": [
-      140,
-      100
+      35,
+      25
     ],
     "pivot": [
       140,
@@ -158,7 +158,7 @@
     "layer": "clasp",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "b3296811c23e1d040e4fd1cce8fe5561d37beeea996597d14b4d790eb5de682f"
+    "sha256": "ecdba2521a544f066a08e2039be71c395e9f0f0693db78fdda3a8af16ad0e13f"
   },
   {
     "file": "clasp-anchor.png",
@@ -167,8 +167,8 @@
       100
     ],
     "sourcePixelSize": [
-      36,
-      100
+      9,
+      25
     ],
     "pivot": [
       16,
@@ -181,7 +181,7 @@
     "layer": "clasp-anchor",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "0ae4b9b3a1ce095a16249473ba1b7cb9bee80b057c5db5558f133a1a09a13fc2"
+    "sha256": "16ab183955d02c2e26d0a73b5630408128a776208aafc805ac8a284b65a03d58"
   },
   {
     "file": "tooth.png",
@@ -190,8 +190,8 @@
       88
     ],
     "sourcePixelSize": [
-      72,
-      88
+      18,
+      22
     ],
     "pivot": [
       36,
@@ -204,7 +204,7 @@
     "layer": "tooth",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "2c8990ec6b6343decd78506a51a8bf9f241083f1ad86d2b4a90ed224b660ba82"
+    "sha256": "a95acac71dfd01c5ef7b7d05dfa0392be95108748e12db02e966cfb5a03c44f0"
   },
   {
     "file": "star.png",
@@ -213,8 +213,8 @@
       72
     ],
     "sourcePixelSize": [
-      72,
-      72
+      18,
+      18
     ],
     "pivot": [
       36,
@@ -227,7 +227,7 @@
     "layer": "star",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "65be53e8d61eb8fa699125af23b22d17db7d4e46b1b8fd56bef9b4b38361eb24"
+    "sha256": "4123680d1e083d16b0e4c0e47c7d5de9610049dd537151ac58d50fb7250138f6"
   },
   {
     "file": "heart.png",
@@ -236,8 +236,8 @@
       64
     ],
     "sourcePixelSize": [
-      68,
-      64
+      17,
+      16
     ],
     "pivot": [
       32,
@@ -250,7 +250,7 @@
     "layer": "heart",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "63504d77c91e7ebf2d3ef0aac06b0dc1ed0d65f082a00806ed5f2bcfa5c7aff9"
+    "sha256": "e5e9a97bff37331ed03e7af6baab5f3a6012cf11024524c0b0c493eec1ddef3f"
   },
   {
     "file": "ring-chain.png",
@@ -259,8 +259,8 @@
       216
     ],
     "sourcePixelSize": [
-      64,
-      216
+      16,
+      54
     ],
     "pivot": [
       32,
@@ -273,7 +273,7 @@
     "layer": "ring-chain",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "ec47f30a7bc8cafd61a1aacacda88b4825ce8cf188e89a0b48007062ee242e0a"
+    "sha256": "eae1c71ef7d1bb45b6487aea7bedaec9c83f771d6f146047a642ad6394baa5e5"
   },
   {
     "file": "ribbon.png",
@@ -282,8 +282,8 @@
       100
     ],
     "sourcePixelSize": [
-      28,
-      100
+      7,
+      25
     ],
     "pivot": [
       12,
@@ -296,7 +296,7 @@
     "layer": "ribbon",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "e8036aac0b76c14266eacecd061a451545530d472ea03bae1c09c88f69f50c1d"
+    "sha256": "d41f256487e6190aec1e4a3f13db21efcb09b809d8ba7478ef3d30327ebfc99e"
   },
   {
     "file": "grain.png",
@@ -305,8 +305,8 @@
       64
     ],
     "sourcePixelSize": [
-      32,
-      32
+      16,
+      16
     ],
     "pivot": [
       0,
@@ -319,7 +319,7 @@
     "layer": "grain",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "fda0442ed3944940955c13cdd5865e49f0a1fc977f78bbb7f44eab70d761fb5d"
+    "sha256": "1e7ada30ea857bde1aeb44e050811b00959cbdffb2a741f89f57a53b19ecc1ab"
   },
   {
     "file": "space-dither.png",
@@ -341,8 +341,8 @@
     ],
     "layer": "space-dither",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; assets/book/space-dither.svg",
-    "sha256": "f2e9e75c0535a00dd74dcd7866277a2f0259c0b2982842319b82d17eaa46b27c"
+    "source": "Original artwork; assets/book/space-dither.svg",
+    "sha256": "6dbdf07bba430edb087f53dfcc4157c19d76a567475f1a7686d5b55419be694b"
   },
   {
     "file": "stars.png",
@@ -351,8 +351,8 @@
       96
     ],
     "sourcePixelSize": [
-      128,
-      96
+      32,
+      24
     ],
     "pivot": [
       0,
@@ -365,7 +365,7 @@
     "layer": "stars",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "46dbffb57536402c7c5c7d822ef472c0fee6fa0fcdfce29f1dd4a8a98cca7b0f"
+    "sha256": "212f8f2a3e2a24c4c90499ef9386dcb228e9271ab16d9b4d41f602bf21ec8229"
   },
   {
     "file": "icons.png",
@@ -374,8 +374,8 @@
       32
     ],
     "sourcePixelSize": [
-      416,
-      32
+      104,
+      8
     ],
     "pivot": [
       0,
@@ -388,7 +388,7 @@
     "layer": "icons",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "f3fbb9fff7438fce59e730d4a88ecf52dc69132fa831b1eb171acb836691150c"
+    "sha256": "c4ecca0dac7c52bb756fdea6886f2b2cb6b22af27f6016e34fa7d51a004e3bac"
   },
   {
     "file": "desk-wood.png",
@@ -397,8 +397,8 @@
       512
     ],
     "sourcePixelSize": [
-      1024,
-      512
+      512,
+      256
     ],
     "pivot": [
       0,
@@ -411,7 +411,7 @@
     "layer": "desk-wood",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "0c69d1366146a81bb99dd4ebb65c50a4518f523e6d8053214b084b7f1215b009"
+    "sha256": "8a1fb444c64821a0e41861cc40fa0c095b9192ea659db3d10049caa666e8a46a"
   },
   {
     "file": "lighter.png",
@@ -420,8 +420,8 @@
       92
     ],
     "sourcePixelSize": [
-      112,
-      184
+      47,
+      78
     ],
     "pivot": [
       0,
@@ -434,7 +434,7 @@
     "layer": "lighter",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "ff4deebab41246e7e5de129411673c00d2d33ceb7481bcd396925f35ea67d06f"
+    "sha256": "0e0ea070e7587e2fbab60c2011d4b978ef6f6d0785b80ca42c42c0073d3ef097"
   },
   {
     "file": "lighter-lid.png",
@@ -443,8 +443,8 @@
       28
     ],
     "sourcePixelSize": [
-      112,
-      56
+      47,
+      24
     ],
     "pivot": [
       0,
@@ -457,7 +457,7 @@
     "layer": "lighter-lid",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "cd1de9e0ec8c9912e0acffab0b83abab620e46e14cfa1fd684109a894cce9023"
+    "sha256": "2244c7d2d4327972322085b9b270d65ae9d6a624feec59f7ffe8e15cc2f5521a"
   },
   {
     "file": "grinder.png",
@@ -466,8 +466,8 @@
       112
     ],
     "sourcePixelSize": [
-      224,
-      224
+      92,
+      92
     ],
     "pivot": [
       0,
@@ -480,7 +480,27 @@
     "layer": "grinder",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "e519128a49d97414ad8e6b6a119b49b8b9348abdfdaba76a81817b804681b192"
+    "sha256": "a738982a7cf65057f91c6b8649100f5de8ce4231388bc5049fb46cc5fd5c9099"
+  },
+  {
+    "file": "grinder-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      118,
+      118
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "grinder-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of grinder",
+    "sha256": "8f8a8662371327402ee5dc4f2cb9830fc6d9dcfe636cbf3de44faeffed2be412"
   },
   {
     "file": "grinder-top.png",
@@ -489,8 +509,8 @@
       112
     ],
     "sourcePixelSize": [
-      224,
-      224
+      92,
+      92
     ],
     "pivot": [
       0,
@@ -503,7 +523,7 @@
     "layer": "grinder-top",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "d2cd4cf3a2ad2a29dbb20ce6eaef105c9eb4fb12d34d01d6488836b789a80254"
+    "sha256": "b8b06a60d80e92fa0ecadacf4b3d332228b19b920f9b061331a099535730107a"
   },
   {
     "file": "grinder-well.png",
@@ -512,8 +532,8 @@
       112
     ],
     "sourcePixelSize": [
-      224,
-      224
+      92,
+      92
     ],
     "pivot": [
       0,
@@ -526,7 +546,7 @@
     "layer": "grinder-well",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "9aee87732e87b2c124bb3b74f053bb1622122adde2280e2da285cb453b205e7f"
+    "sha256": "5fdc6e127527a69c84acbf86e070c7709439abf595a1f0c724af49d91e5d0c98"
   },
   {
     "file": "page-corner.png",
@@ -535,8 +555,8 @@
       64
     ],
     "sourcePixelSize": [
-      64,
-      64
+      28,
+      28
     ],
     "pivot": [
       0,
@@ -549,7 +569,7 @@
     "layer": "page-corner",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "20dab20e04847c78b64c9f2ceb989d8330459652bb5c3bf2fb38ee65515cce6c"
+    "sha256": "0bd261d1cc9d686583f74aeef8a360e7489be2861612369bc671841aaf8b2e72"
   },
   {
     "file": "pipe.png",
@@ -558,8 +578,8 @@
       80
     ],
     "sourcePixelSize": [
-      272,
-      160
+      147,
+      87
     ],
     "pivot": [
       0,
@@ -572,7 +592,27 @@
     "layer": "pipe",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "4afb49d24f8ed48239f38505e19366a6cda72b67de67784da575898335b8e50b"
+    "sha256": "9a5b285e091092018b367172e36463eb8ca20e387a89efc1bf29287b00ba30fc"
+  },
+  {
+    "file": "pipe-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      159,
+      99
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "pipe-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of pipe",
+    "sha256": "751565008437018601d62436cf186fda625cea101592e2d515458af1b56eac91"
   },
   {
     "file": "oregano.png",
@@ -581,8 +621,8 @@
       80
     ],
     "sourcePixelSize": [
-      272,
-      160
+      147,
+      87
     ],
     "pivot": [
       0,
@@ -595,7 +635,7 @@
     "layer": "oregano",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "8685249e143d5fcb69ae6aa93a235f29ca090e49edd10aba371c1ff657197f78"
+    "sha256": "7ed2b8d979d4d076c808eee158dbd1cc5e23acaa0098d16647c689729779559a"
   },
   {
     "file": "jar.png",
@@ -604,8 +644,8 @@
       120
     ],
     "sourcePixelSize": [
-      176,
-      240
+      113,
+      154
     ],
     "pivot": [
       0,
@@ -618,7 +658,27 @@
     "layer": "jar",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "4a5b5f7600ef817ad269948d0f6dfa471b8dafdbea8bd7482c36f6b1b5e016f4"
+    "sha256": "5559a11ef1e796ebfe4126b183fa7b3d0503f5b726b6ebacd8f49bd1b876346e"
+  },
+  {
+    "file": "jar-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      175,
+      216
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "jar-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of jar",
+    "sha256": "85d75667e08e050e7da71c910de8cf88e761676956846ea59528aa2eaf0ab3ac"
   },
   {
     "file": "buds.png",
@@ -627,8 +687,8 @@
       56
     ],
     "sourcePixelSize": [
-      112,
-      112
+      41,
+      41
     ],
     "pivot": [
       0,
@@ -641,7 +701,7 @@
     "layer": "buds",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "9f362f13843e2e654583df73eb405e081bcecf65f7036d621b3c17cba31479c3"
+    "sha256": "d5b240e5645cf75054827bda90146b6e644094674fbbf8e11f286855ea7aa5b9"
   },
   {
     "file": "dust.png",
@@ -650,8 +710,8 @@
       48
     ],
     "sourcePixelSize": [
-      176,
-      96
+      46,
+      25
     ],
     "pivot": [
       0,
@@ -664,7 +724,7 @@
     "layer": "dust",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "2ae1db4b3f86fe49918fafa223893293c168fa1723a32bcf427201a944621b34"
+    "sha256": "13ab3369ee52c8c4c6dd9472b953c8c7a15183a6cb683273a87514f42ddbf3ec"
   },
   {
     "file": "figurine.png",
@@ -673,8 +733,8 @@
       116
     ],
     "sourcePixelSize": [
-      160,
-      232
+      76,
+      110
     ],
     "pivot": [
       0,
@@ -686,8 +746,28 @@
     ],
     "layer": "figurine",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "2e343f4e8d60695e62f09e93080bba57e5d308b7dba133024cded44ce51a47a4"
+    "source": "Original artwork; assets/book/figurine.svg",
+    "sha256": "db264c3af5547134d07f1a1fe9e2f10fd121d405ffb7c363384213a9bf88c538"
+  },
+  {
+    "file": "figurine-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      107,
+      141
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "figurine-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of figurine",
+    "sha256": "107ee4b3a7a4c950cfc0319c889b0063966c09e6477485df16e568da165ac42f"
   },
   {
     "file": "mp3.png",
@@ -696,8 +776,8 @@
       368
     ],
     "sourcePixelSize": [
-      448,
-      736
+      120,
+      198
     ],
     "pivot": [
       0,
@@ -710,7 +790,27 @@
     "layer": "mp3",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "7c1c5099aabb2a99449c90ff3e91ee78e5ff420f5189eb344ae44c6d84f7137f"
+    "sha256": "8dee6e621d1497c936a1642183d3252feecc4159a59923cb8781c1e185f53df9"
+  },
+  {
+    "file": "mp3-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      131,
+      209
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "mp3-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of mp3",
+    "sha256": "a8071051b6079fcf1d118374018d5e87099ed115ac980b98ff00d7034ececb8f"
   },
   {
     "file": "tinky.png",
@@ -719,8 +819,8 @@
       132
     ],
     "sourcePixelSize": [
-      160,
-      264
+      76,
+      125
     ],
     "pivot": [
       0,
@@ -732,8 +832,28 @@
     ],
     "layer": "tinky",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "164637c4eb728e0a2914c8223094afc42cc72e29944496c93175581b7df5a8fb"
+    "source": "Original artwork; assets/book/tinky.svg",
+    "sha256": "cc1b12ec08ffd9f39fc0d96b7392b9124314cd845abcbc49dfcb739aa4cc1ec7"
+  },
+  {
+    "file": "tinky-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      107,
+      156
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "tinky-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of tinky",
+    "sha256": "13ff4b22cd52bfc05d9e1e50d4ad7d1c2a828beb68ee80b51bbe0e9a65850ec5"
   },
   {
     "file": "dipsy.png",
@@ -742,8 +862,8 @@
       124
     ],
     "sourcePixelSize": [
-      160,
-      248
+      76,
+      117
     ],
     "pivot": [
       0,
@@ -755,8 +875,28 @@
     ],
     "layer": "dipsy",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "7e3b5a44aa92079ebc1aeb03bee9cd9918294ec2ac1be59d23e3ff66ed7d794d"
+    "source": "Original artwork; assets/book/dipsy.svg",
+    "sha256": "202db6f8e6589f3819a70dc437299cec343a82dabce0d73fddd408f802c635f8"
+  },
+  {
+    "file": "dipsy-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      107,
+      148
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "dipsy-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of dipsy",
+    "sha256": "1447cbae0c3fda13ff4f62b0f5bd05bc47283da5efd44e955d3109097f2c7dcf"
   },
   {
     "file": "po.png",
@@ -765,8 +905,8 @@
       104
     ],
     "sourcePixelSize": [
-      160,
-      208
+      76,
+      98
     ],
     "pivot": [
       0,
@@ -778,8 +918,28 @@
     ],
     "layer": "po",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "b23a105f1548940cc21d9ee796e795edc67c22530f9ba5cc0edf885e192f5953"
+    "source": "Original artwork; assets/book/po.svg",
+    "sha256": "c6dff826cb2cb2d9f5c252d3b81cfb1ddae3e5c7e2866758922cf694d7c4962d"
+  },
+  {
+    "file": "po-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      107,
+      129
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "po-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of po",
+    "sha256": "6b42c300b7998100d8fa6b423a87aea53981b39384af59fb243d57889927aaca"
   },
   {
     "file": "paw.png",
@@ -788,8 +948,8 @@
       96
     ],
     "sourcePixelSize": [
-      320,
-      240
+      118,
+      88
     ],
     "pivot": [
       0,
@@ -802,7 +962,27 @@
     "layer": "paw",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "bf171dda6d23ee1957a35b8d97f7b7cb92b5d5335e54c8948b4c71504858d3a3"
+    "sha256": "1ada9cbd4c2f686d4c9c8c4383ed3f72e7bc120fb999032f55ed4edaf0f08fb5"
+  },
+  {
+    "file": "paw-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      142,
+      112
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "paw-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of paw",
+    "sha256": "9a89cf4b77c2d4aedea5e28c214dcd24ef7de279eee1d3820b565e9bddd6e1c4"
   },
   {
     "file": "thomas.png",
@@ -811,8 +991,8 @@
       80
     ],
     "sourcePixelSize": [
-      224,
-      160
+      115,
+      82
     ],
     "pivot": [
       0,
@@ -824,8 +1004,28 @@
     ],
     "layer": "thomas",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "149aaac4d072a1d4125b5635a54bcbac8ddaa66085d183179f33aeca52e04121"
+    "source": "Original artwork; assets/book/thomas.svg",
+    "sha256": "6944a9db8278ea71cf091764d5db6303a713cf1d436a8e96a3278a7fadaecfeb"
+  },
+  {
+    "file": "thomas-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      136,
+      103
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "thomas-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of thomas",
+    "sha256": "4769bb4db53f580cc888228b2e19c570a4eb10497e14385bbd8f71b3bb47f803"
   },
   {
     "file": "steam.png",
@@ -834,8 +1034,8 @@
       28
     ],
     "sourcePixelSize": [
-      80,
-      56
+      31,
+      22
     ],
     "pivot": [
       0,
@@ -847,8 +1047,8 @@
     ],
     "layer": "steam",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "570897074f9749d4780a139ca37043ea6f70e0f62f9d3aa7653a3814d9a0f5f2"
+    "source": "Original artwork; assets/book/steam.svg",
+    "sha256": "5266a1617bd71b206201902897a980f1b015a0dee868f0d0a5df185991622ffb"
   },
   {
     "file": "muscle.png",
@@ -857,8 +1057,8 @@
       40
     ],
     "sourcePixelSize": [
-      192,
-      80
+      95,
+      39
     ],
     "pivot": [
       0,
@@ -871,7 +1071,27 @@
     "layer": "muscle",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "ae930b0906feee097c5edabeafe5de875c3b2abdbe1f4c39e131856837c64475"
+    "sha256": "a6ad40d88d6c6dfd936ea94a13ba3224d5c1ab0866d43ec6147314c34c31937f"
+  },
+  {
+    "file": "muscle-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      108,
+      52
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "muscle-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of muscle",
+    "sha256": "d91e367ab25a54a888fc4761a4ee87280d8a98b2f5f6dd022fdf0c8b5ec2d737"
   },
   {
     "file": "hotrod.png",
@@ -880,8 +1100,8 @@
       40
     ],
     "sourcePixelSize": [
-      192,
-      80
+      95,
+      39
     ],
     "pivot": [
       0,
@@ -894,7 +1114,27 @@
     "layer": "hotrod",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "65b2b1cf8c808757becaee9514d25484a5190906f557273f5e2baa18e9779114"
+    "sha256": "7d430e24ad82b37da9b79d78a7a494ea85d0e9224d31aafb1b48b68758fcb686"
+  },
+  {
+    "file": "hotrod-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      108,
+      52
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "hotrod-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of hotrod",
+    "sha256": "e834cf9492cbb27c0a75ae652226af1643edb46ac77fb85fb1733d59f2905123"
   },
   {
     "file": "note.png",
@@ -903,8 +1143,8 @@
       128
     ],
     "sourcePixelSize": [
-      256,
-      256
+      95,
+      95
     ],
     "pivot": [
       0,
@@ -916,8 +1156,28 @@
     ],
     "layer": "note",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "085ddda24cd6ab823f6d01d133bf6d173052ccf09254e6832a3c859daaf4b8c7"
+    "source": "Original artwork; assets/book/note.svg",
+    "sha256": "91644b4149f3c538def05bb2bd285ad6c2631a738e2712c48a988137bf92bf89"
+  },
+  {
+    "file": "note-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      100,
+      100
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "note-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of note",
+    "sha256": "cdf35ff16b7e95a95ab76acb671c7a833b926a2e5286b6756be4c065fe5fe68e"
   },
   {
     "file": "ashtray.png",
@@ -926,8 +1186,8 @@
       72
     ],
     "sourcePixelSize": [
-      296,
-      144
+      218,
+      106
     ],
     "pivot": [
       0,
@@ -940,7 +1200,27 @@
     "layer": "ashtray",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "7f4a441088dbb00a400b790134d3d64a3fe2d2baaf59da01f108992d1790b277"
+    "sha256": "3c6a070491ec30ae7778b039f4ea90f6a377b25defe81f4f02e2dd11c8d1ede7"
+  },
+  {
+    "file": "ashtray-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      239,
+      127
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "ashtray-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of ashtray",
+    "sha256": "02863e67fec97161901fb59ac3c17275ffa6ff1a5668abe6efd1831aa0c69247"
   },
   {
     "file": "geekbar.png",
@@ -949,8 +1229,8 @@
       176
     ],
     "sourcePixelSize": [
-      208,
-      352
+      64,
+      108
     ],
     "pivot": [
       0,
@@ -962,8 +1242,28 @@
     ],
     "layer": "geekbar",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "97de26df95c8e5c4284c0ead193f08b935704c208e92ae596b254b42c093e1ea"
+    "source": "Original artwork; assets/book/geekbar.svg",
+    "sha256": "222d52b9162563f8abdcec1638a92d9d752d5196fc42b408b5a45ca49ebb455d"
+  },
+  {
+    "file": "geekbar-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      76,
+      120
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "geekbar-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of geekbar",
+    "sha256": "a4a9b722baf5a9e4be57d617663108e9f46a3720420e9d8fbcfb9a23b7f2a4de"
   },
   {
     "file": "geekbar-screen.png",
@@ -972,8 +1272,8 @@
       176
     ],
     "sourcePixelSize": [
-      208,
-      352
+      64,
+      108
     ],
     "pivot": [
       0,
@@ -985,8 +1285,28 @@
     ],
     "layer": "geekbar-screen",
     "license": "CC0-1.0",
-    "source": "Original procedural artwork; scripts/art",
-    "sha256": "39ad536f29c512df5f71586725c01da32208d4293921985fd65e7f3db5768488"
+    "source": "Original artwork; assets/book/geekbar-screen.svg",
+    "sha256": "e22ba79934dfdfedc6bd80e928418b5271a909fb2bc73c764c96fb5437142255"
+  },
+  {
+    "file": "lighter-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      70,
+      121
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "lighter-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of lighter",
+    "sha256": "864fa01bf0bcf6707ce3d3ce4936a6f1aa0b8f617a30c64c223b224070599019"
   },
   {
     "file": "turn-0.wav",

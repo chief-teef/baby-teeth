@@ -14,7 +14,7 @@ try{
   const overlap=await page.evaluate(()=>{const hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;const box=e=>{const range=document.createRange();range.selectNodeContents(e);return range.getBoundingClientRect();};
    const papers=[...document.querySelectorAll('.book-pages .notebook-page[aria-hidden=false]:not(.endpaper)')];return papers.flatMap(paper=>{const number=box(paper.querySelector('.page-number')),content=paper.querySelector('.notebook-composition').getBoundingClientRect(),sheet=paper.getBoundingClientRect();return [...document.querySelectorAll('.book-corner,.book-entry-corner'),...paper.querySelectorAll('.page-fold')].filter(e=>hit(number,e.getBoundingClientRect())).map(e=>e.className).concat(number.top<content.bottom-.5?['content']:[],number.bottom>sheet.bottom?['edge']:[],Math.abs((number.left+number.right-sheet.left-sheet.right)/2)>2?['center']:[]);});});
   assert.deepEqual(overlap,[],name);
-  await page.evaluate(()=>{const {controller}=bookScene;bookScene.navigate(Math.max(0,controller.spread*2-3));});await page.locator('.curl-band .page-number').first().waitFor({state:'attached'});
+  await page.evaluate(()=>{const {controller}=bookScene;bookScene.navigate(Math.max(0,controller.spread*2-3));});await page.locator('.turn-band .page-number').first().waitFor({state:'attached'});
   await page.waitForFunction(()=>bookScene.controller.state==='open-idle');await page.evaluate(()=>{bookScene.close();});assert.equal(await page.locator('.closing-leaf:not(.endpaper) .page-number').count(),await page.evaluate(()=>document.querySelector('.closing-leaf').classList.contains('endpaper')?0:1));await page.close();
  }
  // Studio: earlier page counts come from the list or, for older saves, from the entry itself.

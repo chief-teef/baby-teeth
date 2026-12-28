@@ -18,3 +18,12 @@ html:not(.book-js) :is(.reader-head,.fallback-nav) a:focus-visible{outline:3px s
 html:not(.book-js) .fallback-nav{position:relative;z-index:1}.reader-entry>header,.reading-page{border-radius:12px}.reader-entry>header{padding:14px 20px}
 @media(max-width:600px){html:not(.book-js) .reading-fallback{padding:12px}.reading-page{padding:12px}html:not(.book-js) .reading-page .public-canvas{padding:8px 4px}html:not(.book-js) .fallback-nav{gap:8px;padding-inline:4px}html:not(.book-js) .fallback-nav a{padding:11px 12px}}
 @media(prefers-reduced-motion:reduce){.archive-list a,.fallback-nav a{transition:none!important}.archive-list a:hover{translate:none}}
+/* Pixel finish, matching the desk: square corners, stepped borders, hard shadows. */
+html:not(.book-js) body{image-rendering:pixelated;background-size:auto,auto,1024px 512px}
+.reader-head,html:not(.book-js) .reading-fallback{border-radius:0;background:var(--paper);box-shadow:0 0 0 4px #203524,0 0 0 16px var(--apple),0 0 0 20px var(--cover-shadow),0 -24px 0 -4px #203524,0 24px 0 -4px #203524,-24px 0 0 -4px #203524,24px 0 0 -4px #203524,32px 40px 0 0 #12080e99}
+.reader-head{background:repeating-linear-gradient(transparent 0 42px,#bcc8b066 42px 44px),var(--paper)}
+.reader-head:before,html:not(.book-js) .reading-fallback:before{inset:-12px;border-radius:0;border:2px dashed #f6f2dc}
+.reader-head:after{image-rendering:pixelated;rotate:none;filter:drop-shadow(4px 6px 0 #12080e99);width:72px;height:88px}
+.reader-head p a,html:not(.book-js) .fallback-nav a{border-radius:0;font:22px/22px VT323,monospace;transition:none}.reader-head p a{background:#ffc9eb;box-shadow:0 0 0 2px #7a4468,inset 2px 2px #fff,inset -2px -2px #c8609a}
+html:not(.book-js) .fallback-nav a{background:var(--apple);box-shadow:0 0 0 2px #203524,inset 2px 2px #f1f8ec,inset -2px -2px #6c9f6d,6px 8px 0 #12080e99}html:not(.book-js) .fallback-nav a:hover{filter:none;background:#ffc9eb}
+.archive-list a{border-radius:0;transition:none}.reader-entry>header,.reading-page{border-radius:0}

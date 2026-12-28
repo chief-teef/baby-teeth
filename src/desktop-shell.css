@@ -1,7 +1,7 @@
 /* Editor chrome only. Canonical paper and the mounted public book own their styles. */
 /* Studio-only colors beside the shared tokens in shared/book/theme.css, and one set of motion timings. */
 body.studio{--studio-plum:#7A4468;--studio-pink:#FC9BD0;--studio-pink-soft:#F6DAE9;--studio-lavender:#CDD0F9;--studio-leaf:#6C9F6D;--studio-quick:120ms;--studio-move:180ms;--studio-view:220ms;--studio-ease:cubic-bezier(.22,.8,.24,1)}
-body.studio{background-color:var(--blush);background-image:linear-gradient(45deg,var(--blush-light) 25%,transparent 25%,transparent 75%,var(--blush-light) 75%),linear-gradient(45deg,var(--blush-light) 25%,transparent 25%,transparent 75%,var(--blush-light) 75%);background-size:24px 24px;background-position:0 0,12px 12px;color:var(--desk-wood)}
+body.studio{background-color:var(--desk-wood);background-image:linear-gradient(45deg,var(--paper) 25%,transparent 25%,transparent 75%,var(--paper) 75%),linear-gradient(45deg,var(--paper) 25%,transparent 25%,transparent 75%,var(--paper) 75%);background-size:24px 24px;background-position:0 0,12px 12px;color:var(--desk-wood)}
 .studio .top{background:linear-gradient(90deg,var(--apple),var(--apple-light) 48%,var(--blush));border-top:5px solid var(--blush-light);border-bottom:3px solid var(--studio-plum);box-shadow:0 3px 0 var(--studio-pink);padding:8px 16px;gap:10px}
 .studio .brand{font:bold italic 30px/1 Georgia,serif;letter-spacing:-1.5px;color:var(--desk-wood);text-shadow:2px 2px var(--blush-light);display:flex;align-items:center;gap:10px}
 .studio .brand::before{content:'✦';font:26px/1 Georgia;color:var(--studio-plum);text-shadow:2px 2px #fff}
@@ -28,7 +28,7 @@ body.studio{background-color:var(--blush);background-image:linear-gradient(45deg
 .studio .toolbar{background:var(--apple);background-image:linear-gradient(90deg,transparent 50%,#DCEBD866 50%);background-size:6px 6px;border-top:2px solid var(--apple-light);border-bottom:3px double var(--studio-plum);padding:7px 16px;gap:7px}
 .studio .context-row{background:var(--blush-light);border-bottom:1px dashed var(--studio-pink);color:var(--desk-wood);padding:6px 16px}
 .studio #notice{font:12px/1.5 'Courier New',monospace;color:var(--desk-wood)}
-.studio .workspace{background-color:var(--studio-pink-soft);background-image:radial-gradient(circle at 3px 3px,var(--blush-light) 1px,transparent 1px),linear-gradient(45deg,var(--blush) 25%,transparent 25%,transparent 75%,var(--blush) 75%),linear-gradient(45deg,var(--blush) 25%,transparent 25%,transparent 75%,var(--blush) 75%);background-size:24px 24px;background-position:0 0,0 0,12px 12px;padding-bottom:140px;border-top:5px solid var(--blush-light)}
+.studio .workspace{background-color:var(--desk-wood);background-image:linear-gradient(45deg,var(--paper) 25%,transparent 25%,transparent 75%,var(--paper) 75%),linear-gradient(45deg,var(--paper) 25%,transparent 25%,transparent 75%,var(--paper) 75%);background-size:24px 24px;background-position:0 0,12px 12px;padding-bottom:140px;border-top:5px solid var(--blush-light)}
 .studio .empty-prompt{padding:8px 16px;font:12px/1.5 'Courier New',monospace;background:var(--blush-light);color:var(--desk-wood)}
 .studio #text-toolbar{background:var(--blush-light);border-bottom:3px double var(--studio-plum);box-shadow:inset 0 2px #fff;padding:8px 12px;min-width:0;flex-wrap:wrap;gap:8px}
 .studio #text-toolbar label{font:11px/1.4 'Courier New',monospace;color:var(--desk-wood)}

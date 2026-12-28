@@ -26,6 +26,26 @@ export function player(){
  const stickers=`<path d="${star(16.4,87.5,1.5,.5,.2)}" fill="#ffe693" stroke="#c98f2c" stroke-width=".2" stroke-linejoin="round"/><path d="${star(39.8,87.6,1.2,.5,-.2)}" fill="#fff" stroke="#c06a9c" stroke-width=".18" stroke-linejoin="round"/>`;
  return paint(56,92,8,defs+body+top+bezel+pad(11.6,80)+pad(44.4,80)+button+vents+stickers);
 }
+// Lacquer over the finished phone, added after the opal so the reflections stay pure white: hard highlights where the
+// shell curves, a thin dark line inside them, a window mirrored in the lower shell, and a pane of light on the sleeping glass.
+export async function lacquer(art){
+ const line=(d,w,o=1,c='#fff')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
+ const over=await paint(56,92,8,`<defs>${grad('pane',[[0,'#fff',.62],[.6,'#fff',.26],[1,'#fff',.06]])}${grad('low',[[0,'#fff',.8],[1,'#fff',.12]])}${grad('shade',[[0,'#6a2a78',0],[.6,'#6a2a78',0],[1,'#6a2a78',.42]],1,.25)}${grad('foot',[[0,'#6a2a78',0],[1,'#6a2a78',.4]])}${blur('b',.5)}<clipPath id="in"><rect x="1" y="1" width="54" height="90" rx="8"/></clipPath></defs>`
+  +'<g clip-path="url(#in)"><rect x="49.6" y="0" width="6" height="92" fill="url(#shade)"/><rect x="0" y="85" width="56" height="7" fill="url(#foot)"/></g>'
+  // Shell: long hard highlight down the left, over the shoulder, and a cooler bounce on the right.
+  +line('M4.7 58V10.5Q4.9 5 9.8 4.6',.5,.55,'#8a4a9a')+line('M3.4 57V10Q3.6 3.5 9.6 3.1H18.6',1.25)+line('M3.4 61V66',1.15,.85)+line('M3.4 69V70.4',1.1,.6)+line('M37.6 3.1H46',.95,.85)
+  +line('M53.2 13V44',.75,.8,'#f2e6ff')+line('M53 72V82Q52.8 88.6 46.4 89.1H35',.6,.8,'#ffe6fb')
+  // The window, mirrored in the lower shell.
+  +'<path d="M17.4 75.4H21.4L18.6 79.6Q16.9 81.2 16.8 83.6L15.9 77.6Z" fill="url(#low)" opacity=".7"/>'
+  // Metal frame, heart button and pads catch hard points of light.
+  +line('M7.1 24V12Q7.1 9 10 9H26',.55)+line('M48.9 50V70Q48.9 72.9 46 73H34',.5,.85)
+  +'<path d="M21.2 80.2Q23.4 77.5 28 77.4Q31.4 77.4 33 78.5Q29.4 78.7 26.6 79.6Q23.6 80.5 21.6 82Q20.7 81.2 21.2 80.2Z" fill="#fff" opacity=".95"/>'+line('M31.6 87.2Q34.6 86.2 35.6 84',.45,.75)
+  +[11.6,44.4].map(x=>line(`M${x-.7} 77H${x+.5}`,.6)+line(`M${x-3} 79.4V80.3`,.55,.9)+line(`M${x-3.9} 77.6Q${x-2.8} 75.9 ${x-1.6} 75.6`,.4,.9)).join('')
+  // Sleeping glass.
+  +'<path d="M31.6 10.6H39.4L24.4 71.4H16.6Z" fill="url(#pane)"/><path d="M41 10.6H42.8L27.8 71.4H26Z" fill="url(#pane)" opacity=".8"/>'+line('M9 22V12.6Q9 10.8 10.8 10.8H20',.45,.6,'#dff5ea'));
+ const size={width:56*8,height:92*8,channels:4};
+ return {...art,data:await sharp(art.data,{raw:size}).composite([{input:over.data,raw:size,blend:'atop'}]).raw().toBuffer()};
+}
 // The Geek Bar, after photos of the author's own: a frosted pink and blue shell with gold lettering, a rosy
 // see-through panel full of sparkles, and a light bar at each end. Box 26x44; U is one art pixel.
 const U=26/64,GEEK={width:26,height:44},FONT={G:['.###','#...','#.##','#..#','.###'],E:['####','#...','###.','#...','####'],K:['#..#','#.#.','##..','#.#.','#..#'],B:['###.','#..#','###.','#..#','###.'],A:['.##.','#..#','####','#..#','#..#'],R:['###.','#..#','###.','#.#.','#..#']};

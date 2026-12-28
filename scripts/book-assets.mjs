@@ -10,7 +10,7 @@ import {opal} from './art/opal.mjs';
 import {toyArt} from './art/toys.mjs';
 import {bookArt} from './art/book.mjs';
 import {pawArt,PAW} from './art/fur.mjs';
-import {player,geekbar,geekbarScreen} from './art/gadgets.mjs';
+import {player,lacquer,geekbar,geekbarScreen} from './art/gadgets.mjs';
 import {pixelate,castShadow,enlarge} from './art/pixelate.mjs';
 import {PROPS,PAW as PAW_SIZE,worldSize,ART_PIXEL} from '../shared/book/sizes.js';
 const dir='public/book',originals='assets/book';fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(originals,{recursive:true});
@@ -49,7 +49,7 @@ const toys=[{name:'cat',...CAT,density:10,data:(await catArt(10)).data},...await
 // Renders replace the first-generation drawings by name. The sculpted toys are built from their drawings, so those SVGs stay.
 const source=([,w,h,body])=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${body}</svg>`,drawings=new Map(assets.map(a=>[a[0],{width:a[1],height:a[2],svg:source(a)}]));
 const gadget=async(name,width,height,make)=>({name,width,height,density:8,data:(await make()).data});
-const renders=new Map([...propArt(),...toys,...await bookArt(),await gadget('geekbar',26,44,geekbar),await gadget('geekbar-screen',26,44,geekbarScreen),{name:'paw',...PAW,density:10,data:(await pawArt(10)).data},opal(await gadget('mp3',56,92,player),{keep:.16,lift:.34,turns:1.7,seed:3,where:(x,y)=>!(x>6.1&&x<49.9&&y>8.1&&y<74.1)})].map(art=>[art.name,art.name==='pipe'?opal(art,{keep:.16,lift:.4,turns:1.8,seed:5}):art]));
+const renders=new Map([...propArt(),...toys,...await bookArt(),await gadget('geekbar',26,44,geekbar),await gadget('geekbar-screen',26,44,geekbarScreen),{name:'paw',...PAW,density:10,data:(await pawArt(10)).data},await lacquer(opal(await gadget('mp3',56,92,player),{keep:.16,lift:.34,turns:1.7,seed:3,where:(x,y)=>!(x>6.1&&x<49.9&&y>8.1&&y<74.1)}))].map(art=>[art.name,art.name==='pipe'?opal(art,{keep:.16,lift:.4,turns:1.8,seed:5}):art]));
 // Every sprite lands on the shared art grid at its true size. Overlays belong to a prop and are sized in that prop's CSS box.
 const overlay=(prop,w,h)=>{const k=worldSize(prop)[0]/PROPS[prop].base[0]/ART_PIXEL;return [w*k,h*k];};
 const SIZES={'desk-wood':[512,256],'grinder-top':overlay('grinder',112,112),'grinder-well':overlay('grinder',112,112),'lighter-lid':overlay('lighter',56,28),lighter:overlay('lighter',56,92),oregano:overlay('pipe',204,120),buds:overlay('jar',44,44),dust:overlay('grinder',56,30),steam:overlay('narwhal',30,21),'geekbar-screen':overlay('geekbar',78,132),'page-corner':[28,28]};

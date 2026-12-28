@@ -93,3 +93,5 @@
 @media(prefers-reduced-motion:reduce){.cat-act>span{animation:none!important}}
 /* The pot is white first; its shimmer is only a hint. */
 .desk-tulip>.opal-sheen{opacity:.42}
+/* Glass over the live screen: light rakes across the top right corner, clear of the artwork and the Spotify mark. */
+.mp3-screen:after{content:'';position:absolute;z-index:2;top:0;right:0;width:62%;height:58%;pointer-events:none;background:linear-gradient(#fff6,#fff1);clip-path:polygon(44% 0,78% 0,46% 100%,12% 100%,12% 100%,44% 0,86% 0,94% 0,62% 100%,54% 100%,86% 0);opacity:.5}

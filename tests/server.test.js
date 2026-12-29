@@ -46,7 +46,7 @@ function fixture(push=true){
   const handler=createHandler(fetcher),sessionId='x'.repeat(43),csrf='test-csrf';
   async function signedIn(userId=341668853){await env.SESSIONS.put(`session:${await digest(sessionId)}`,await seal(env.SESSION_SECRET,'session',{token:'test-only-access-token',userId,login:'chief-teef',csrf,exp:Date.now()+60000}));}
   async function request(path,{method='GET',body,cookie=true,origin='https://studio.example',token=csrf}={}){const headers={...(cookie?{cookie:`__Host-bt-session=${sessionId}`}:{})};if(method!=='GET'){headers.origin=origin;headers['x-csrf-token']=token;headers['content-type']='application/json';}return handler(new Request(`https://studio.example${path}`,{method,headers,...(body?{body:JSON.stringify(body)}:{})}),env);}
-  return {env,handler,files,commits,request,signedIn,setRace:()=>{race=true;}};
+  return {env,fetcher,handler,files,commits,request,signedIn,setRace:()=>{race=true;}};
 }
 test('sealed state expires, rejects tampering, and cannot change purpose',async()=>{const secret='testing-encryption-secret-long-enough',value=await seal(secret,'session',{exp:Date.now()+10000,id:1});assert.equal((await open(secret,'session',value)).id,1);assert.equal(await open(secret,'oauth',value),null);assert.equal(await open(secret,'session',value+'broken'),null);assert.equal(await open(secret,'session',await seal(secret,'session',{exp:Date.now()-1})),null);});
 test('Spotify lookup is authenticated, URL errors are 400, provider failures are 502, metadata persists online',async()=>{
@@ -160,6 +160,15 @@ test('private verification saves drafts but blocks publishing and changes to pub
  delete f.env.PRIVATE_VERIFICATION;response=await f.request(`/api/posts/${ID}`,{method:'PUT',body:{post:doc(),action:'publish',baseRevision:draft.revision}});assert.equal(response.status,200);const published=await response.json();f.env.PRIVATE_VERIFICATION='true';
  assert.equal((await f.request(`/api/posts/${ID}`,{method:'PUT',body:{post:doc(),action:'save',baseRevision:published.revision}})).status,403);
  assert.equal((await f.request(`/api/posts/${ID}/trash`,{method:'POST',body:{baseRevision:published.revision}})).status,403);assert.equal(JSON.parse(f.files.get(`content/posts/${ID}.json`).content).status,'published');
+});
+test('sign-in asks again when GitHub gives no clear answer, and shows a page when it never does',async()=>{
+  const run=async answers=>{let asked=0;const f=fixture(),handler=createHandler(async(url,options)=>{if(new URL(url).pathname!=='/login/oauth/access_token')return f.fetcher(url,options);assert.equal(options.headers['User-Agent'],'Baby-Teeth-Studio');const a=answers[Math.min(asked++,answers.length-1)];if(a==='throw')throw Error('private network detail');return a();});
+    const login=await handler(new Request('https://studio.example/auth/login'),f.env),state=new URL(login.headers.get('location')).searchParams.get('state');const r=await handler(new Request(`https://studio.example/auth/callback?state=${state}&code=code`,{headers:{cookie:login.headers.get('set-cookie').split(';')[0]}}),f.env);return {r,asked};};
+  const page=()=>new Response('<html>busy</html>',{status:429,headers:{'content-type':'text/html'}}),good=()=>Response.json({access_token:'test-only-access-token',expires_in:28800});
+  const ok=await run([page,'throw',good]);assert.equal(ok.asked,3);assert.equal(ok.r.status,302);assert.match(ok.r.headers.get('set-cookie'),/__Host-bt-session=/);
+  const refused=await run([()=>Response.json({error:'bad_verification_code'})]);assert.equal(refused.asked,1);assert.equal(refused.r.status,401);
+  const odd=await run([()=>Response.json({error:'unheard_of'}),good]);assert.equal(odd.asked,2);assert.equal(odd.r.status,302);
+  const never=await run([page]);assert.equal(never.asked,4);assert.equal(never.r.status,502);assert.match(never.r.headers.get('content-type'),/text\/html/);const text=await never.r.text();assert.match(text,/did not answer properly/);assert.match(text,/href="\/auth\/login"/);assert.doesNotMatch(text,/busy|private/);
 });
 test('sign-in refusals explain known causes without echoing GitHub',async()=>{
   const f=fixture();for(const [error,pattern] of [['bad_verification_code',/already used or expired/],['incorrect_client_credentials',/no longer accepts/],['redirect_uri_mismatch',/callback URL/],['constructor',/Try again/],['private-detail',/Try again/]]){

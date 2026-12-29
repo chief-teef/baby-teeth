@@ -3,17 +3,18 @@
 import {HALF,TALL,DOOR} from './shaders.js';
 import {UNDER,isBelow,clearBelow} from './below.js';
 import {isBounce,clearBounce} from './bounce.js';
+import {SOAPZONES,clearSoap} from './bubble.js';
 const f=n=>n.toFixed(4),Z=DOOR.z,IN=HALF+DOOR.deep;
 // Metres. The hall and the room run away from the doorway along x, with the doorway's middle as their middle.
 const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
 // Where you can stand: boxes that overlap where one leads into the next (x from, to, z from, to). Then what is in the way.
-const ZONES=[[-HALF+.7,HALF-.7,.8,Infinity],[HALF-.8,IN+.4,Z-DOOR.half+.3,Z+DOOR.half-.3],[IN+.35,HALL.x1+.45,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x0+.35,ROOM.x1-.35,Z-ROOM.half+.35,Z+ROOM.half-.35],UNDER];
+const ZONES=[[-HALF+.7,HALF-.7,.8,Infinity],[HALF-.8,IN+.4,Z-DOOR.half+.3,Z+DOOR.half-.3],[IN+.35,HALL.x1+.45,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x0+.35,ROOM.x1-.35,Z-ROOM.half+.35,Z+ROOM.half-.35],UNDER,...SOAPZONES];
 export const BOX={x:CASTLE.x,z:Z,bx:CASTLE.hx+.3,bz:CASTLE.hz+.3},PIT={x:HOLE.x,z:Z,a:HOLE.a+.2,b:HOLE.b+.2},GATE={x:CASTLE.x-1.5,z:Z};
 // The nearest place to x, z where you can stand.
 export function within(x,z){let best=null,least=Infinity;for(const [a,b,c,d] of ZONES){const X=Math.max(a,Math.min(b,x)),Y=Math.max(c,Math.min(d,z)),far=(X-x)**2+(Y-z)**2;if(far<least){least=far;best=[X,Y];}}return best;}
 // Is there room for the camera here? A hand's width from every wall, over the grass, and outside the bounce house.
-export function open(x,y,z){const m=.2,w=Math.abs(z-Z);if(isBounce(x))return clearBounce(x,y,z);if(isBelow(x))return clearBelow(x,y,z);if(y<.22)return false;
- return Math.abs(x)<HALF-m&&z>m&&y<TALL-m&&y>.5||x>HALF-m-.05&&x<IN+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALL.x0+m&&x<HALL.x1+m+.05&&w<HALL.half-m&&y<HALL.h-m||x>ROOM.x0+m&&x<ROOM.x1-m&&w<ROOM.half-m&&y<ROOM.h-m&&!(Math.abs(x-CASTLE.x)<CASTLE.hx+.3&&w<CASTLE.hz+.3&&y<4.8);}
+export function open(x,y,z){const m=.2,w=Math.abs(z-Z);if(isBounce(x))return clearBounce(x,y,z);if(isBelow(x))return clearBelow(x,y,z);if(x<-HALF-.01)return clearSoap(x,y,z);if(y<.22)return false;
+ return Math.abs(x)<HALF-m&&z>m&&y<TALL-m&&y>.5||x<-HALF+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALF-m-.05&&x<IN+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALL.x0+m&&x<HALL.x1+m+.05&&w<HALL.half-m&&y<HALL.h-m||x>ROOM.x0+m&&x<ROOM.x1-m&&w<ROOM.half-m&&y<ROOM.h-m&&!(Math.abs(x-CASTLE.x)<CASTLE.hx+.3&&w<CASTLE.hz+.3&&y<4.8);}
 // The room's floor is blown up too: it sinks a little under your feet (poke: where, how deep) and swells around them, but never at the walls.
 const VERTEX=`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec3 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 poke;out vec3 at,nor;out vec2 q;flat out int kind;
 void main(){at=v;nor=n;q=a.yz;kind=int(a.x+.5);vec3 p=v;if(v.y>-.001&&(kind==1||kind==4)&&v.x>${f(ROOM.x0+.01)}){float d=length(v.xz-poke.xy);p.y+=poke.z*(.3*exp(-(d-1.25)*(d-1.25)*4.)-exp(-d*d*1.7))*smoothstep(0.,.6,min(min(v.x-${f(ROOM.x0)},${f(ROOM.x1)}-v.x),${f(ROOM.half)}-abs(v.z-${f(Z)})));}vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`;

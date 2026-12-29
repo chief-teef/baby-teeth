@@ -6,7 +6,7 @@ export const HALF=6.5,TALL=5,EYE=1.65,DESK={x:0,z:4,w:1.7,d:1,h:.76},FOV=64*Math
 export const CHAIR={x:1.02,out:.5,turn:-1.02,r:.42,seat:.5,h:1.24,back:-.27};
 // The mirror on the end wall: its middle, half its width, where the glass starts, and where its round top begins. From MIRROR.half above that it ends.
 export const MIRROR={x:0,half:.62,low:.16,arch:1.72};
-// The doorway in the right-hand wall: its middle, half its width, its height, and how thick the wall is there. What lies behind it is castle.js.
+// The doorway in the right-hand wall: its middle, half its width, its height, and how thick the wall is there. What lies behind it is castle.js. Straight across, in the left-hand wall, is one just like it, to bubble.js.
 export const DOOR={z:11,half:1.2,h:2.9,deep:.25};
 // One light: high on the left, a little behind the desk, where the painted sky is brightest. SLOPE is how far a shadow falls for each meter of height.
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
@@ -35,8 +35,8 @@ float past(vec3 p){float h=${f(DESK.h-.02)}-p.y;if(h<=0.)return 1.;vec2 q=p.xz-D
 float under(vec2 p){vec2 d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt();return (1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.4*who.z*exp(-dot(w,w)*8.));}
 // The shadow the person throws over the lawn: long, and softer towards the head. who: where they stand, and how much of them is there.
 float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.6*who.z*(1.-smoothstep(.04,.3+.2*t,length(d+S*t)));}
-// The pink light that spills out of the doorway.
-vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.);float x=${HALF}-p.x;return vec3(.17,.01,.19)*exp(-(dot(w,w)*1.6+x*x*.35));}
+// The light that spills out of the two doorways: pink on the right, pale on the left.
+vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.);float x=${HALF}-abs(p.x);return (p.x>0.?vec3(.17,.01,.19):vec3(.15,.11,.13))*exp(-(dot(w,w)*1.6+x*x*.35));}
 vec3 grain(vec3 c,float a){vec4 n=texelFetch(grainS,ivec2(floor(gl_FragCoord.xy*900./size.y)+grainT*vec2(17.,31.))&255,0);return c+(n.a*2.-1.)*a+(n.rgb-.5)*.035;}`;
 // Light on the lawn: the sky's cool light, less of it deep down, and the lamp's warm light where it reaches.
 export const LAWNLIGHT=`vec3 lit(vec3 c,float sky,float sun){return c*(vec3(.6,.56,.68)*sky+vec3(1.18,1.02,.86)*sun);}`;
@@ -53,7 +53,7 @@ void main(){vec2 q=gl_FragCoord.xy/size*2.-1.;vec3 d=D+R*q.x*tanF.x+U*q.y*tanF.y
   c*=(face-.03+.27*glow)*(1.-.24*n.x)*(1.-.24*n.y)*(1.-.22*n.z)*mix(vec3(1),vec3(.86,.62,.88),n.w)*(1.-.35*n.w*n.w*n.w*n.w);c+=vec3(.15,.13,.07)*glow*glow;
   // The mirror's frame shades the wall around it.
   if(t==tz){vec2 m=vec2(abs(p.x-${f(MIRROR.x)}),p.y-${f(MIRROR.arch)});float d=m.y>0.?length(m)-${f(MIRROR.half)}:max(m.x-${f(MIRROR.half)},${f(MIRROR.low-MIRROR.arch)}-m.y);c*=1.-.42*exp(-max(d-.05,0.)*15.);}
-  float f=fogged(far);c=mix(grade(c)+(d.x>0.&&t==tx?spill(p):vec3(0)),gloom(f),f);}
+  float f=fogged(far);c=mix(grade(c)+(t==tx?spill(p):vec3(0)),gloom(f),f);}
  o=vec4(grain(c,.075),1);}`];
 export const WOOD=[`layout(location=0) in vec3 v;layout(location=1) in vec4 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform float flat_;out vec4 q;out vec3 at;out float far;void main(){q=a;at=v;vec3 p=v;if(p.y>${DESK.h})p.y=${DESK.h}+(p.y-${DESK.h})*flat_;vec3 r=p-eye;float z=dot(r,D);far=length(r);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`,
  `in vec4 q;in vec3 at;in float far;out vec4 o;uniform sampler2D deskT,woodT,toyS;uniform float up;

@@ -1,13 +1,13 @@
 // Where the picture is taken from once you are up: from behind the person, or through their eyes (V, or the button on touch screens).
 // It never leaves the rooms: with something in the way it comes closer, and the person fades before you could look inside them.
-import {DESK,STOOL} from './shaders.js';
+import {DESK,CHAIR} from './shaders.js';
 import {open} from './castle.js';
 import {LOOK} from './person.js';
 const FAR=2.7,CLOSE=1.7;
 const mix=(a,b,t)=>a+(b-a)*t,ease=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // you: where you stand and look. cam: filled in here. depth(): how deep the desk is. sink(): how far the floor gives under you.
 export function createFollow({you,cam,person,depth,sink}){let eyes=false,inside=0,far=FAR,front=0,met=false;
- const clear=(x,y,z)=>open(x,y,z)&&!(Math.abs(x-DESK.x)<DESK.w/2+.14&&Math.abs(z-DESK.z)<depth()/2+.14&&y<DESK.h+.5)&&!(Math.hypot(x-DESK.x-STOOL.x,z-DESK.z-depth()/2-STOOL.out)<STOOL.r+.14&&y<STOOL.h+.3);
+ const clear=(x,y,z)=>open(x,y,z)&&!(Math.abs(x-DESK.x)<DESK.w/2+.14&&Math.abs(z-DESK.z)<depth()/2+.14&&y<DESK.h+.5)&&!(Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-depth()/2-CHAIR.out)<CHAIR.r+.12&&y<CHAIR.h+.14);
  return {get eyes(){return eyes;},toggle(){eyes=!eyes;},behind(){eyes=false;},get far(){return far;},
   // How much of the person shows, and whether their own head would be in the way.
   thin(up=0){return inside>=1?1:ease(.6,.95,Math.hypot(cam.x-you.x,cam.z-you.z,Math.max(0,cam.y-1.7-up)));},get within(){return inside>=1;},

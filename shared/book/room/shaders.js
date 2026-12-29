@@ -1,8 +1,9 @@
 // The room's measures and everything its light is made of: the shader text for walls, desk and toys. grass.js has the lawn's own,
 // and light.js makes the small pictures of shade these read: lawnS (the lawn's looks), windS (gusts and drifting shade), toyS (the desk top).
 export const HALF=6.5,TALL=5,EYE=1.65,DESK={x:0,z:4,w:1.7,d:1,h:.76},FOV=64*Math.PI/180;
-// The stool: how far its middle stands to the side of the desk's and out from its front edge, how wide and how high it is.
-export const STOOL={x:0,out:.13,r:.18,h:.5};
+// The chair: how far its middle stands to the side of the desk's and out from its front edge, how far it is turned (0 faces away from the desk),
+// how much room it takes up all around, how high its seat and its back are, and where the back stands behind the middle.
+export const CHAIR={x:1.02,out:.5,turn:-1.02,r:.42,seat:.5,h:1.24,back:-.27};
 // The mirror on the end wall: its middle, half its width, where the glass starts, and where its round top begins. From MIRROR.half above that it ends.
 export const MIRROR={x:0,half:.62,low:.16,arch:1.72};
 // The doorway in the right-hand wall: its middle, half its width, its height, and how thick the wall is there. What lies behind it is castle.js.
@@ -10,6 +11,8 @@ export const DOOR={z:11,half:1.2,h:2.9,deep:.25};
 // One light: high on the left, a little behind the desk, where the painted sky is brightest. SLOPE is how far a shadow falls for each meter of height.
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
 const f=n=>n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,v2=a=>`vec2(${a.map(f)})`,RUN=Math.hypot(...SLOPE);
+// A direction on the floor as the chair sees it.
+const seen=(x,z)=>{const c=Math.cos(CHAIR.turn),s=Math.sin(CHAIR.turn);return [x*c-z*s,x*s+z*c];};
 export const COMMON=`uniform vec3 eye;uniform vec2 size;uniform float time,grainT;uniform highp sampler2D grainS;uniform sampler2D lawnS,windS;uniform vec2 deskHalf;uniform vec4 who;
 const vec3 SUN=${v3(SUN)};const vec2 SLOPE=${v2(SLOPE)},DESK=${v2([DESK.x,DESK.z])};
 // The room stays bright around you; further on the light gives out, to a murky teal and then a dim slate, never black.
@@ -19,15 +22,20 @@ vec3 grassHaze(vec3 c,float d){float f=fogged(d);return mix(mix(c,vec3(.29,.12,.
 vec3 grade(vec3 c){c=min(c,1.);return mix(c,c*c*(3.-2.*c),.28);}
 // x: gust, y: how much light the drifting shade lets through. Both ride the same wind.
 vec2 wind(vec2 p){vec2 w=textureLod(windS,vec2(p.x-time*1.75,p.y+time*.35)/${f(WIND)},0.).rg;return vec2(w.x,mix(.3,1.,smoothstep(.3,.56,w.y)));}
-// The stool's middle, and how much light gets past its seat to a point below it.
-vec2 stoolAt(){return DESK+vec2(${f(STOOL.x)},deskHalf.y+${f(STOOL.out)});}
-float perched(vec3 p){float h=${f(STOOL.h-.07)}-p.y,s=.012+.16*h;return h<=0.?1.:1.-.92*(1.-smoothstep(${f(STOOL.r)}-s,${f(STOOL.r)}+s,length(p.xz-stoolAt()+SLOPE*h)));}
+// The chair's middle, a direction as the chair sees it (z is where it faces), and how much light gets past its seat and its back to a point.
+vec2 chairAt(){return DESK+vec2(${f(CHAIR.x)},deskHalf.y+${f(CHAIR.out)});}
+vec2 seated(vec2 d){return vec2(d.x*${f(Math.cos(CHAIR.turn))}-d.y*${f(Math.sin(CHAIR.turn))},d.x*${f(Math.sin(CHAIR.turn))}+d.y*${f(Math.cos(CHAIR.turn))});}
+const vec2 LEAN=${v2(seen(SUN[0],SUN[2]))};
+float perched(vec3 p){vec2 q=seated(p.xz-chairAt());float h=${f(CHAIR.seat-.09)}-p.y,t=(${f(CHAIR.back-.03)}-q.y)/LEAN.y,a=0.,b=0.;
+ if(h>0.){vec2 s=vec2(.02+.16*h),k=smoothstep(-s,s,vec2(.37,.3)-abs(q+LEAN*h/SUN.y));a=k.x*k.y;}
+ if(t>.12){vec2 s=vec2(.02+.1*t),k=smoothstep(-s,s,vec2(.31,.4)-abs(vec2(q.x+LEAN.x*t,p.y+SUN.y*t-.84)));b=k.x*k.y*smoothstep(.12,.24,t);}
+ return 1.-.92*max(a,b);}
 // How much of the light gets past the desk to a point below its top: the board first, then the four legs. Shadows soften with distance.
 float past(vec3 p){float h=${f(DESK.h-.02)}-p.y;if(h<=0.)return 1.;vec2 q=p.xz-DESK,c=q+SLOPE*h,s=vec2(.02+.17*h),k=smoothstep(-s,s,deskHalf-abs(c));
  vec4 x=vec4(-1,1,-1,1)*(deskHalf.x-.09)-q.x,z=vec4(-1,-1,1,1)*(deskHalf.y-.09)-q.y,a=x*${f(SLOPE[0]/RUN)}+z*${f(SLOPE[1]/RUN)},b=abs(x*${f(SLOPE[1]/RUN)}-z*${f(SLOPE[0]/RUN)}),w=.012+.11*max(a,0.),l=(1.-smoothstep(.045-w,.045+w,b))*smoothstep(-.04,.04,a)*step(a,vec4(h*${f(RUN)}));
  return perched(p)*(1.-max(k.x*k.y,.85*max(max(l.x,l.y),max(l.z,l.w))));}
-// The desk and the stool also hide the sky from the grass right beneath them, and so does the person.
-float under(vec2 p){vec2 d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-stoolAt();return (1.-.5*exp(-dot(d,d)*9.))*(1.-.35*exp(-dot(s,s)*22.))*(1.-.6*who.z*exp(-dot(w,w)*13.));}
+// The desk and the chair also hide the sky from the grass right beneath them, and so does the person.
+float under(vec2 p){vec2 d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt();return (1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.6*who.z*exp(-dot(w,w)*13.));}
 // The shadow the person throws over the lawn: long, and softer towards the head. who: where they stand, and how much of them is there.
 float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.8*who.z*(1.-smoothstep(.1,.24+.14*t,length(d+S*t)));}
 // The pink light that spills out of the doorway.

@@ -15,14 +15,12 @@ const GROUND=`float hill(vec2 p){float r=length(p-vec2(${f(DX)},${f(Z)})),far=ma
 vec3 turfs(vec2 p,float up,float one){vec4 m=textureLod(lawnS,p/21.,one),k=textureLod(lawnS,p/7.+.3,one);float g=smoothstep(.36,.62,m.r*.65+k.g*.35),r=length(p-vec2(${f(DX)},${f(Z)}));vec3 c=mix(vec3(.19,.215,.2),vec3(.1,.5,.13),g*.9)*(.55+.9*k.b);
  c=mix(c*.2,c*1.25,up);c+=vec3(.05,.07,.2)*up*exp(-r*.16);c*=mix(1.,.5,smoothstep(5.,14.,r));return c*mix(1.,.25,smoothstep(13.,20.,r));}`;
 const stepTop=Array.from({length:STEPS.n},(_,i)=>hill(STEPS.x-i*STEPS.deep,STEPS.z+STEPS.shift*i)+.04),stepAt=(x,z)=>{const i=Math.floor((STEPS.x-x)/STEPS.deep);return i>=0&&i<STEPS.n&&Math.abs(z-STEPS.z-STEPS.shift*i)<STEPS.half+.1?i:-1;};
-export const ground=(x,z)=>{const i=stepAt(x,z);return i<0?hill(x,z):Math.max(hill(x,z),stepTop[i]+sunk[i]);};
-// How far each step has given way under you, for your feet and for the picture.
-const sunk=new Float32Array(STEPS.n);
+export const ground=(x,z)=>{const i=stepAt(x,z);return i<0?hill(x,z):Math.max(hill(x,z),stepTop[i]);};
 // Is there room for the camera here? Over the tips of the grass, and outside the door and the clock.
 export const clearBelow=(x,y,z)=>y>ground(x,z)+.38&&!(Math.abs(x-DX)<.3&&Math.abs(z-Z)<GATE.half+.25&&y<TOP+GATE.h+.25)&&!(Math.hypot(x-CLOCK.x,z-CLOCK.z)<.55&&y<TOP+1.1);
 const HX=DX+GATE.thick/2,HZ=Z+GATE.half,TILT=-.16;
-const PLACE=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in float a;uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 puff,poke;uniform float sink[${STEPS.n}];out vec3 at,pos,nor;flat out int kind;
-void main(){at=v;nor=n;kind=int(a+.5);vec3 p=v;if(kind>9){p.y+=sink[kind-10];kind=2;}
+const PLACE=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in float a;uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 puff,poke;out vec3 at,pos,nor;flat out int kind;
+void main(){at=v;nor=n;kind=int(a+.5);vec3 p=v;
  // poke: how the clock leans, across and forwards, and how its bells shake on their stems.
  if(kind>4&&kind<8){float h=max(0.,v.y-puff.w+${f(CLOCK.r+.05)});p.xz+=vec2(poke.y,poke.x)*h;p.y-=.5*dot(poke.xy,poke.xy)*h+poke.x*(v.z-${f(CLOCK.z)});p.z+=poke.z*max(0.,h-${f(CLOCK.r*2.2)});}
  if(kind==3){float t=puff.x*1.8,C=cos(t),S=-sin(t);vec2 r=v.xz-vec2(${f(HX)},${f(HZ)});p.xz=vec2(${f(HX)},${f(HZ)})+vec2(r.x*C+r.y*S,r.y*C-r.x*S);nor.xz=vec2(n.x*C+n.z*S,n.z*C-n.x*S);}
@@ -92,7 +90,7 @@ const CY=hill(CLOCK.x,CLOCK.z)+CLOCK.r+.05;
 function build(){const d=[],tri=(k,p,n)=>{for(let i=0;i<3;i++)d.push(...p[i],...n[i],k);},quad=(k,p,n)=>{const N=Array.isArray(n[0])?n:[n,n,n,n];for(const [a,b,c] of [[0,1,2],[0,2,3]])tri(k,[p[a],p[b],p[c]],[N[a],N[b],N[c]]);};
  const box=(k,a,b,y0,y1,c,e)=>{for(const [x,s] of [[a,-1],[b,1]])quad(k,[[x,y0,c],[x,y0,e],[x,y1,e],[x,y1,c]],[s,0,0]);for(const [z,s] of [[c,-1],[e,1]])quad(k,[[a,y0,z],[b,y0,z],[b,y1,z],[a,y1,z]],[0,0,s]);for(const [y,s] of [[y0,-1],[y1,1]])quad(k,[[a,y,c],[b,y,c],[b,y,e],[a,y,e]],[0,s,0]);};
  const y=TOP,G=GATE.half;box(3,DX,DX+GATE.thick,y-.06,y+GATE.h,Z-G,Z+G);quad(4,[[HX,y-.05,Z-G+.01],[HX,y-.05,Z+G-.01],[HX,y+GATE.h-.01,Z+G-.01],[HX,y+GATE.h-.01,Z-G+.01]],[-1,0,0]);
- stepTop.forEach((t,i)=>{const x=STEPS.x-i*STEPS.deep,z=STEPS.z+STEPS.shift*i;box(10+i,x-STEPS.deep,x+(i?.02:.4),t-1,t,z-STEPS.half,z+STEPS.half);});
+ stepTop.forEach((t,i)=>{const x=STEPS.x-i*STEPS.deep,z=STEPS.z+STEPS.shift*i;box(2,x-STEPS.deep,x+(i?.02:.4),t-1,t,z-STEPS.half,z+STEPS.half);});
  // The clock is built around its own middle, facing -x, then leaned over. put: along its axis, across, up.
  const C=Math.cos(TILT),S=Math.sin(TILT),put=([a,b,c])=>[CLOCK.x+a,CY+b*S+c*C,CLOCK.z+b*C-c*S],dir=([a,b,c])=>[a,b*S+c*C,b*C-c*S];
  const sheet=(k,I,J,at)=>{const g=(i,j)=>{const o=at(i/I,j/J);return [put(o[0]),dir(o[1])];};for(let j=0;j<J;j++)for(let i=0;i<I;i++){const a=[g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1)];quad(k,a.map(n=>n[0]),a.map(n=>n[1]));}},T=Math.PI*2,r=CLOCK.r;
@@ -115,8 +113,8 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);fill(s);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);const b=fill(d);for(const i of [1,2]){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1);}return {vao,b,tiles,each,W,c,from,n:s.length/2};},
   lawns=[lawn(30000,8,6,.006,.12,.3,3,-9),lawn(52000,34,12,.013,.16,.36,2,3)];
  // What the wind and you do to things. Each is a spring that finds its own way back to rest.
- const spring=()=>({x:0,v:0}),pull=(s,to,k,drag,dt)=>{s.v+=((to-s.x)*k-s.v*drag)*dt;s.x+=s.v*dt;},door=spring(),lean=spring(),nod=spring(),bells=spring(),steps=Array.from({length:STEPS.n},spring),wake=[0,0,0];let clock=0,held=[false,false],quick=[0,0];
- const calmDown=()=>{for(const s of [door,lean,nod,bells,...steps])s.x=s.v=0;sunk.fill(0);wake[2]=0;held=[false,false];};
+ const spring=()=>({x:0,v:0}),pull=(s,to,k,drag,dt)=>{s.v+=((to-s.x)*k-s.v*drag)*dt;s.x+=s.v*dt;},door=spring(),lean=spring(),nod=spring(),bells=spring(),wake=[0,0,0];let clock=0,held=[false,false],quick=[0,0];
+ const calmDown=()=>{for(const s of [door,lean,nod,bells])s.x=s.v=0;wake[2]=0;held=[false,false];};
  let trip=null,open=0;const shade=n=>{dark.style.opacity=n;dark.hidden=!n;};
  // The short way round to a direction.
  const turn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k,stand=()=>EYE+ground(you.x,you.z);
@@ -136,9 +134,9 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
  return {
   // What a press would do from here: 'hole' at its rim, 'door' in front of the door, or nothing.
   spot(){if(isBelow(you.x))return you.x<DX&&Math.hypot(you.x-DX,you.z-Z)<1.7?'door':'';return Math.hypot((you.x-pit.x)/(pit.a+.75),(you.z-pit.z)/(pit.b+.75))<1?'hole':'';},
-  moves:()=>({door:door.x,lean:lean.x,nod:nod.x,bells:bells.x,steps:[...sunk],wake:[...wake]}),
+  moves:()=>({door:door.x,lean:lean.x,nod:nod.x,bells:bells.x,wake:[...wake]}),
   // The breeze and your bumps, while you are down here.
-  move(dt,still){if(!isBelow(you.x))return;if(still){calmDown();return;}const was=clock;clock+=dt;const gust=Math.max(0,Math.sin(clock*.61)+.6*Math.sin(clock*1.07+1)-.45),on=stepAt(you.x,you.z);
+  move(dt,still){if(!isBelow(you.x))return;if(still){calmDown();return;}const was=clock;clock+=dt;const gust=Math.max(0,Math.sin(clock*.61)+.6*Math.sin(clock*1.07+1)-.45);
    SOLID.forEach((o,i)=>{const dx=you.x-o.x,dz=you.z-o.z,touch=Math.abs(dx)<o.bx+.03&&Math.abs(dz)<o.bz+.03;if(touch&&!held[i]){const [vx,vz]=quick,hard=Math.min(1,.35+Math.hypot(vx,vz)/4);if(i){lean.v-=Math.sign(dz)*hard*.9*Math.min(1,Math.abs(dz)/o.bz);nod.v-=Math.sign(dx)*hard*.9*Math.min(1,Math.abs(dx)/o.bx);bells.v+=hard*5;}else door.v+=hard*(dx<0?.75:.3);}held[i]=touch;if(!touch&&!held[1-i])quick=[you.vx,you.vz];});
    // The clock ticks, and its bells feel it.
    if(Math.floor(clock)!==Math.floor(was))bells.v+=.35;
@@ -146,8 +144,7 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
    for(let i=0;i<4;i++){const h=dt/4;
     // A loose latch: gusts push the door a crack open, and it knocks shut again.
     pull(door,0,34,1.5,h);door.v+=gust*(.55+.45*Math.sin(clock*5.3))*1.5*h;if(door.x<0){door.x=0;door.v=Math.abs(door.v)*.35;if(door.v<.02)door.v=0;}if(door.x>.16){door.x=.16;door.v=0;}
-    pull(lean,gust*.012,70,2.2,h);pull(nod,0,85,2.4,h);pull(bells,0,900,5,h);
-    steps.forEach((s,k)=>{pull(s,k===on?-.05-.03*Math.min(1,you.push||0):0,120,6,h);sunk[k]=s.x;});}},
+    pull(lean,gust*.012,70,2.2,h);pull(nod,0,85,2.4,h);pull(bells,0,900,5,h);}},
   // Keeps your feet on the hill and the steps.
   // While you walk, the steps count as one even slope (taken over the depth of one step), or you would be thrown up at every edge.
   climb(dt){if(!isBelow(you.x))return;const go=Math.min(1,Math.hypot(you.vx,you.vz)),at=ground(you.x,you.z);let even=at;if(go){even=0;for(let i=0;i<=8;i++)even+=ground(you.x+(i/8-.5)*STEPS.deep,you.z)*(i%8?1:.5)/8;}you.y+=(EYE+at+(even-at)*go-you.y)*(1-Math.exp(-dt*11));},
@@ -159,7 +156,7 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
   step(dt){const {way,from,still}=trip;trip.t+=dt;const arrive=way==='hole'?down:home,done=still?calmly(trip.t,arrive):ways[way](trip.t,from);if(!done)return false;arrive();shade(0);trip=null;return true;},
   stop(){trip=null;open=0;calmDown();shade(0);},
   // Nearest first, the sky last.
-  draw({set,inView,eye,thick}){set(place);gl.uniform4f(place.u.puff,Math.min(1,open+door.x),0,0,CY);gl.uniform4f(place.u.poke,lean.x,nod.x,bells.x,0);gl.uniform1fv(place.u.sink,sunk);gl.uniform1i(place.u.sideT,1);gl.bindVertexArray(things.vao);gl.drawArrays(gl.TRIANGLES,0,things.n);
+  draw({set,inView,eye,thick}){set(place);gl.uniform4f(place.u.puff,Math.min(1,open+door.x),0,0,CY);gl.uniform4f(place.u.poke,lean.x,nod.x,bells.x,0);gl.uniform1i(place.u.sideT,1);gl.bindVertexArray(things.vao);gl.drawArrays(gl.TRIANGLES,0,things.n);
    set(blades);for(const l of lawns){gl.uniform4f(blades.u.puff,l.W/2-l.c*.5,l.from,0,0);gl.uniform4f(blades.u.poke,...wake,0);gl.bindVertexArray(l.vao);gl.bindBuffer(gl.ARRAY_BUFFER,l.b);l.tiles.forEach(([x,z],i)=>{const ox=l.W*Math.floor((eye[0]-x)/l.W+.5),oz=l.W*Math.floor((eye[2]-z)/l.W+.5),X=x+ox,Y=z+oz;if(Math.hypot(X-DX,Y-Z)>19+l.c||!inView(X,hill(X,Y)+.15,Y,l.c*.75+.4))return;gl.uniform2f(blades.u.span,ox,oz);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,i*l.each*32);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,i*l.each*32+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,l.n,Math.ceil(l.each*thick));});}
    set(place);gl.uniform4f(place.u.puff,open,0,0,CY);gl.bindVertexArray(floor.vao);gl.drawArrays(gl.TRIANGLES,0,floor.n);
    set(sky);gl.uniform1i(sky.u.skyT,10);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}};}

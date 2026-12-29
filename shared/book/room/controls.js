@@ -1,5 +1,5 @@
 // Everything that moves you once you are up: keys, the mouse, touch, walking and bumping into the desk.
-import {DESK,STOOL} from './shaders.js';
+import {DESK,CHAIR} from './shaders.js';
 import {within,BOX,PIT} from './castle.js';
 import {SOLID} from './below.js';
 // Metres and radians per second, how quickly each settles (per second), and radians per point of mouse or finger.
@@ -59,8 +59,8 @@ return {
  // You slide along the desk, the bounce house, the door on the hill and its clock instead of through them.
  for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},BOX,...SOLID]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
  const hitX=x!==X,hitZ=z!==Z;
- // The hole in the floor stops you at its rim, and the stool stops you too; you slide around them.
- let rx=0,rz=0;const round=STOOL.r+.25;for(const o of [PIT,{x:DESK.x+STOOL.x,z:DESK.z+depth()/2+STOOL.out,a:round,b:round}]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
+ // The hole in the floor stops you at its rim, and the chair stops you too; you slide around them.
+ let rx=0,rz=0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round}]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
  // Whatever stopped you takes the speed that went into it and leaves the rest.
  const sn=Math.sin(you.yaw),cs=Math.cos(you.yaw);let vx=sn*ahead+cs*side,vz=sn*side-cs*ahead;if(hitX)vx=0;if(hitZ)vz=0;{const into=Math.min(0,vx*rx+vz*rz);vx-=into*rx;vz-=into*rz;}if(!f&&!s&&Math.hypot(vx,vz)<.01)vx=vz=0;ahead=sn*vx-cs*vz;side=cs*vx+sn*vz;you.vx=vx;you.vz=vz;
  const way=Math.hypot(x-you.x,z-you.z);you.x=x;you.z=z;stepped+=way;you.step+=way*.55;if(stepped>3)hint();

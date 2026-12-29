@@ -19,6 +19,7 @@ import {createPerson} from './person.js';
 import {createFollow} from './follow.js';
 import {createOtis} from './otis.js';
 import {createWay} from './otis-way.js';
+import {createGlow,lookAt} from './glow.js';
 import {open} from './castle.js';
 const UNIT=1.7/3900;
 const soft=t=>t*t*t*(t*(t*6-15)+10);
@@ -37,7 +38,7 @@ const programs=[],together=gl.getExtension('KHR_parallel_shader_compile'),wait=m
 const post=new MessageChannel(),queue=[];post.port1.onmessage=()=>queue.shift()?.();const breath=()=>new Promise(r=>{queue.push(r);post.port2.postMessage(0);});
 async function painted(){const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED)await breath();gl.deleteSync(s);}
 function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;'+COMMON.replace(/vec3 grain\(.*$/s,m=>t===gl.FRAGMENT_SHADER?m:'')+s);gl.compileShader(o);gl.attachShader(p,o);}gl.linkProgram(p);programs.push(p);return p;}
-async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));}
+async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4','filmA','filmB','filmC','from_','px','gain'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));}
 const walls=program(...WALLS),grass=program(...GRASS),wood=program(...WOOD);
 // Everything has one fixed place and faces the long side, where you sit. deskSolid is the wood; things are what is on it.
 let deskSolid=[],things=[],seat={x:0,z:4,y:1.6},LEFT=0,DEEP=1,BACK=0,solidMesh=null,flatMesh=null,bookMesh=null;const TOP=DESK.h;
@@ -97,7 +98,7 @@ function shadows(){const was=lifted;lifted=1;shade(JSON.stringify([DESK.w,DEEP,t
  for(const k of ['lie','turn_','drop'])gl.uniform1f(p.u[k],0);gl.uniform1f(p.u.wide,1);gl.uniform1f(p.u.flat_,1);gl.uniform2f(p.u.pivot,0,0);gl.uniform3f(p.u.foot,0,0,0);gl.bindVertexArray(bookMesh.vao);gl.drawArrays(gl.TRIANGLES,0,bookMesh.n);});lifted=was;}
 let seed=7;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},A=(a,b)=>a+(b-a)*rnd();
 const buffer=(data,at,n,stride,offset,div)=>{gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,n,gl.FLOAT,false,stride,offset);if(div)gl.vertexAttribDivisor(at,1);},fill=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b;};
-const quad=gl.createVertexArray();gl.bindVertexArray(quad);fill([-1,-1,1,-1,-1,1,1,1]);buffer(0,0,2,0,0);
+const quad=gl.createVertexArray();gl.bindVertexArray(quad);fill([-1,-1,1,-1,-1,1,1,1]);buffer(0,0,2,0,0);const glow=createGlow({gl,program,quad});let shine=false,film=lookAt(0,0);
 const mesh=(d,use)=>{const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),use);buffer(0,0,3,28,0);buffer(0,1,4,28,12);return {vao,b,n:d.length/7};};
 let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),soap=createBubble({gl,program,fill,linked}),chair=createChair({gl,program,fill}),mirror=createMirror({gl,program,fill});
 const floorAt=(x,z)=>isBounce(x)?bounce.floor(x,z):isBelow(x)?ground(x,z):isSoap(x)?soap.floorAt(x,z):castle.floorAt(x,z),person=createPerson({gl,program,floorAt});
@@ -109,7 +110,7 @@ const bounce=createBounce({gl,program,you,dark,door:GATE});
 // shown: how much of them is there; the mirror always shows them whole, so it has its own (whole).
 let paw=null,up=0,air=0,lifted=0,shown=0,whole=0,w=1,h=1,grainAt=0,clock=0;
 // What every painter needs to know about this picture.
-function set(p){const u=p.u;gl.useProgram(p);gl.uniform3fv(u.eye,eye);gl.uniform2f(u.size,w,h);gl.uniform1f(u.time,clock);gl.uniform1f(u.grainT,grainAt);gl.uniform3fv(u.R,R);gl.uniform3fv(u.U,U);gl.uniform3fv(u.D,D);gl.uniform2f(u.tanF,tx,ty);gl.uniform2f(u.deskHalf,DESK.w/2,DEEP/2);gl.uniform4f(u.who,you.x,you.z,(part?whole:shown)*(1-air),0);gl.uniform4f(u.pet,pet.x,pet.z,part?pet.thin&&1:pet.thin*(1-pet.air),0);{const c=chair.at;gl.uniform4f(u.perch,c.x,c.z,Math.cos(c.turn),Math.sin(c.turn));}const [a,b]=person.feet;if(u.feet&&b){gl.uniform4f(u.feet,a.x,a.z,b.x,b.z);gl.uniform2f(u.lifts,Math.max(0,1-Math.abs(a.y-a.ground)*5),Math.max(0,1-Math.abs(b.y-b.ground)*5));}}
+function set(p){const u=p.u;gl.useProgram(p);gl.uniform3fv(u.eye,eye);gl.uniform2f(u.size,w,h);gl.uniform1f(u.time,clock);gl.uniform1f(u.grainT,grainAt);if(u.filmA){const [a,b,c,d,e,f,g,h,i]=film,k=lifted;gl.uniform3f(u.filmA,a*k,b*k,c*k);gl.uniform3f(u.filmB,d*k,e*k,f*k);gl.uniform3f(u.filmC,g*k,h*k,i*k);}gl.uniform3fv(u.R,R);gl.uniform3fv(u.U,U);gl.uniform3fv(u.D,D);gl.uniform2f(u.tanF,tx,ty);gl.uniform2f(u.deskHalf,DESK.w/2,DEEP/2);gl.uniform4f(u.who,you.x,you.z,(part?whole:shown)*(1-air),0);gl.uniform4f(u.pet,pet.x,pet.z,part?pet.thin&&1:pet.thin*(1-pet.air),0);{const c=chair.at;gl.uniform4f(u.perch,c.x,c.z,Math.cos(c.turn),Math.sin(c.turn));}const [a,b]=person.feet;if(u.feet&&b){gl.uniform4f(u.feet,a.x,a.z,b.x,b.z);gl.uniform2f(u.lifts,Math.max(0,1-Math.abs(a.y-a.ground)*5),Math.max(0,1-Math.abs(b.y-b.ground)*5));}}
 // The part of the picture that something flat takes up, given its corners. Too close to tell: all of it.
 function extent(corners){let a=1,b=1,c=-1,d=-1;for(const p of corners){const r=[p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]],f=r[0]*D[0]+r[1]*D[1]+r[2]*D[2];if(f<.12)return ALL;const u=(r[0]*R[0]+r[2]*R[2])/f/tx,v=(r[0]*U[0]+r[1]*U[1]+r[2]*U[2])/f/ty;a=Math.min(a,u);c=Math.max(c,u);b=Math.min(b,v);d=Math.max(d,v);}return [Math.max(a,-1),Math.max(b,-1),Math.min(c,1),Math.min(d,1)];}
 function only([a,b,c,d]){
@@ -137,7 +138,8 @@ function otisToo(){const at=otis.state;if(!pet.thin||!inView(at.x,at.y+(pet.rear
 // The person. The mirror shows all of them, also when you look through their eyes or stand so close behind that they fade.
 function body(){otisToo();const much=part?whole:shown;if(much>0&&inView(you.x,.85+up,you.z,1.2))person.draw({set},you,much,!part&&follow.within,h/(2*ty*Math.max(.3,Math.hypot(eye[0]-you.x,eye[1]-1-up,eye[2]-you.z))));}
 const far=t=>Math.hypot(t.x-eye[0],t.up-eye[2]);
-function draw(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Math.floor(t*9)%64;
+function draw(t){film=lookAt(cam.x,cam.z);picture(t);if(shine)glow.draw(w,h,film,lifted);}
+function picture(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Math.floor(t*9)%64;
  const dpr=Math.min(sharp,devicePixelRatio);w=Math.round((canvas.clientWidth||innerWidth)*dpr);h=Math.round((canvas.clientHeight||innerHeight)*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
  const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);D[0]=sy*cp;D[1]=sp;D[2]=-cy*cp;R[0]=cy;R[2]=sy;U[0]=-sy*sp;U[1]=cp;U[2]=cy*sp;ty=Math.tan(FOV/2)*(w<h?1.15:1);tx=ty*w/h;eye[0]=cam.x;eye[1]=cam.y;eye[2]=cam.z;
  // Nearest first, walls last: nothing is painted that something else then covers.
@@ -236,7 +238,7 @@ const LOOK=30;let count=0,sum=0,bad=0,past=0,idle=0,began=0,settled=false;
 function judge(gap){if(settled)return;if(gap>250){count=sum=0;return;}if(++count<=8)return;sum+=gap;if(count<LOOK+8)return;const mean=sum/LOOK,most=Math.max(9.2,pace*1.1);count=8;sum=0;
  if(mean<=most){bad=past=idle=0;began=level;return;}
  if(past){idle=mean>past*.94?idle+1:0;if(idle>1){use(began);settled=true;return;}}
- if(++bad<2&&mean<most*1.6)return;if(level===LEVELS.length-1){settled=true;return;}
+ if(++bad<2&&mean<most*1.6)return;if(shine){shine=false;bad=0;count=0;return;}if(level===LEVELS.length-1){settled=true;return;}
  past=mean;bad=0;count=0;use(level+(mean>most*1.6?2:1));}
 // The room only draws while you are up; at the desk it costs nothing.
 function start(){if(running)return;running=true;last=0;count=sum=bad=past=idle=0;settled=false;began=level;
@@ -257,12 +259,14 @@ await castle.paint(quad);await soap.paint(quad);for(const p of programs)await li
  {lifted=shown=whole=1;for(const [x,z] of [[HALF-3,DOOR.z],[HALF+6,DOOR.z],[-HALF-10,DOOR.z],[TABLE.x+2,TABLE.z],[LAND.x,LAND.z],[MIDDLE.x,MIDDLE.z]]){Object.assign(cam,{x,y:EYE,z,yaw:isSoap(x)?-Math.PI/2:Math.PI/2,pitch:0});Object.assign(you,{x:isSoap(x)?x-2:x+2,z});person.step(0,you,{snap:true});beside();draw(0);await painted();}}
  const goal=Math.max(pace,8.3)*.8;let slow=-1;use(0);for(let k=0;k<6;k++){const at=level,c=await cost(),guess=n=>c*LEVELS[n][2]/LEVELS[at][2];if(c<=goal){if(at-1<=slow||guess(at-1)>goal*1.1)break;use(at-1);}else{slow=at;if(at===LEVELS.length-1)break;let n=at+1;while(n<LEVELS.length-1&&guess(n)>goal)n++;use(n);}}
  if(level<=slow&&level<LEVELS.length-1)use(slow+1);
+ // The glow comes on top only if there is still time for it; the sharpness is never lowered for it. If pictures come late it is also the first thing to go (judge).
+ shine=true;if(await cost()>goal*1.12)shine=false;
  if(gl.isContextLost())throw Error('No picture');
  // His paw on the desk is drawn once too, halfway out of the page.
  Object.assign(cam,deskView());way.there();for(const l of [0,.1,.3]){lifted=l;cat(0);draw(0);await painted();}
  first=level;counting=false;way.home();lifted=shown=whole=0;}
 let later;addEventListener('resize',()=>{clearTimeout(later);later=setTimeout(()=>{if(canvas.hidden||seated||broken)return;try{measure(root);}catch(error){fail(error);}},350);},{signal});
-const state=()=>({eyes:follow.eyes,shown,far:follow.far,seated,busy,rise,lifted,running,near:close,spot,thick,sharp,level,pace});
+const state=()=>({eyes:follow.eyes,shown,far:follow.far,seated,busy,rise,lifted,running,near:close,spot,thick,sharp,level,pace,glow:shine});
 const size=()=>({w:DESK.w,d:DEEP});
 const list=()=>things.map(t=>({n:t.n,x:t.x,z:t.up??t.z,w:t.w,h:t.h,a:t.a}));
-return {getUp,sitDown,jump,state,size,list,you,cam,person:person.state,otis:pet,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,use,castle:castle.moves,below:below.moves,bounce:bounce.state,bubbles:soap.state,hop:controls.hopping,ground,hold(on){hold=on;}};}
+return {getUp,sitDown,jump,state,size,list,you,cam,person:person.state,otis:pet,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,use,shine(on){shine=on;},castle:castle.moves,below:below.moves,bounce:bounce.state,bubbles:soap.state,hop:controls.hopping,ground,hold(on){hold=on;}};}

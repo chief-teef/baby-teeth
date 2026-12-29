@@ -11,7 +11,7 @@ export const DOOR={z:11,half:1.2,h:2.9,deep:.25};
 // One light: high on the left, a little behind the desk, where the painted sky is brightest. SLOPE is how far a shadow falls for each meter of height.
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
 const f=n=>n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,v2=a=>`vec2(${a.map(f)})`,RUN=Math.hypot(...SLOPE);
-export const COMMON=`uniform vec3 eye;uniform vec2 size;uniform float time,grainT;uniform highp sampler2D grainS;uniform sampler2D lawnS,windS;uniform vec2 deskHalf;uniform vec4 who,perch,pet;
+export const COMMON=`uniform vec3 eye;uniform vec2 size;uniform float time,grainT;uniform highp sampler2D grainS;uniform sampler2D lawnS,windS;uniform vec2 deskHalf;uniform vec4 who,perch,pet;uniform vec3 filmA,filmB,filmC;
 const vec3 SUN=${v3(SUN)};const vec2 SLOPE=${v2(SLOPE)},DESK=${v2([DESK.x,DESK.z])};
 // The room stays bright around you; further on the light gives out, to a murky teal and then a dim slate, never black.
 float fogged(float d){return 1.-exp(-max(0.,d-9.)/27.);}vec3 gloom(float f){return mix(vec3(.38,.48,.49),vec3(.225,.235,.3),smoothstep(.45,.97,f));}
@@ -37,7 +37,9 @@ float under(vec2 p){vec2 d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairA
 float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.6*who.z*(1.-smoothstep(.04,.3+.2*t,length(d+S*t)));}
 // The light that spills out of the two doorways: pink on the right, pale on the left.
 vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.);float x=${HALF}-abs(p.x);return (p.x>0.?vec3(.17,.01,.19):vec3(.15,.11,.13))*exp(-(dot(w,w)*1.6+x*x*.35));}
-vec3 grain(vec3 c,float a){vec4 n=texelFetch(grainS,ivec2(floor(gl_FragCoord.xy*900./size.y)+grainT*vec2(17.,31.))&255,0);return c+(n.a*2.-1.)*a+(n.rgb-.5)*.035;}`;
+vec3 grain(vec3 c,float a){// First the room's own finish (LOOKS in glow.js; all zero at the desk), then the grain, so grain is never colored or deepened.
+ c=max(c,0.);float l=min(1.,dot(c,vec3(.3,.55,.15)));vec3 m=min(c,1.);c+=(m*m*(3.-2.*m)-m)*filmA.x;c=max(vec3(0),c+(c-l)*filmA.y);c+=filmB*(1.-l)*(1.-l)+filmC*l*l;vec2 v=gl_FragCoord.xy/size-.5;c*=1.-filmA.z*smoothstep(.12,.62,dot(v,v)*1.25);
+ vec4 n=texelFetch(grainS,ivec2(floor(gl_FragCoord.xy*900./size.y)+grainT*vec2(17.,31.))&255,0);return c+(n.a*2.-1.)*a+(n.rgb-.5)*.035;}`;
 // Light on the lawn: the sky's cool light, less of it deep down, and the lamp's warm light where it reaches.
 export const LAWNLIGHT=`vec3 lit(vec3 c,float sky,float sun){return c*(vec3(.6,.56,.68)*sky+vec3(1.18,1.02,.86)*sun);}`;
 export const WALLS=['layout(location=0) in vec3 v;uniform vec3 R,U,D;uniform vec2 tanF;uniform float layer;void main(){vec3 r=v-eye;float z=dot(r,D);gl_Position=layer<.5?vec4(v.xy,1,1):vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}',LAWNLIGHT+`out vec4 o;uniform vec3 R,U,D;uniform vec2 tanF;uniform sampler2D endT,sideT,ceilT;

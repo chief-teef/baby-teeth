@@ -11,18 +11,22 @@ const json=(body,status=200,headers={})=>new Response(JSON.stringify(body),{stat
 const redirect=(location,cookies=[])=>{const headers=new Headers({Location:location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});cookies.forEach(c=>headers.append('Set-Cookie',c));return new Response(null,{status:302,headers});};
 // Fixed messages for GitHub's documented refusals; never echo its raw response.
 const signInErrors={bad_verification_code:'That sign-in was already used or expired. Open the studio address again and choose Sign in with GitHub.',incorrect_client_credentials:'GitHub no longer accepts this studio\'s key. The GitHub App owner must create a new client secret and store it in Cloudflare.',redirect_uri_mismatch:'The studio address does not match the GitHub App callback URL. The App owner must correct it.'};
-// GitHub now and then answers with something other than a yes or a no. The code is still good then, so ask again before giving up.
-async function exchange(fetcher,body){
-  let strange=false;
-  for(let turn=0;turn<4;turn++){
-    if(turn)await new Promise(r=>setTimeout(r,300*2**(turn-1)));
+const askGitHub=(fetcher,body)=>fetcher('https://github.com/login/oauth/access_token',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json','User-Agent':'Baby-Teeth-Studio'},body,signal:AbortSignal.timeout(7000)});
+// Asks GitHub the sign-in question from another part of the world. It keeps nothing, and only this Worker can reach it.
+export class SignInHelper{async fetch(request){return askGitHub(fetch,await request.text());}}
+const PLACES=['wnam','weur','enam'];
+// GitHub turns away (429) some of the addresses Cloudflare sends from, and everything on one connection leaves from the same address.
+// The code is still good then, so the next tries go out from somewhere else.
+async function exchange(fetcher,env,details){
+  const body=JSON.stringify(details);let strange=false;
+  for(let turn=0;turn<=PLACES.length;turn++){
     let status=0,type='',token=null;
-    try{const response=await fetcher('https://github.com/login/oauth/access_token',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json','User-Agent':'Baby-Teeth-Studio'},body:JSON.stringify(body),signal:AbortSignal.timeout(7000)});status=response.status;type=response.headers.get('content-type')||'';token=await response.json().catch(()=>null);if(response.ok&&token?.access_token)return token;}catch{}
+    try{const far=turn&&env.SIGN_IN_HELPER,response=far?await far.get(far.newUniqueId(),{locationHint:PLACES[turn-1]}).fetch('https://sign-in/',{method:'POST',body}):await askGitHub(fetcher,body);status=response.status;type=response.headers.get('content-type')||'';token=await response.json().catch(()=>null);if(response.ok&&token?.access_token)return token;}catch{}
     const error=typeof token?.error==='string'?token.error:'';if(Object.hasOwn(signInErrors,error))throw new HttpError(401,signInErrors[error]);strange=!!error;
     console.warn('Sign-in: no clear answer from GitHub',JSON.stringify({turn,status,type,error:error.slice(0,60)}));
   }
   if(strange)throw new HttpError(401,'GitHub sign-in failed. Try again.');
-  throw new HttpError(502,'GitHub did not answer properly. Wait a minute, then sign in again.');
+  throw new HttpError(502,'GitHub is turning the studio away right now. Wait a few minutes, then sign in again.');
 }
 const ready=env=>!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET&&env.SESSION_SECRET?.length>=32&&env.SESSIONS);
 async function session(request,env,fetcher=fetch){const id=cookie(request,SESSION);if(!id||!/^[-\w]{43}$/.test(id))return null;const data=await env.SESSIONS.get(`session:${await digest(id)}`);const value=await open(env.SESSION_SECRET,'session',data);if(!Number.isSafeInteger(value?.userId))return null;try{await verifyRepository(value.token,fetcher);return value;}catch(error){if([401,403,404].includes(error.status))return null;throw error;}}
@@ -57,7 +61,7 @@ export function createHandler(fetcher=fetch){return async function handle(reques
     }
     if(path==='/auth/callback'&&request.method==='GET'){
       const pending=await open(env.SESSION_SECRET,'oauth',cookie(request,LOGIN));if(!pending||pending.state!==url.searchParams.get('state')||!url.searchParams.get('code'))throw new HttpError(403,'Sign-in could not be verified. Start again.');
-      const token=await exchange(fetcher,{client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,code:url.searchParams.get('code'),redirect_uri:`${url.origin}/auth/callback`,code_verifier:pending.verifier,repository_id:String(REPO_ID)});
+      const token=await exchange(fetcher,env,{client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,code:url.searchParams.get('code'),redirect_uri:`${url.origin}/auth/callback`,code_verifier:pending.verifier,repository_id:String(REPO_ID)});
       const user=await github(token.access_token,'/user',{fetcher});await verifyRepository(token.access_token,fetcher);
       const ttl=Math.min(28800,token.expires_in||28800),id=random();const value=await seal(env.SESSION_SECRET,'session',{token:token.access_token,userId:user.id,login:user.login,csrf:random(),exp:Date.now()+ttl*1000});await env.SESSIONS.put(`session:${await digest(id)}`,value,{expirationTtl:ttl});
       return redirect('/',[setCookie(SESSION,id,ttl),setCookie(LOGIN,'',0)]);

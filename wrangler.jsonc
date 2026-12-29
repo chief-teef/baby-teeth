@@ -7,6 +7,22 @@
     "nodejs_compat"
   ],
   "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SIGN_IN_HELPER",
+        "class_name": "SignInHelper"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "sign-in-helper",
+      "new_sqlite_classes": [
+        "SignInHelper"
+      ]
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

@@ -168,7 +168,13 @@ test('sign-in asks again when GitHub gives no clear answer, and shows a page whe
   const ok=await run([page,'throw',good]);assert.equal(ok.asked,3);assert.equal(ok.r.status,302);assert.match(ok.r.headers.get('set-cookie'),/__Host-bt-session=/);
   const refused=await run([()=>Response.json({error:'bad_verification_code'})]);assert.equal(refused.asked,1);assert.equal(refused.r.status,401);
   const odd=await run([()=>Response.json({error:'unheard_of'}),good]);assert.equal(odd.asked,2);assert.equal(odd.r.status,302);
-  const never=await run([page]);assert.equal(never.asked,4);assert.equal(never.r.status,502);assert.match(never.r.headers.get('content-type'),/text\/html/);const text=await never.r.text();assert.match(text,/did not answer properly/);assert.match(text,/href="\/auth\/login"/);assert.doesNotMatch(text,/busy|private/);
+  const never=await run([page]);assert.equal(never.asked,4);assert.equal(never.r.status,502);assert.match(never.r.headers.get('content-type'),/text\/html/);const text=await never.r.text();assert.match(text,/turning the studio away/);assert.match(text,/href="\/auth\/login"/);assert.doesNotMatch(text,/busy|private/);
+});
+test('sign-in retries go out from other places',async()=>{
+  const f=fixture(),places=[];let here=0;f.env.SIGN_IN_HELPER={newUniqueId:()=>({}),get:(id,{locationHint})=>{places.push(locationHint);return {fetch:async(url,options)=>places.length<2?Response.json({message:'slow down'},{status:429}):Response.json({access_token:JSON.parse(options.body).code==='code'?'test-only-access-token':'',expires_in:28800})};}};
+  const handler=createHandler(async(url,options)=>{if(new URL(url).pathname!=='/login/oauth/access_token')return f.fetcher(url,options);here++;return Response.json({message:'slow down'},{status:429});});
+  const login=await handler(new Request('https://studio.example/auth/login'),f.env),state=new URL(login.headers.get('location')).searchParams.get('state');const r=await handler(new Request(`https://studio.example/auth/callback?state=${state}&code=code`,{headers:{cookie:login.headers.get('set-cookie').split(';')[0]}}),f.env);
+  assert.equal(r.status,302);assert.equal(here,1);assert.deepEqual(places,['wnam','weur']);
 });
 test('sign-in refusals explain known causes without echoing GitHub',async()=>{
   const f=fixture();for(const [error,pattern] of [['bad_verification_code',/already used or expired/],['incorrect_client_credentials',/no longer accepts/],['redirect_uri_mismatch',/callback URL/],['constructor',/Try again/],['private-detail',/Try again/]]){

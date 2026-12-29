@@ -6,7 +6,7 @@ import {isBounce,clearBounce} from './bounce.js';
 import {SOAPZONES,clearSoap} from './bubble.js';
 const f=n=>n.toFixed(4),Z=DOOR.z,IN=HALF+DOOR.deep;
 // Metres. The hall and the room run away from the doorway along x, with the doorway's middle as their middle.
-const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
+export const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
 // Where you can stand: boxes that overlap where one leads into the next (x from, to, z from, to). Then what is in the way.
 const ZONES=[[-HALF+.7,HALF-.7,.8,Infinity],[HALF-.8,IN+.4,Z-DOOR.half+.3,Z+DOOR.half-.3],[IN+.35,HALL.x1+.45,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x0+.35,ROOM.x1-.35,Z-ROOM.half+.35,Z+ROOM.half-.35],UNDER,...SOAPZONES];
 export const BOX={x:CASTLE.x,z:Z,bx:CASTLE.hx+.3,bz:CASTLE.hz+.3},PIT={x:HOLE.x,z:Z,a:HOLE.a+.2,b:HOLE.b+.2},GATE={x:CASTLE.x-1.5,z:Z};

@@ -10,7 +10,8 @@ export const LAND={x:DX-10,z:Z+1.1},UNDER=[DX-12,DX+8,Z-9,Z+9],isBelow=x=>x>60&&
 export const SOLID=[{x:DX+.03,z:Z,bx:.3,bz:GATE.half+.22},{x:CLOCK.x,z:CLOCK.z,bx:.36,bz:.42}];
 // The hill, once for walking and once for the graphics chip. Past its foot the ground falls away, so the sky begins at a near edge.
 const hill=(x,z)=>{const r=Math.hypot(x-DX,z-Z),k=Math.min(1,Math.max(0,(r-.8)/FOOT)),e=Math.min(1,Math.max(0,(r-2)/6));return TOP*(1-k*k*(3-2*k))+.13*Math.sin(x*.55+1)*Math.sin(z*.47)*e*e*(3-2*e)-.012*Math.max(0,r-9)**2;};
-const GROUND=`float hill(vec2 p){float r=length(p-vec2(${f(DX)},${f(Z)})),far=max(0.,r-9.);return ${f(TOP)}*(1.-smoothstep(0.,1.,(r-.8)/${f(FOOT)}))+.13*sin(p.x*.55+1.)*sin(p.y*.47)*smoothstep(2.,8.,r)-.012*far*far;}
+export const DOORSTEP=`vec2(${f(DX)},${f(Z)})`;
+export const GROUND=`float hill(vec2 p){float r=length(p-vec2(${f(DX)},${f(Z)})),far=max(0.,r-9.);return ${f(TOP)}*(1.-smoothstep(0.,1.,(r-.8)/${f(FOOT)}))+.13*sin(p.x*.55+1.)*sin(p.y*.47)*smoothstep(2.,8.,r)-.012*far*far;}
 // The lawn's color at a spot: green in drifts, grey between them, as in the picture. up: 0 at the roots, 1 at the tips.
 vec3 turfs(vec2 p,float up,float one){vec4 m=textureLod(lawnS,p/21.,one),k=textureLod(lawnS,p/7.+.3,one);float g=smoothstep(.36,.62,m.r*.65+k.g*.35),r=length(p-vec2(${f(DX)},${f(Z)}));vec3 c=mix(vec3(.19,.215,.2),vec3(.1,.5,.13),g*.9)*(.55+.9*k.b);
  c=mix(c*.2,c*1.25,up);c+=vec3(.05,.07,.2)*up*exp(-r*.16);c*=mix(1.,.5,smoothstep(5.,14.,r));return c*mix(1.,.25,smoothstep(13.,20.,r));}`;

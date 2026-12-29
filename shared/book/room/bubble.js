@@ -59,6 +59,8 @@ void main(){${THROUGH}
  else{vec2 p=vec2(abs(nor.x)>.5?at.z:at.x,abs(nor.y)>.5?at.z:at.y);float into=clamp((at.z-${f(END)})/${f(EXIT.deep)},0.,1.),px=max(fwidth(p.x),fwidth(p.y)),cell=max(.006,px*1.3);vec4 n=texelFetch(grainS,ivec2(floor(p/cell)+grainT*vec2(13.,29.))&255,0);vec4 m=texture(soapS,p/2.3+vec2(0,time*.01));
   c=mix(vec3(.40,.17,.30),vec3(.24,.07,.19),smoothstep(.0,2.2,at.y+(m.g-.5)));c*=.55+.9*n.r;c+=vec3(.45,.2,.42)*step(.93,n.g)*.8;float line=abs(m.a-.5+.08*(m.g-.5));c+=vec3(.75,.08,.35)*(1.-smoothstep(.004,.02,line))*step(.55,m.r)*.6;if(kind==6)c*=mix(1.15,.8,into);}
  c=mix(c,gloom(away),away);o=vec4(grain(c,.055),1);}`];
+// The soft lights along the path, as they fall on a body (lamps.js): where, how far along the path, and the color, a little paler than the stars'.
+const TINTS=[[1,.62,.34],[1,.2,.86],[.55,.36,1],[1,.8,.2],[.32,.74,1],[1,.34,.62]];
 // Flat things on the floor: shadows, soft light and stars. spot: where and how large; look: kind, color, its place along the path, its turn.
 const MARK=[`layout(location=0) in vec2 v;layout(location=1) in vec4 spot;layout(location=2) in vec4 look;${VIEW}out vec3 at;out vec2 q;flat out vec4 k;void main(){q=v;k=look;float C=cos(look.w),S=sin(look.w);vec2 p=v*spot.zw;at=vec3(spot.x+p.x*C-p.y*S,.004+.0015*look.x,spot.y+p.x*S+p.y*C);gl_Position=seen(at);}`,
 `in vec3 at;in vec2 q;flat in vec4 k;out vec4 o;
@@ -131,6 +133,7 @@ function marks(){const d=[];for(const [n,x,z,l,a] of LYING){const F=FISH[n],h=l*
  for(let i=0;i<15;i++){const t=(i+.5)/15,[x,z]=way(t);d.push(x+A(-.2,.2),z+A(-.2,.2),A(1.05,1.5),A(1.05,1.5),1,i%6,t,0);}
  const put=[];for(let i=0,tries=0;i<120&&tries<6000;tries++){const t=rnd(),[x,z]=way(t),X=x+(rnd()+rnd()-1)*1.1,Y=z+(rnd()+rnd()-1)*.8,big=i<24,r=big?A(.16,.27):i<66?A(.08,.13):A(.035,.06),kind=big?(i%4?2:3):i<66?(i%3?3:2):4;if(Y>END-.3||X>ROOM.x0-.1||put.some(p=>Math.hypot(p[0]-X,p[1]-Y)<(p[2]+r)*1.12))continue;put.push([X,Y,r]);d.push(X,Y,r*3.3,r*3.3,kind,kind===4?(i%2?0:4):[1,0,3,2,4,1,5,2][i%8],t,A(0,6.28));i++;} hall(d);
  return d;}
+export const HALOS=[...Array.from({length:11},(_,i)=>{const from=-HALF-.12,to=ROOM.x0+.05,long=from-to,t=(i+.6)/11,x=from-t*long;return {x,z:Z+.28*Math.sin((x-to)*.75),t:-(1-t)*long/13.5,c:TINTS[i%6]};}),...Array.from({length:15},(_,i)=>{const t=(i+.5)/15,[x,z]=way(t);return {x,z,t,c:TINTS[i%6]};})];
 // A net over the drawing, one for each side that can be seen. Its outermost points are pulled in onto the outline, so the two sides meet without a gap. alpha(x, y): the drawing's thickness there.
 function fish(n,alpha){const [x,y,w,h,thick]=FISH[n],I=n==='girl'?72:44,J=n==='girl'?64:n==='disc'||n==='tail'?36:18,d=[],e=4,at=(i,j)=>[x-e+i/I*(w+e*2),y-e+j/J*(h+e*2)],inside=(X,Y)=>alpha(X,Y)>.2,net=[];
  for(let j=0;j<=J;j++)for(let i=0;i<=I;i++){const p=at(i,j);if(inside(...p)){net.push(p);continue;}let X=0,Y=0,c=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const q=at(i+a,j+b);if(inside(...q)){X+=q[0];Y+=q[1];c++;}}if(!c||!inside(X/c,Y/c)){net.push(c?p:null);continue;}let o=p,q=[X/c,Y/c];for(let k=0;k<9;k++){const m=[(o[0]+q[0])/2,(o[1]+q[1])/2];if(inside(...m))q=m;else o=m;}net.push(o);}

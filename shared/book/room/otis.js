@@ -4,6 +4,7 @@ import {BONES,JOINTS as J,PARENT,KIND,EYE,NOSE,SCALE} from './otis-rig.js';
 import {ART} from '../art-version.js';
 import {DESK} from './shaders.js';
 import {GATES,LIGHT,mul,put,rx,ry,rz,add,sub,size,aim} from './person.js';
+import {LAMPS,shineStars} from './lamps.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),v2=a=>`vec2(${a.map(f)})`,v3=a=>`vec3(${a.map(f)})`;
 const CAT=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec4 more;
 uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];uniform vec3 foot;uniform float layer;out vec3 at,nor,rest,back;out vec2 q;out float long_;flat out int kind;
@@ -50,6 +51,7 @@ vec3 coat(vec3 p){float m=abs(p.x),n1=soft_(p*vec3(26.,18.,26.)),n2=soft_(p*vec3
    c=mix(c,h,head);dark*=1.-head;}
   c=mix(c,rust,dark);c=mix(c,c*vec3(.93,.85,.76),back_*.5*(1.-head));}
  return c*(.83+.34*hair);}
+${LAMPS}
 void main(){float away=0.;${GATES}
  float far=length(at-eye);if(thin<1.&&texelFetch(grainS,ivec2(gl_FragCoord.xy)&255,0).g>=thin)discard;away=eye.x>60.?0.:fogged(far);
  // While you sit down or get up his arm wears the page's own drawing of it, thrown onto it from where your eyes are when you sit.
@@ -70,6 +72,7 @@ void main(){float away=0.;${GATES}
 ${LIGHT}
  vec3 c=base*l;float rim=pow(1.-face_,2.5);
  c+=gloss*pow(max(0.,dot(r,mix(SUN,normalize(vec3(-.35,.8,.35)),inside_))),hard)*.8+gloss*.08*max(0.,r.y);
+ c+=hue_*(.05+.34*rim)*shade_;
  // Light catches in the soft edge of his fur.
  if(kind==${KIND.fur})c+=rim*(base+.12)*mix(vec3(.55,.42,.30)*(.35+.65*sun),vec3(.42,.16,.4),inside_)*shade_*(.4+.6*layer);
  c+=mix(vec3(0),spill(at),(1.-inside_)*(1.-below))*.5+glow*.8;c=mix(c,grade(c),.8);
@@ -139,7 +142,7 @@ export function createOtis({gl,program,ground}){const paint=program(...CAT),spot
    if(desk&&w.rear)s.go=0;pose(w,still,desk);},
   reach:REACH,
   // thin: how much of him is there. dots: how many on the screen to a metre of him. shade: whether the floor needs a dark patch from us.
-  draw({set},{thin=1,dots=300,shade=false,drawn=0,page=null,from=null}={}){if(!mesh||thin<=0)return;const m=mesh.parts[dots<300?2:dots<520?1:0];set(paint);gl.uniform4fv(paint.u.bones,M);gl.uniform3f(paint.u.foot,s.x,s.low,s.z);gl.uniform1f(paint.u.thin,thin);gl.uniform2f(paint.u.lifts,s.blink,0);gl.uniform1f(paint.u.wide,clamp(dots*.42,120,380));gl.uniform1i(paint.u.pawT,15);gl.uniform1f(paint.u.drawn,drawn);if(drawn){gl.uniform4f(paint.u.page,page.x,page.z,page.w,page.h);gl.uniform3f(paint.u.from,from.x,from.y,from.z);}gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
+  draw({set,time=0},{thin=1,dots=300,shade=false,drawn=0,page=null,from=null}={}){if(!mesh||thin<=0)return;const m=mesh.parts[dots<300?2:dots<520?1:0];set(paint);shineStars(gl,paint.u,s.x,s.z,time);gl.uniform4fv(paint.u.bones,M);gl.uniform3f(paint.u.foot,s.x,s.low,s.z);gl.uniform1f(paint.u.thin,thin);gl.uniform2f(paint.u.lifts,s.blink,0);gl.uniform1f(paint.u.wide,clamp(dots*.42,120,380));gl.uniform1i(paint.u.pawT,15);gl.uniform1f(paint.u.drawn,drawn);if(drawn){gl.uniform4f(paint.u.page,page.x,page.z,page.w,page.h);gl.uniform3f(paint.u.from,from.x,from.y,from.z);}gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
    const go=(a,b)=>gl.drawElements(gl.TRIANGLES,(b-a)*3,gl.UNSIGNED_SHORT,a*6),many=dots<90?2:dots<200?4:dots<300?5:dots<520?7:SHELLS;
    // The tips first: what they cover is then not painted again underneath.
    for(let i=many;i>0;i--){gl.uniform1f(paint.u.layer,i/many);go(m[0],m[1]);}gl.uniform1f(paint.u.layer,0);go(m[0],m[3]);gl.disable(gl.CULL_FACE);

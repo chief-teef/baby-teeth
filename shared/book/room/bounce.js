@@ -4,8 +4,10 @@ import {EYE,DOOR} from './shaders.js';
 const f=n=>n.toFixed(4),Z=DOOR.z;
 // Metres. It lies far off along x, past the hill. R: from the middle to the walls, F: to the edge of the floor, past which
 // it only goes down, RIM: the fat tube along that edge, H: up to the spiral, OUT: where your feet must get to.
-const X=400,R=62,F=46,RIM=1.25,H=60,OUT=51,DOWN=-55,CELL=4,LUMP=.72,STEP=.5,TUBES=56,BULGE=1.7,FROM=20;
+const X=400,R=62,F=46,RIM=1.25,H=60,OUT=51,DOWN=-55,LUMP=.72,STEP=.5,TUBES=56,BULGE=1.7,FROM=20;
 export const isBounce=x=>x>200;
+// How wide one pad of the quilt is.
+export const CELL=4;
 // The cones: middle, width at the foot, height, which color (3 pink, 4 pale blue, 5 dark blue).
 const CONES=[[17,-9,3.8,15,3],[24,9,3,11,4],[9,-23,3.2,12,4],[-13,-16,4.2,19,5],[-22,3,3.4,14,3],[-12,19,3.1,11,4],[9,23,4.2,18,3],[33,-15,4.8,27,4],[34,18,4.6,24,3],[-3,-36,5,30,3],[-32,-16,4.8,25,4],[-29,20,5,31,5],[2,37,4.6,24,4]].map(([x,z,r,h,kind])=>({x:X+x,z:Z+z,r,h,kind}));
 // How wide a cone is at a height: a rounded foot, then a taper to the tip that swells a little.

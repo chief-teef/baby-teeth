@@ -3,6 +3,7 @@
 import {BONES,JOINTS,PARENT,KIND} from './person-rig.js';
 import {HALF,DOOR,DESK} from './shaders.js';
 import {END} from './exit.js';
+import {LAMPS,shineStars} from './lamps.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 // Seen through a doorway, nothing of a body shows beside it. at: the point, eye: where you look from.
 export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(DOOR.z)})>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
@@ -21,7 +22,9 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  // On the hill: a blue night from above, bands of violet behind the door, green off the grass.
  day=mix(day,vec3(.5,.5,.64)+vec3(.1,.12,.3)*n.y+vec3(.24,.06,.16)*max(0.,n.z)+vec3(.04,.24,.08)*max(0.,-n.y+.25)+vec3(.24,.23,.3)*face_*face_,below);
  // Airbrushed: the side away from the light melts into a colored dark.
- float turn=mix(smoothstep(-.55,.35,s),smoothstep(-.7,.5,n.y*.5+dot(n,normalize(vec3(-.4,.2,.6)))),max(inside_,below));vec3 l=mix(day,night,inside_)*mix(shadow*.75+.25,vec3(1),.45+.55*turn)*hollow;`;
+ float turn=mix(smoothstep(-.55,.35,s),smoothstep(-.7,.5,n.y*.5+dot(n,normalize(vec3(-.4,.2,.6)))),max(inside_,below));vec3 l=mix(day,night,inside_)*mix(shadow*.75+.25,vec3(1),.45+.55*turn)*hollow;
+ // The colored lamps of the room, on top; the room's own even light steps back a little for them, so nothing burns out.
+ vec3 hue_=lampsOn(at,n,inside_,soap,below)*mix(.35,1.,dim);l=l*(1.-.45*min(1.,max(hue_.r,max(hue_.g,hue_.b))))+hue_*1.05;`;
 // Where the eyes are, standing: as high as the author's own, in these boots.
 export const LOOK=[0,1.495,.1];
 export const PERSON=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec2 a;layout(location=5) in vec4 more;
@@ -38,6 +41,7 @@ void main(){vec3 p=v*(32767./16000.);kind=int(more.x*255.+.5);q=a*(32767./4000.)
  if(ink>0.){float fat=clamp(far*tanF.y/size.y*2.5,.0009,.02)*(.62+.62*sin(p.x*61.+p.y*47.+sin(p.y*31.+p.z*53.)*2.)*sin(p.y*23.+p.z*37.)+.28);if(kind==${K.ink}||kind==${K.metal}||kind==${K.lace}||kind==${K.nail})fat*=.45;if(kind==${K.star})fat*=.75;at+=nor*fat;r=at-eye;}
  float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.08,d);}`,
 `in vec3 at,nor,rest,back;in vec2 q;in vec3 tone;flat in int kind;out vec4 o;uniform float ink,thin;uniform sampler2D faceT;uniform vec3 foot;
+${LAMPS}
 float hash(vec2 p){return texelFetch(grainS,ivec2(floor(p))&255,0).r;}
 float soft_(vec2 p){vec2 i=floor(p),t=p-i;t=t*t*(3.-2.*t);return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),t.x),t.y);}
 // A brush line along x that swells, thins out and breaks.
@@ -87,6 +91,8 @@ ${LIGHT}
  vec3 skyc=mix(vec3(.42,.6,.62),mix(mix(vec3(.95,.12,.8),vec3(.95,.8,.85),soap),vec3(.36,.32,.8),below),max(inside_,below)),low_=mix(mix(vec3(.5,.2,.5),vec3(.1,.34,.14),below),mix(vec3(.95,.1,.75),vec3(.4,.82,1.),soap),inside_);c+=(r.y>0.?mix(skyc*.5,skyc,r.y):mix(skyc*.4,low_*.7,min(1.,-r.y*1.5)))*gloss*(.1+.55*rim)*shade_;
  vec3 lamp_=mix(SUN,normalize(vec3(-.35,.8,.35)),inside_);c+=vec3(1.,.95,.96)*gloss*pow(max(0.,dot(r,lamp_)),hard)*(.3+.7*shade_)*mix(sun+.2,mix(.8,.4,below),max(inside_,below))*.8;
  if(kind==${K.knit}||kind==${K.rib}){float lit=mix(smoothstep(-.25,.75,s)*mix(.45,1.,sun),smoothstep(-.5,.7,n.y*.5+dot(n,normalize(vec3(-.4,.2,.6)))),max(inside_,below));c*=mix(vec3(.95,.86,1.1),mix(vec3(1.42,1.22,1.3),vec3(1.35,1.2,1.45),inside_),lit)*mix(.5,1.,dim);}
+ // Dark wool and leather hardly show color, so it also catches on their surface.
+ c+=hue_*(.10+.34*min(rim,.55)+.25*gloss)*shade_;
  c+=sheen*rim*mix(vec3(.3,.26,.34)*(.35+.65*max(0.,s+.4)),vec3(.5,.12,.55),inside_)*(base+.15)*shade_*1.6;
  c+=mix(vec3(0),spill(at),(1.-inside_)*(1.-below))*.6+glow;c=mix(c,vec3(.035,.012,.04),line*.9);c=mix(c,grade(c),.8);
  o=vec4(grain(mix(c,gloom(away),away),mix(.035,.085,smoothstep(.0,.6,dot(c,vec3(.33))))),1);}`];
@@ -160,6 +166,6 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   state:()=>({yaw:s.yaw,phase:s.phase,go:s.go,run:s.run,clock:s.clock,swing:[...s.swing],feet:s.feet,head:s.head,hips:s.top}),
   get feet(){return s.feet;},get yaw(){return s.yaw;},set yaw(v){s.yaw=v;},get push(){return s.push;},get head(){return s.head;},get bob(){return s.go*(s.top-s.base-J.pelvis[1]+.03);},
   // thin: how much of them is there, 1 all. eyes: seen through their own eyes, so without the head. dots: how many on the screen to a metre of them.
-  draw({set},you,thin=1,eyes=false,dots=999){if(!mesh||thin<=0)return;set(paint);gl.uniform4fv(paint.u.bones,M);gl.uniform3fv(paint.u.swing,s.swing);gl.uniform3f(paint.u.foot,you.x,0,you.z);gl.uniform1f(paint.u.thin,thin);gl.uniform1i(paint.u.faceT,11);gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
+  draw({set,time=0},you,thin=1,eyes=false,dots=999){if(!mesh||thin<=0)return;set(paint);shineStars(gl,paint.u,you.x,you.z,time);gl.uniform4fv(paint.u.bones,M);gl.uniform3fv(paint.u.swing,s.swing);gl.uniform3f(paint.u.foot,you.x,0,you.z);gl.uniform1f(paint.u.thin,thin);gl.uniform1i(paint.u.faceT,11);gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
    const m=dots<230?mesh.tiny:dots<300?mesh.far:mesh.near,from=eyes?m.body:m.from,go=()=>gl.drawElements(gl.TRIANGLES,m.end-from,gl.UNSIGNED_INT,from*4);gl.uniform1f(paint.u.ink,0);go();gl.cullFace(gl.FRONT);gl.uniform1f(paint.u.ink,1);go();gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);}
  };}

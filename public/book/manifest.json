@@ -1392,7 +1392,7 @@
     "layer": "teeth",
     "license": "CC0-1.0",
     "source": "Original procedural artwork; scripts/art",
-    "sha256": "1476c8ce46ca0c417146341731721e8172cfccaf7b50296bfca89c3ad47fa8a0"
+    "sha256": "b5ebeb8325bdd385892b46225d2f816af11df7058ce1398d4825fd37f849ed9a"
   },
   {
     "file": "teeth-shadow.png",
@@ -1412,7 +1412,7 @@
     "layer": "teeth-shadow",
     "license": "CC0-1.0",
     "source": "Cast shadow of teeth",
-    "sha256": "835ea275d65370ee686f3acce6b44021cdf5b3c847d7e7da33ba28f8fc503b93"
+    "sha256": "45ebb3f792286c5964c95054c0e6a54a8ee45367e4027dcdd21295858ea0e9e4"
   },
   {
     "file": "lighter-shadow.png",

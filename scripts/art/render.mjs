@@ -34,8 +34,8 @@ export function renderSolid(options){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=0;const c=[0,0,0];for(let k=0;k<4;k++){const o=((y*2+(k>>1))*big.width+x*2+(k&1))*4,v=big.data[o+3];a+=v;for(let q=0;q<3;q++)c[q]+=big.data[o+q]*v;}const o=(y*W+x)*4;if(a)for(let q=0;q<3;q++)out[o+q]=Math.round(c[q]/a);out[o+3]=Math.round(a/4);}
  return {data:out,width:W,height:H};
 }
-function solidPass({width,height,density=2,parts,tilt=0,alpha=1,outline=null,far=60,ambient=.3,shadow=.45}){
- const W=Math.round(width*density),H=Math.round(height*density),out=Buffer.alloc(W*H*4),a=tilt*Math.PI/180,ct=Math.cos(a),st=Math.sin(a),cy=height/2;
+function solidPass({width,height,density=2,parts,tilt=0,alpha=1,outline=null,far=60,ambient=.3,shadow=.45,seams=null}){
+ const W=Math.round(width*density),H=Math.round(height*density),out=Buffer.alloc(W*H*4),ids=seams&&new Int16Array(W*H),a=tilt*Math.PI/180,ct=Math.cos(a),st=Math.sin(a),cy=height/2;
  const view=(x,y,z)=>[x,cy+(y-cy)*ct-z*st,(y-cy)*st+z*ct],ramps=new Map(),colors=r=>{let v=ramps.get(r);if(!v)ramps.set(r,v=r.map(hex));return v;};
  const solids=parts.map(part=>part.bump?p=>part.shape(p)-part.bump(p):part.shape);
  const field=p=>{let d=Infinity;for(const s of solids)d=Math.min(d,s(p));return d;};
@@ -45,7 +45,7 @@ function solidPass({width,height,density=2,parts,tilt=0,alpha=1,outline=null,far
   for(let s=0;s<140&&z>-far;s++){p=view(x,y,z);const d=field(p);if(d<.012){hit=true;break;}z-=Math.max(d*.8,.01);}
   if(!hit)continue;
   const e=.06,n=unit([field([p[0]+e,p[1],p[2]])-field([p[0]-e,p[1],p[2]]),field([p[0],p[1]+e,p[2]])-field([p[0],p[1]-e,p[2]]),field([p[0],p[1],p[2]+e])-field([p[0],p[1],p[2]-e])]);
-  let k=0,best=Infinity;solids.forEach((s,index)=>{const d=s(p);if(d<best){best=d;k=index;}});const part=parts[k];
+  let k=0,best=Infinity;solids.forEach((s,index)=>{const d=s(p);if(d<best){best=d;k=index;}});const part=parts[k];if(ids)ids[j*W+i]=k+1;
   let open=0;for(let s=1;s<=4;s++){const l=s*.9;open+=(l-Math.max(0,field([p[0]+n[0]*l,p[1]+n[1]*l,p[2]+n[2]*l])))/l/(s+1);}const occlusion=clamp(1-open*.55,.3,1);
   let lit=1;if(shadow)for(let t=.5;t<14;){const d=field([p[0]+world[0]*t,p[1]+world[1]*t,p[2]+world[2]*t]);if(d<.02){lit=0;break;}lit=Math.min(lit,7*d/t);t+=clamp(d,.25,1.5);}
   const diffuse=Math.max(0,n[0]*world[0]+n[1]*world[1]+n[2]*world[2])*mix(1-shadow,1,lit),facing=Math.max(0,n[0]*eye[0]+n[1]*eye[1]+n[2]*eye[2]);
@@ -54,6 +54,8 @@ function solidPass({width,height,density=2,parts,tilt=0,alpha=1,outline=null,far
   const c=shade(ramp,tone),o=(j*W+i)*4;
   out[o]=c[0];out[o+1]=c[1];out[o+2]=c[2];out[o+3]=Math.round(255*(typeof part.alpha==='function'?part.alpha(n,facing,spec):part.alpha??alpha));
  }
+ // seams: a dark line wherever one part passes in front of another, so piled things stay separate.
+ if(ids){const ink=hex(seams),t=Math.max(1,Math.round(density/5));for(let y=0;y<H-t;y++)for(let x=0;x<W-t;x++){const v=ids[y*W+x],r=ids[y*W+x+t],b=ids[(y+t)*W+x];if(v&&(r&&r!==v||b&&b!==v)){const o=(y*W+x)*4;for(let c=0;c<3;c++)out[o+c]=Math.round(mix(out[o+c],ink[c],.8));}}}
  if(outline)drawOutline(out,W,H,hex(outline),.8,Math.max(1,Math.round(density/5)));
  return {data:out,width:W,height:H};
 }

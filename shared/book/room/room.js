@@ -3,10 +3,13 @@ import {deskLayout,fitCamera} from '../camera.js';
 import {ART as VERSION} from '../art-version.js';
 import ART from './desk.json';
 const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href};
-import {COMMON,WALLS,WOOD,TOY,CARD,CAST,EYE,DESK,FOV,HALF,DOOR} from './shaders.js';
+import {COMMON,WALLS,WOOD,TOY,CARD,CAST,EYE,DESK,STOOL,MIRROR,FOV,HALF,DOOR} from './shaders.js';
 import {GRASS,createLawn} from './grass.js';
 import {deskShade} from './light.js';
 import {createControls} from './controls.js';
+import {createStool} from './stool.js';
+import {createMirror} from './mirror.js';
+import {between} from './see.js';
 import {createCastle,PIT} from './castle.js';
 import {createBelow,isBelow,LAND} from './below.js';
 const UNIT=1.7/3900;
@@ -75,8 +78,8 @@ async function solids(url){const packed=await (await got(url)).arrayBuffer(),rea
  for(;;){while(!ready.length&&!done)await new Promise(r=>{wake=r;});if(bad)throw bad;const t=ready.shift();if(!t)break;TOYS[t.n]={...t,body:upload(t.body),glass:t.glass&&upload(t.glass)};await breath();}helper?.terminate();}
 const cardMesh=gl.createVertexArray(),cardData=gl.createBuffer();
 // Is any of a ball of this size, standing here, in the picture?
-const eye=[0,0,0],D=[0,0,0],R=[0,0,0],U=[0,0,0];let ty=1,tx=1;
-function inView(x,y,z,r){const a=x-eye[0],b=y-eye[1],c=z-eye[2],f=a*D[0]+b*D[1]+c*D[2];return f>-r&&Math.abs(a*R[0]+c*R[2])<f*tx+r*Math.hypot(1,tx)&&Math.abs(a*U[0]+b*U[1]+c*U[2])<f*ty+r*Math.hypot(1,ty);}
+const eye=[0,0,0],D=[0,0,0],R=[0,0,0],U=[0,0,0];let ty=1,tx=1,part=null;const ALL=[-1,-1,1,1];// part: the part of the picture that is being drawn, when it is only the mirror
+function inView(x,y,z,r){const a=x-eye[0],b=y-eye[1],c=z-eye[2],f=a*D[0]+b*D[1]+c*D[2];const [x0,y0,x1,y1]=part||ALL;return f>-r&&between(a*R[0]+c*R[2],f,x0*tx,x1*tx,r)&&between(a*U[0]+b*U[1]+c*U[2],f,y0*ty,y1*ty,r);}
 function settle(p,t){const s=Math.min(23.999,lifted*24),i=Math.floor(s),k=s-i,a=t.toy.poses[i],b=t.toy.poses[i+1],mid=a[1]+(b[1]-a[1])*k,low=a[0]+(b[0]-a[0])*k;gl.uniform1f(p.u.lie,Math.PI/2+(t.toy.rest-Math.PI/2)*lifted);gl.uniform1f(p.u.flat_,.02+.98*lifted);gl.uniform1f(p.u.wide,t.w);gl.uniform1f(p.u.drop,low*t.w);gl.uniform2f(p.u.pivot,0,(-t.toy.tall/2*(1-lifted)+mid*lifted)*t.w);gl.uniform3f(p.u.foot,t.x,TOP+.002,t.z+(t.up-t.z)*lifted);gl.uniform1f(p.u.turn_,t.a);}
 // The toys' shadows on the desk, as they fall once everything stands. Drawn again only when something has moved.
 const cast=program(...CAST),shade=deskShade(gl,cast);
@@ -86,15 +89,21 @@ let seed=7;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,
 const buffer=(data,at,n,stride,offset,div)=>{gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,n,gl.FLOAT,false,stride,offset);if(div)gl.vertexAttribDivisor(at,1);},fill=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b;};
 const quad=gl.createVertexArray();gl.bindVertexArray(quad);fill([-1,-1,1,-1,-1,1,1,1]);buffer(0,0,2,0,0);
 const mesh=(d,use)=>{const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),use);buffer(0,0,3,28,0);buffer(0,1,4,28,12);return {vao,b,n:d.length/7};};
-let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked});
+let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),stool=createStool({gl,program,fill}),mirror=createMirror({gl,program,fill});
 const you={x:0,y:EYE,z:8.2,yaw:0,pitch:.02,vx:0,vz:0,step:0};
 const below=createBelow({gl,program,fill,quad,rnd,you,dark,pit:PIT,beside:()=>({x:DESK.x,y:EYE,z:DESK.z+DEEP/2+.9,yaw:0,pitch:-.35})});
 let lifted=0,w=1,h=1,grainAt=0,clock=0;
 // What every painter needs to know about this picture.
 function set(p){const u=p.u;gl.useProgram(p);gl.uniform3fv(u.eye,eye);gl.uniform2f(u.size,w,h);gl.uniform1f(u.time,clock);gl.uniform1f(u.grainT,grainAt);gl.uniform3fv(u.R,R);gl.uniform3fv(u.U,U);gl.uniform3fv(u.D,D);gl.uniform2f(u.tanF,tx,ty);gl.uniform2f(u.deskHalf,DESK.w/2,DEEP/2);}
-// Limits drawing to the part of the picture the doorway takes up. Too close to tell: all of it.
-function doorway(){let a=1,b=1,c=-1,d=-1;for(const y of [-.1,DOOR.h+.2])for(const z of [-DOOR.half-.2,DOOR.half+.2]){const r=[HALF-eye[0],y-eye[1],DOOR.z+z-eye[2]],f=r[0]*D[0]+r[1]*D[1]+r[2]*D[2];if(f<.3)return;const u=(r[0]*R[0]+r[2]*R[2])/f/tx,v=(r[0]*U[0]+r[1]*U[1]+r[2]*U[2])/f/ty;a=Math.min(a,u);c=Math.max(c,u);b=Math.min(b,v);d=Math.max(d,v);}
+// The part of the picture that something flat takes up, given its corners. Too close to tell: all of it.
+function extent(corners){let a=1,b=1,c=-1,d=-1;for(const p of corners){const r=[p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]],f=r[0]*D[0]+r[1]*D[1]+r[2]*D[2];if(f<.12)return ALL;const u=(r[0]*R[0]+r[2]*R[2])/f/tx,v=(r[0]*U[0]+r[1]*U[1]+r[2]*U[2])/f/ty;a=Math.min(a,u);c=Math.max(c,u);b=Math.min(b,v);d=Math.max(d,v);}return [Math.max(a,-1),Math.max(b,-1),Math.min(c,1),Math.min(d,1)];}
+function only([a,b,c,d]){
  const at=(n,s)=>Math.max(0,Math.min(s,Math.round((n*.5+.5)*s))),x=at(a,w),y=at(b,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,at(c,w)-x,at(d,h)-y);}
+const doorway=()=>{const [a,b,c,d]=extent([-.1,DOOR.h+.2].flatMap(y=>[-DOOR.half-.2,DOOR.half+.2].map(z=>[HALF,y,DOOR.z+z]))),[x,y,X,Y]=part||ALL;only([Math.max(a,x),Math.max(b,y),Math.min(c,X),Math.min(d,Y)]);};
+const GLASS=[MIRROR.low,MIRROR.arch+MIRROR.half].flatMap(y=>[-MIRROR.half,MIRROR.half].map(x=>[MIRROR.x+x,y,.012])),PANE=[(MIRROR.low+MIRROR.arch+MIRROR.half)/2,(MIRROR.arch+MIRROR.half-MIRROR.low)/2+.3];
+// The mirror: everything once more with your eyes behind the glass, only where the glass is. What is painted around the round top the wall covers later.
+function reflect(){const box=extent(GLASS);if(box[2]-box[0]<.004||box[3]-box[1]<.004)return;const turn=()=>{for(const v of [eye,D,R,U])v[2]=-v[2];};
+ part=box;only(box);turn();gl.frontFace(gl.CW);view(false,false);turn();gl.frontFace(gl.CCW);only(box);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);part=null;mirror.glass(set);}
 const far=t=>Math.hypot(t.x-eye[0],t.up-eye[2]);
 function draw(t,moving=0){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Math.floor(t*9)%64;
  const dpr=Math.min(sharp,devicePixelRatio);w=Math.round((canvas.clientWidth||innerWidth)*dpr);h=Math.round((canvas.clientHeight||innerHeight)*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -103,16 +112,21 @@ function draw(t,moving=0){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet
  gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(.1,.2,.3,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  if(isBelow(eye[0])){below.draw({set,inView,eye,thick});return;}
  // Past the doorway you are among other walls, and the endless room is only what shows through it.
- const past=eye[0]>HALF,door=inView(HALF,DOOR.h/2,DOOR.z,1.95),here=!past||door;if(past)castle.draw({set,inView});
+ const past=eye[0]>HALF,here=!past||inView(HALF,DOOR.h/2,DOOR.z,1.95),glass=here&&inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();if(past)castle.draw({set,inView});view(here,past,glass);}
+// The endless room and what stands in it, seen from eye. In the mirror nothing of the mirror itself is drawn, and toys are far enough off to be drawn coarsely.
+function view(here,past,glass){const door=inView(HALF,DOOR.h/2,DOOR.z,1.95);if(part)here=true;
  const desk=here&&inView(DESK.x,TOP/2,DESK.z,Math.hypot(DESK.w,DEEP,TOP)/2+.1);const most=lifted<1?4.4:1.3;seen.length=glazed.length=0;
  if(desk)for(const t of things)if(t.toy&&inView(t.x,TOP,t.up,t.w*t.reach)){
   // The size of one of its squares in picture points decides how finely it is drawn; a little slack keeps it from flickering between two. While they fill out you can't look closely.
+  if(part){seen.push(t);if(t.toy.glass&&lifted>0)glazed.push(t);continue;}
   const px=t.w*t.toy.body.edge*h/(2*ty)/Math.max(.1,Math.hypot(t.x-eye[0],TOP-eye[1],t.up-eye[2]));while(t.fine<2&&px*2**(t.fine+1)<most)t.fine++;while(t.fine&&px*2**t.fine>most*1.2)t.fine--;seen.push(t);if(t.toy.glass&&lifted>0)glazed.push(t);}
+ if(here&&inView(DESK.x+STOOL.x,STOOL.h/2,DESK.z+DEEP/2+STOOL.out,.36))stool.draw(set);
  if(desk){set(wood);gl.uniform1i(wood.u.deskT,3);gl.uniform1i(wood.u.woodT,4);gl.uniform1f(wood.u.up,lifted);gl.uniform1f(wood.u.flat_,.02+.98*lifted);gl.bindVertexArray(solidMesh.vao);gl.drawArrays(gl.TRIANGLES,0,solidMesh.n);gl.bindVertexArray(bookMesh.vao);gl.drawArrays(gl.TRIANGLES,0,bookMesh.n);}
- if(seen.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,0);gl.enable(gl.CULL_FACE);for(const t of seen){settle(toy,t);gl.bindVertexArray(t.toy.body.vao);paint(t.toy.body,t.fine);}gl.disable(gl.CULL_FACE);}
+ if(seen.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,0);gl.enable(gl.CULL_FACE);for(const t of seen){settle(toy,t);gl.bindVertexArray(t.toy.body.vao);paint(t.toy.body,part?2:t.fine);}gl.disable(gl.CULL_FACE);}
+ if(glass)mirror.frame(set);
  const wall=()=>{set(walls);gl.uniform1i(walls.u.endT,0);gl.uniform1i(walls.u.sideT,1);gl.uniform1i(walls.u.ceilT,2);};
- if(door&&!past){wall();gl.uniform1f(walls.u.layer,1);castle.rim();doorway();castle.draw({set,inView});gl.disable(gl.SCISSOR_TEST);}
- if(here){lawn.draw({set,eye,D,R,U,ty,w,h,thick});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+ if(door&&!past){wall();gl.uniform1f(walls.u.layer,1);castle.rim();doorway();castle.draw({set,inView});if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
+ if(here){lawn.draw({set,eye,D,R,U,ty,w,h,thick:part?thick*.45:thick,part:part||ALL});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
  if(desk){set(wood);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flatMesh.vao);gl.drawArrays(gl.TRIANGLES,0,flatMesh.n);
  // Glass last, farthest jar first: the far wall, then the near one.
  if(glazed.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,1);gl.enable(gl.CULL_FACE);for(const t of glazed.sort((a,b)=>far(b)-far(a))){settle(toy,t);gl.uniform1f(toy.u.card,t.toy.clear);gl.bindVertexArray(t.toy.glass.vao);for(const s of [gl.FRONT,gl.BACK]){gl.cullFace(s);paint(t.toy.glass);}}gl.disable(gl.CULL_FACE);}
@@ -181,7 +195,7 @@ const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FI
 gl.activeTexture(gl.TEXTURE4);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);{const n=new Uint8Array(256*256*4);for(let i=0;i<n.length;i+=4){n[i]=rnd()*256;n[i+1]=rnd()*256;n[i+2]=rnd()*256;n[i+3]=(rnd()+rnd())*127.99;}gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,n);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);}
 await castle.paint(quad);for(const p of programs)await linked(p);if(gl.isContextLost())throw Error('No picture');
 // Try the way up out of sight, and pick the finest picture this device draws in time. It also readies everything, so the first step doesn't stall.
-{const PLACES=[[1.62,.9,-.62,1],[1.5,-.3,-1.5,.2]],go=([y,z,pitch,up])=>{Object.assign(you,{x:DESK.x,y,z:DESK.z+DEEP/2+z,yaw:0,pitch});lifted=up;};measure(root);await breath();
+{const PLACES=[[1.62,.9,-.62,1],[EYE,2.15,-.13,1],[1.5,-.3,-1.5,.2]],go=([y,z,pitch,up])=>{Object.assign(you,{x:DESK.x,y,z:DESK.z+DEEP/2+z,yaw:0,pitch});lifted=up;};measure(root);await breath();
  const cost=async()=>{let worst=0;for(const p of PLACES){let best=1e9;for(let k=0;k<2;k++){go(p);draw(k);await painted();const s=performance.now();go(p);draw(k+.1);draw(k+.2);await painted();best=Math.min(best,(performance.now()-s)/2);}worst=Math.max(worst,best);}return worst;};
  // The page goes on drawing meanwhile, so what is measured already holds the window's own share.
  {lifted=1;for(const [x,z] of [[HALF-3,DOOR.z],[HALF+6,DOOR.z],[LAND.x,LAND.z]]){Object.assign(you,{x,y:EYE,z,yaw:Math.PI/2,pitch:0});draw(0);await painted();}}

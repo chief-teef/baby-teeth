@@ -1,5 +1,6 @@
 // The lawn: three layers of blades in tiles, planted around you as you go. Tiles out of view are skipped.
 import {HALF,DESK,DOOR,LAWN,LAWNLIGHT} from './shaders.js';
+import {between} from './see.js';
 import {lawnPictures} from './light.js';
 // All of a blade's light is worked out at its corners; the dots in between only mix it.
 export const GRASS=[LAWNLIGHT+`layout(location=0) in vec2 v;layout(location=1) in vec4 a;layout(location=2) in vec4 b;uniform vec3 R,U,D;uniform vec2 tanF,span;uniform float layer;out vec3 col;
@@ -11,6 +12,8 @@ void main(){vec2 root=a.xy;
  vec4 m=textureLod(lawnS,root/${LAWN}.,0.);vec2 w=wind(root);
  // Nothing grows wild in the doorway.
  float wild=exp(-rim*1.9)*(root.x>0.?smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.)):1.),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.8,dist);
+ // Around the stool it is trodden down, so no blade comes up through the seat.
+ h*=mix(.62,1.,smoothstep(.16,.42,length(root-stoolAt())));
  float push=smoothstep(.3,.85,w.x),blow=.16+.6*push+.13*sin(root.x*1.05+root.y*.45-time*1.9+2.*m.r)+(.05+.06*push)*sin(time*(3.+b.w*2.4)+b.w*40.);
  vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*1.1*exp(-dist*dist*2.6);float bend=min(length(lean),1.45),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
  vec3 p=vec3(root.x,0,root.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t;vec3 side=normalize(R+.55*vec3(cos(a.w*3.),0,sin(a.w*3.)));p+=side*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);
@@ -31,9 +34,9 @@ lawnPictures(gl);
 const lite=matchMedia('(pointer:coarse)').matches?.45:1;
 function lawn(count,[w,l],wide,[lo,hi],seg){count=count*lite|0;const vao=gl.createVertexArray();gl.bindVertexArray(vao);const s=[];for(let i=0;i<seg;i++)s.push(-1,i/seg,1,i/seg);s.push(0,1);fill(s);buffer(0,0,2,0,0);const d=new Float32Array(count*8),nx=Math.ceil(w/(w<8?1.2:3.3)),nz=Math.ceil(l/(w<8?1.2:l<30?2.8:7.5)),each=Math.ceil(count/(nx*nz)),tiles=[];for(let i=0;i<nx*nz;i++)tiles.push({x:((i%nx+.5)/nx-.5)*w,z:((i/nx|0)+.5)/nz*l,at:i*each,n:Math.max(0,Math.min(each,count-i*each))});for(let i=0,o=0,t;i<count;i++){t=tiles[i/each|0];d[o++]=t.x+A(-.5,.5)*w/nx;d[o++]=t.z+A(-.5,.5)*l/nz;d[o++]=A(lo,hi);d[o++]=A(0,6.283);d[o++]=wide*A(.6,1.4);d[o++]=A(-.24,.27);d[o++]=A(.05,.75);d[o++]=rnd();}const b=fill(d);buffer(0,1,4,32,0,1);buffer(0,2,4,32,16,1);return {vao,b,tiles,r:Math.hypot(w/nx,l/nz)/2+.75,n:s.length/2,span:[w,l]};}
 const lawns=[lawn(52000,[7,7],.0055,[.16,.4],4),lawn(60000,[13,22],.0095,[.2,.46],3),lawn(46000,[13,90],.022,[.26,.52],2)];
-return {draw({set,eye,D,R,U,ty,w,h,thick}){const grass=program;
+return {draw({set,eye,D,R,U,ty,w,h,thick,part=[-1,-1,1,1]}){const grass=program;
  set(grass);lawns.forEach((l,i)=>{gl.uniform1f(grass.u.layer,i);gl.uniform2fv(grass.u.span,l.span);gl.bindVertexArray(l.vao);gl.bindBuffer(gl.ARRAY_BUFFER,l.b);
-  // A tile is looked for where it is drawn, and on both sides when the edge of the lawn runs through it.
-  const [sw,sl]=l.span,seen=(x,z)=>{const v=[x-eye[0],.3-eye[1],z-eye[2]],f=v[0]*D[0]+v[1]*D[1]+v[2]*D[2],a=v[0]*R[0]+v[2]*R[2],u=v[0]*U[0]+v[1]*U[1]+v[2]*U[2],tx=ty*w/h;return f>-l.r&&Math.abs(a)<f*tx+l.r*Math.hypot(1,tx)&&Math.abs(u)<f*ty+l.r*Math.hypot(1,ty);};
+  // Nothing grows behind the walls, so tiles there are skipped. A tile is looked for where it is drawn, and on both sides when the edge of the lawn runs through it.
+  const [sw,sl]=l.span,seen=(x,z)=>{if(z<-l.r||Math.abs(x)>HALF+l.r)return false;const v=[x-eye[0],.3-eye[1],z-eye[2]],f=v[0]*D[0]+v[1]*D[1]+v[2]*D[2],a=v[0]*R[0]+v[2]*R[2],u=v[0]*U[0]+v[1]*U[1]+v[2]*U[2],tx=ty*w/h;return f>-l.r&&between(a,f,part[0]*tx,part[2]*tx,l.r)&&between(u,f,part[1]*ty,part[3]*ty,l.r);};
   for(const t of l.tiles){const x=i?t.x:t.x+sw*Math.floor((eye[0]-t.x)/sw+.5),z=t.z+sl*Math.floor((eye[2]-t.z)/sl+.5),xs=i?[x]:[x,x+(x<eye[0]?sw:-sw)],zs=[z,z+(z<eye[2]?sl:-sl)];if(!xs.some(x=>zs.some(z=>seen(x,z))))continue;const n=Math.ceil(t.n*thick);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,t.at*32);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,t.at*32+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,l.n,n);}});
 }};}

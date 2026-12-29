@@ -94,10 +94,10 @@ export function createOtis({gl,program,ground}){const paint=program(...CAT),spot
  // desk: where his paw goes (room.js, reach). As the page takes over, the paw grows to the size it is drawn there.
  function pose(w,still,desk){const stood=desk?w.rear||0:0,up=ease(0,.85,stood),on=ease(.4,1,stood),big=desk?desk.big*on:0,grow=1+.12*up,K={handL:1+.72*big,foreL:1+.95*big,armL:1+.45*big};
   const phi=Math.PI-w.yaw,C=Math.cos(phi),S=Math.sin(phi),v=w.speed,{long,down}=gait(v),go=still?0:s.go*(1-w.air),sit=ease(0,1,w.sit),t=s.clock,air=w.air,run=ease(2.6,4.4,v)*go,k=v<1.6?ease(.7,1.6,v):1+ease(2.8,4.2,v),B={},a=Math.min(.125,down*long/2);
-  const high=(x,z)=>air?0:clamp(ground(w.x+x*C+z*S,w.z-x*S+z*C)-w.y,-.22,.22),wave=2*Math.PI*s.phase;
+  const high=(x,z)=>air===1?0:(1-air)*clamp(ground(w.x+x*C+z*S,w.z-x*S+z*C)-w.y,-.22,.22),dip=w.dip||0,wave=2*Math.PI*s.phase;
   const feet=['L','R'].flatMap((side,i)=>['hind','fore'].map((which,j)=>{const g=i?-1:1,n=i*2+j,at=mix(BEAT[Math.floor(Math.min(1,k))][n],BEAT[Math.min(2,Math.floor(Math.min(1,k))+1)][n],k-Math.floor(Math.min(1,k))),p=((s.phase+at)%1+1)%1,hold=p<down;let off,lift=0,tip=0;
    if(hold){const u=p/down;off=a*(1-2*u);tip=.5*ease(.6,1,u);}else{const u=(p-down)/(1-down);off=-a+2*a*ease(0,1,u);lift=Math.sin(Math.PI*u)*mix(.032,.07,run);tip=mix(.9,-.25,ease(.1,.9,u));}
-   const x0=j?.064:.07,z0=j?PAW:J.toeL[2],x=g*mix(mix(x0,x0*.72,go),j?.042:.108,sit),z=mix(z0,j?.13:.075,sit)+off*go+air*(j?.09:-.1),y=high(x,z)+lift*go+air*(j?.06:.04);
+   const x0=j?.064:.07,z0=j?PAW:J.toeL[2],x=g*mix(mix(x0,x0*.72,go),j?.042:.108,sit),z=mix(z0,j?.13:.075,sit)+off*go+air*((j?.09:-.1)+.028*Math.sin(t*8+n*1.7)),y=high(x,z)+lift*go+air*(j?.06:.04);
    return {g,side,j,hold:hold||!go,tip:tip*go+air*(j?.5:.9),at:[x,y,z]};}));
   const mean=j=>(feet[j].at[1]*(feet[j].hold?1:.0)+feet[j+2].at[1]*(feet[j+2].hold?1:.0))/Math.max(1,feet[j].hold+feet[j+2].hold),rear=mean(0),fore=mean(1),slope=clamp(Math.atan2(fore-rear,.32),-.6,.6)*(1-air)+clamp(s.vy*.28,-.75,.75)*air;
   // Up at the desk: the hind feet step in, the front ones leave the floor.
@@ -107,7 +107,7 @@ export function createOtis({gl,program,ground}){const paint=program(...CAT),spot
   const lean=1-up,pc=-1.12*up-lean*(slope+sit*.55+gallop*.16+breath),ps=-1.16*up-lean*(slope+sit*.98+breath*.5-gallop*.02),ph=-1.08*up-lean*(slope+sit*1.02-gallop*.22),turn=s.bend;
   const place=(n,m,from)=>{const o=B[from];B[n]={m,at:add(o.at,put(o.m,sub(J[n],J[from])))};};
   const tall=(y,z,p)=>[p[0],mix(p[1],y+breath*.3,up),mix(p[2],z,up)],spread=1-.2*sit+.3*up;
-  B.chest={m:mul(ry(-sway*.6+turn*.5),mul(rz(roll),rx(pc))),at:tall(.665,.147,[0,mix(J.chest[1],.272,sit)+(air?0:fore)-go*.006+go*.005*Math.cos(wave*2)+run*.022*Math.sin(wave+2.2)-go*(1-run)*.004,mix(J.chest[2],.105,sit)])};
+  B.chest={m:mul(ry(-sway*.6+turn*.5),mul(rz(roll),rx(pc))),at:tall(.665,.147,[0,mix(J.chest[1],.272,sit)+fore*(1-air)-.075*dip-go*.006+go*.005*Math.cos(wave*2)+run*.022*Math.sin(wave+2.2)-go*(1-run)*.004,mix(J.chest[2],.105,sit)])};
   const ms=mul(ry(sway*.2),rx(ps)),mh=mul(ry(sway-turn*.6),mul(rz(-roll),rx(ph))),sp=sub(B.chest.at,put(ms,sub(J.chest,J.spine).map(n=>n*spread)));B.spine={m:ms,at:sp};B.hips={m:mh,at:sub(sp,put(mh,sub(J.spine,J.hips).map(n=>n*spread)))};
   const look=s.look,nod=s.nod;place('neck',mul(ry(look*.45+turn*.5),rx(-(slope*.5+sit*.12+nod*.35+up*.5)+go*.12-run*.05)),'chest');place('head',mul(ry(look+turn*.6),mul(rx(-(slope*.25+nod)+go*.04+.012*Math.sin(t*1.7)*(1-go)),rz(s.tilt||0))),'neck');
   for(const [i,g] of [['L',1],['R',-1]])place('ear'+i,mul(B.head.m,mul(ry(g*(.12*run+(s.ear===g?s.flick*.5:0))),rx(-.35*run-.2*air))),'head');
@@ -123,7 +123,7 @@ export function createOtis({gl,program,ground}){const paint=program(...CAT),spot
    else{const hip=add(B.hips.at,put(B.hips.m,sub(J['thigh'+side],J.hips))),toe=add(o.at,[0,J.toeL[1]+Math.max(0,o.tip)*.012,0]),flat=mul(ry(g*.25*sit),rx(o.tip*.55-1.12*sit)),want=add(toe,put(flat,sub(J['foot'+side],J['toe'+side]))),{knee,ankle}=limb(hip,want,HIND,[g*(.1+.35*sit),.35*sit,1]);
     B['thigh'+side]={m:aim(sub(J['shin'+side],J['thigh'+side]),sub(knee,hip)),at:hip};B['shin'+side]={m:aim(sub(J['foot'+side],J['shin'+side]),sub(ankle,knee)),at:knee};B['foot'+side]={m:flat,at:ankle};B['toe'+side]={m:mul(ry(g*.25*sit),rx(Math.max(0,o.tip)*.4)),at:add(ankle,put(flat,sub(J['toe'+side],J['foot'+side])))};s.feet.push(ankle);}}
   const Y=ry(phi);BONES.forEach((n,i)=>{const {m,at}=B[n],z=grow*(K[n]||1),r=mul(Y,m).map(v=>v*z),o=sub(add([w.x,w.y,w.z],put(Y,at).map(v=>v*grow)),put(r,J[n]));for(let j=0;j<3;j++){M[i*12+j*4]=r[j*3];M[i*12+j*4+1]=r[j*3+1];M[i*12+j*4+2]=r[j*3+2];M[i*12+j*4+3]=o[j];}});
-  s.head=add([w.x,w.y,w.z],put(Y,B.head.at).map(v=>v*grow));s.on=on;s.low=air?-9:w.y+Math.min(0,...feet.map(o=>o.at[1]-(o.hold?0:.03)));Object.assign(s,{x:w.x,y:w.y,z:w.z,yaw:w.yaw,sit});}
+  s.head=add([w.x,w.y,w.z],put(Y,B.head.at).map(v=>v*grow));s.on=on;s.low=air?-9:w.y+Math.min(0,...feet.map(o=>o.at[1]-(o.hold?0:.03)));Object.assign(s,{x:w.x,y:w.y,z:w.z,yaw:w.yaw,sit,air});}
  return {state:s,
   async load({got,url,base='/'}){const [drawing,shadow]=await Promise.all(['paw','paw-shadow'].map(async n=>createImageBitmap(await (await got(base+'book/'+n+'.png?v='+ART)).blob(),{premultiplyAlpha:'premultiply'})));gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,260,112);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,drawing);gl.texSubImage2D(gl.TEXTURE_2D,0,118,0,gl.RGBA,gl.UNSIGNED_BYTE,shadow);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
    const packed=await got(url),raw=await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),u=new Uint8Array(raw),long=new DataView(raw).getUint32(0,true),{n,t,parts}=JSON.parse(new TextDecoder().decode(u.subarray(4,4+long)));let o=4+long;
@@ -146,7 +146,7 @@ export function createOtis({gl,program,ground}){const paint=program(...CAT),spot
    const go=(a,b)=>gl.drawElements(gl.TRIANGLES,(b-a)*3,gl.UNSIGNED_SHORT,a*6),many=dots<90?2:dots<200?4:dots<300?5:dots<520?7:SHELLS;
    // The tips first: what they cover is then not painted again underneath.
    for(let i=many;i>0;i--){gl.uniform1f(paint.u.layer,i/many);go(m[0],m[1]);}gl.uniform1f(paint.u.layer,0);go(m[0],m[3]);gl.disable(gl.CULL_FACE);
-   if(shade){set(spot);gl.uniform3f(spot.u.foot,s.x,s.y,s.z);gl.uniform2f(spot.u.turn_,Math.cos(Math.PI-s.yaw),Math.sin(Math.PI-s.yaw));gl.uniform1f(spot.u.thin,thin);gl.uniform1f(spot.u.wide,1);gl.uniform1f(spot.u.lie,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flat);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);gl.disable(gl.BLEND);}},
+   if(shade){set(spot);gl.uniform3f(spot.u.foot,s.x,s.y,s.z);gl.uniform2f(spot.u.turn_,Math.cos(Math.PI-s.yaw),Math.sin(Math.PI-s.yaw));gl.uniform1f(spot.u.thin,thin*(1-(s.air||0)));gl.uniform1f(spot.u.wide,1);gl.uniform1f(spot.u.lie,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flat);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);gl.disable(gl.BLEND);}},
   // On the desk, blended over what lies there: the dark under his paw (dark), and the page's drawing of it (card).
   onDesk({set},{dark=0,card=0,page}){if(!mesh)return;gl.bindVertexArray(flat);gl.enable(gl.DEPTH_TEST);
    if(dark>0){set(spot);gl.uniform3f(spot.u.foot,s.paw[0]-.02,DESK.h-.009,s.paw[2]);gl.uniform2f(spot.u.turn_,0,1);gl.uniform1f(spot.u.thin,dark);gl.uniform1f(spot.u.wide,.24);gl.uniform1f(spot.u.lie,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}

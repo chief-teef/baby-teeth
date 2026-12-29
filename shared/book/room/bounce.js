@@ -117,10 +117,11 @@ export function createBounce({gl,program,you,dark,door}){const paint=program(...
      if(speed<0&&feet<=base){const v=-speed;feet=base;if(first){first=false;land(v,HOP);}else{land(v,v*KEEP);hit.push=Math.min(MOST,v*GIVE+ADD);}}}}
    if(still&&!hit)deep=rate=0;you.y=EYE+feet;return feet>OUT;},
   // How much of you is off the ground, 0 to 1, and how high the camera should think you are: it doesn't go down into the dent with you.
-  air:()=>rest||hit?0:ease((feet-quilt(you.x,you.z))/.35),view:()=>Math.max(feet,quilt(you.x,you.z)-.12-deep*.25),up:()=>feet,flying:()=>!rest,
+  air:()=>rest||hit?0:ease((feet-quilt(you.x,you.z))/.35),view:()=>Math.max(feet,quilt(you.x,you.z)-.12-deep*.25),up:()=>feet,over:()=>rest?0:feet-quilt(you.x,you.z),flying:()=>!rest,
   state:()=>({feet,speed,rest,deep,best,hit:!!hit}),floor,
   // Keeps you between the walls and out of the cones. Returns where you may be, and which way you were turned back (from the obstacle).
-  keep(x,z){let nx=0,nz=0;const y=Math.max(0,feet);for(const c of CONES){if(y>c.h)continue;const r=wide(c,y)+.4;const dx=x-c.x,dz=z-c.z,l=Math.hypot(dx,dz);if(l<r){nx=l?dx/l:1;nz=l?dz/l:0;x=c.x+nx*r;z=c.z+nz*r;}}
+  // y: how high, near: how close to a cone; as they are for you unless given.
+  keep(x,z,y=Math.max(0,feet),near=.4){let nx=0,nz=0;for(const c of CONES){if(y>c.h)continue;const r=wide(c,y)+near;const dx=x-c.x,dz=z-c.z,l=Math.hypot(dx,dz);if(l<r){nx=l?dx/l:1;nz=l?dz/l:0;x=c.x+nx*r;z=c.z+nz*r;}}
    const l=Math.hypot(x-X,z-Z),most=F-RIM-.45;if(l>most){nx=(X-x)/l;nz=(Z-z)/l;x=X-nx*most;z=Z-nz*most;}return [x,z,nx,nz];},
   going:()=>!!trip,
   way(){if(!trip)return null;const {out,still,t,from}=trip,there=out||t>=(still?.25:.95);return {there,watch:out&&trip.passed&&!still,up:true,air:out?still?0:trip.passed?1-ease((t-1.75)/.2):1:still||there?0:ease(t/.2),face:out||there?null:Math.atan2(door.x-from.x,from.z-door.z)};},

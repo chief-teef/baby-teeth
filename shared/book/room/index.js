@@ -1,5 +1,5 @@
 // The way from the desk into the endless room, and back. Used by the public blog only (blog/src/reader.js), never by the studio.
-// Nothing of the room is loaded until the button is pressed (or pointed at). If anything is missing or breaks, the journal comes back and the button goes.
+// Nothing of the room is loaded until the button is pointed at or pressed. If anything is missing or breaks, the journal comes back and the button goes.
 const HTML=`<canvas class="room-view" hidden tabindex="0" role="application" aria-label="An endless room with cloud walls, purple grass and the bbyteeth desk. Arrow keys or W A S D walk, dragging looks around, Escape sits down at the desk."></canvas>
 <div class="room-hint"><span class="room-keys">Walk with the arrow keys or W A S D</span><span class="room-touch">Walk with the arrows</span> · drag to look around<br>turn around and keep walking</div>
 <div class="room-pad"><button type="button" data-k="KeyW" aria-label="Walk forward">↑</button><button type="button" data-k="KeyS" aria-label="Walk backward">↓</button></div>
@@ -17,13 +17,15 @@ export function mountRoomButton(root,scene,{base='/'}={}){
   const seated=!up&&!s?.busy;if(seated&&!wasSeated&&!seat.hidden)seat.focus({preventScroll:true});wasSeated=seated;}
  function drop(){events?.abort();events=null;const old=layer.querySelector('.room-view'),fresh=old.cloneNode();fresh.hidden=true;fresh.className='room-view';old.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();old.replaceWith(fresh);room=null;}
  function remove(error){console.warn('The room is not available here.',error);clearInterval(timer);loading=false;drop();layer.remove();}
- async function open(){loading=true;show();events=new AbortController();try{
+ // Pointing at the button already prepares the room, so the press itself starts at once.
+ let opening=null;const open=()=>opening||=build().finally(()=>{opening=null;});
+ async function build(){events=new AbortController();try{
    const {createRoom}=await get();room=await createRoom({root,scene,base,canvas:layer.querySelector('.room-view'),pad,hint,signal:events.signal,onChange:show,
     // A phone may take the picture away while the page is in the background; that is worth another try, twice.
     onBreak(error){if(++losses>2)remove(error);else{drop();show();}}});
-   loading=false;show();}catch(error){remove(error);}}
- seat.addEventListener('click',async()=>{if(loading)return;if(room&&!room.state().seated){room.sitDown();return;}if(!room)await open();if(room&&free())room.getUp();});
- for(const type of ['pointerenter','focus'])seat.addEventListener(type,()=>{if(!room)get().then(m=>m.warm(),()=>{});},{once:true});
+   show();}catch(error){remove(error);}}
+ seat.addEventListener('click',async()=>{if(loading)return;if(room&&!room.state().seated){room.sitDown();return;}if(!room){loading=true;show();await open();loading=false;if(room)show();}if(room&&free())room.getUp();});
+ for(const type of ['pointerenter','focus'])seat.addEventListener(type,()=>{if(!room)open();});
  const timer=setInterval(()=>{if(!document.hidden&&(!room||room.state().seated&&!room.state().busy))show();},150);show();
  return {get room(){return room;}};
 }

@@ -1,0 +1,38 @@
+// The lawn: three layers of blades in tiles, planted around you as you go. Tiles out of view are skipped.
+import {HALF,DESK,LAWN,LAWNLIGHT} from './shaders.js';
+import {lawnPictures} from './light.js';
+// All of a blade's light is worked out at its corners; the dots in between only mix it.
+export const GRASS=[LAWNLIGHT+`layout(location=0) in vec2 v;layout(location=1) in vec4 a;layout(location=2) in vec4 b;uniform vec3 R,U,D;uniform vec2 tanF,span;uniform float layer;out vec3 col;
+void main(){vec2 root=a.xy;
+ // Each patch of lawn is moved along with you, so there is always more of it; its look comes from where it stands.
+ if(layer<.5)root+=span*floor((eye.xz-root)/span+.5);else root.y+=span.y*floor((eye.z-root.y)/span.y+.5);
+ vec2 away=root-eye.xz;float dist=length(away),reach=layer<.5?span.x*.5:span.y*.5,t=v.y,rim=min(${HALF}-abs(root.x),root.y);
+ if(rim<.02||dist>reach||dot(vec3(away.x,-eye.y,away.y),D)<-.6){gl_Position=vec4(2,2,2,1);return;}
+ vec4 m=textureLod(lawnS,root/${LAWN}.,0.);vec2 w=wind(root);
+ float wild=exp(-rim*1.9),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.8,dist);
+ float push=smoothstep(.3,.85,w.x),blow=.08+.66*push+.08*sin(time*1.17+root.x*.9+root.y*.5)+(.03+.07*push)*sin(time*(3.+b.w*2.4)+b.w*40.);
+ vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*1.1*exp(-dist*dist*2.6);float bend=min(length(lean),1.45),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
+ vec3 p=vec3(root.x,0,root.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t;vec3 side=normalize(R+.55*vec3(cos(a.w*3.),0,sin(a.w*3.)));p+=side*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);
+ vec3 r=p-eye;float z=dot(r,D),far=length(r);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);
+ // Far off, blades grow alike, so they don't sparkle.
+ float one=1.-smoothstep(7.,30.,dist),k=.1+m.r*.8+(b.y+wild*.1)*one,glow=(step(.93,b.w)*.55+wild*step(.62,fract(b.w*7.))*.45)*one;
+ vec3 along=normalize(vec3(dir.x*sin(q),cos(q)+.05,dir.y*sin(q))),e=r/far,n=normalize(cross(vec3(cos(a.w*3.),0,sin(a.w*3.)),along)+along*.001);
+ // Light comes down between the blades: little at the roots, all of it at the tips. A thin blade also glows with light from behind.
+ float tip=mix(.62,t*(.35+.65*t),.35+.65*one),sun=tip*w.y*(.4+1.15*m.b)*(1.-.3*wild);vec2 c=abs(root-vec2(${DESK.x},${DESK.z}))-deskHalf;if(max(c.x,c.y)<1.3)sun*=past(p);
+ float back=max(0.,dot(e,SUN)*.6+.4),thru=back*back*back,shine=dot(along,normalize(SUN-e));shine=1.-shine*shine;shine*=shine;shine*=shine;shine*=shine;
+ vec3 base=mix(turf(k),vec3(.78,.12,.8),glow*(.35+.45*t));
+ col=lit(base,mix(.3,1.05,mix(.7,t,.4+.6*one))*mix(under(root),1.,t*.3)*(1.-.3*wild*(1.-t)),sun*(.42+.62*abs(dot(n,SUN))))+sun*(base*vec3(1.35,.62,1.)*thru*1.5+vec3(.3,.27,.3)*shine*(.35+push)*one);
+ col=grassHaze(grade(col),far);}`,
+ `in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}`];
+// tools: gl and the small helpers from room.js. program is GRASS, linked.
+export function createLawn({gl,program,buffer,fill,rnd,A}){
+lawnPictures(gl);
+const lite=matchMedia('(pointer:coarse)').matches?.45:1;
+function lawn(count,[w,l],wide,[lo,hi],seg){count=count*lite|0;const vao=gl.createVertexArray();gl.bindVertexArray(vao);const s=[];for(let i=0;i<seg;i++)s.push(-1,i/seg,1,i/seg);s.push(0,1);fill(s);buffer(0,0,2,0,0);const d=new Float32Array(count*8),nx=Math.ceil(w/(w<8?1.2:3.3)),nz=Math.ceil(l/(w<8?1.2:l<30?2.8:7.5)),each=Math.ceil(count/(nx*nz)),tiles=[];for(let i=0;i<nx*nz;i++)tiles.push({x:((i%nx+.5)/nx-.5)*w,z:((i/nx|0)+.5)/nz*l,at:i*each,n:Math.max(0,Math.min(each,count-i*each))});for(let i=0,o=0,t;i<count;i++){t=tiles[i/each|0];d[o++]=t.x+A(-.5,.5)*w/nx;d[o++]=t.z+A(-.5,.5)*l/nz;d[o++]=A(lo,hi);d[o++]=A(0,6.283);d[o++]=wide*A(.6,1.4);d[o++]=A(-.24,.27);d[o++]=A(.05,.75);d[o++]=rnd();}const b=fill(d);buffer(0,1,4,32,0,1);buffer(0,2,4,32,16,1);return {vao,b,tiles,r:Math.hypot(w/nx,l/nz)/2+.75,n:s.length/2,span:[w,l]};}
+const lawns=[lawn(52000,[7,7],.0055,[.16,.4],4),lawn(60000,[13,22],.0095,[.2,.46],3),lawn(46000,[13,90],.022,[.26,.52],2)];
+return {draw({set,eye,D,R,U,ty,w,h,thick}){const grass=program;
+ set(grass);lawns.forEach((l,i)=>{gl.uniform1f(grass.u.layer,i);gl.uniform2fv(grass.u.span,l.span);gl.bindVertexArray(l.vao);gl.bindBuffer(gl.ARRAY_BUFFER,l.b);
+  // A tile is looked for where it is drawn, and on both sides when the edge of the lawn runs through it.
+  const [sw,sl]=l.span,seen=(x,z)=>{const v=[x-eye[0],.3-eye[1],z-eye[2]],f=v[0]*D[0]+v[1]*D[1]+v[2]*D[2],a=v[0]*R[0]+v[2]*R[2],u=v[0]*U[0]+v[1]*U[1]+v[2]*U[2],tx=ty*w/h;return f>-l.r&&Math.abs(a)<f*tx+l.r*Math.hypot(1,tx)&&Math.abs(u)<f*ty+l.r*Math.hypot(1,ty);};
+  for(const t of l.tiles){const x=i?t.x:t.x+sw*Math.floor((eye[0]-t.x)/sw+.5),z=t.z+sl*Math.floor((eye[2]-t.z)/sl+.5),xs=i?[x]:[x,x+(x<eye[0]?sw:-sw)],zs=[z,z+(z<eye[2]?sl:-sl)];if(!xs.some(x=>zs.some(z=>seen(x,z))))continue;const n=Math.ceil(t.n*thick);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,t.at*32);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,t.at*32+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,l.n,n);}});
+}};}

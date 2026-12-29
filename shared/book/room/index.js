@@ -1,7 +1,7 @@
 // The way from the desk into the endless room, and back. Used by the public blog only (blog/src/reader.js), never by the studio.
 // Nothing of the room is loaded until the button is pointed at or pressed. If anything is missing or breaks, the journal comes back and the button goes.
-const HTML=`<canvas class="room-view" hidden tabindex="0" role="application" aria-label="An endless room with cloud walls, purple grass and the bbyteeth desk. Arrow keys or W A S D walk, dragging looks around, Escape sits down at the desk."></canvas>
-<div class="room-hint"><span class="room-keys">Walk with the arrow keys or W A S D</span><span class="room-touch">Walk with the arrows</span> · drag to look around<br>turn around and keep walking</div>
+const HTML=`<canvas class="room-view" hidden tabindex="0" role="application" aria-label="An endless room with cloud walls, purple grass and the bbyteeth desk. W A S D or the arrow keys walk and turn, Shift goes faster. Click to look around with the mouse, or drag. F sits down when you are near the desk. Escape frees the mouse, then sits down."></canvas>
+<div class="room-hint"><span class="room-keys">Walk with W A S D or the arrow keys · click or drag to look around</span><span class="room-touch">Walk with the arrows · drag to look around</span><br>turn around and keep walking</div>
 <div class="room-pad"><button type="button" data-k="KeyW" aria-label="Walk forward">↑</button><button type="button" data-k="KeyS" aria-label="Walk backward">↓</button></div>
 <button type="button" class="room-seat" hidden>Get up</button>`;
 export function mountRoomButton(root,scene,{base='/'}={}){
@@ -13,7 +13,7 @@ export function mountRoomButton(root,scene,{base='/'}={}){
  // Reading fills the window with the book, so the button waits until you are back at the whole desk.
  const free=()=>scene.controller.camera==='desk'&&['closed','open-idle'].includes(scene.controller.state)&&!root.querySelector('.book-contents:not([hidden]),.compact.awake');
  function show(){const s=room?.state(),up=!!s&&!s.seated;layer.classList.toggle('up',up&&!s.busy);
-  seat.textContent=loading?'Getting up…':up?'Sit at the desk':'Get up';const hide=!!s?.busy||(up?!s.near:!free());if(seat.hidden!==hide)seat.hidden=hide;
+  seat.textContent=loading?'Getting up…':up?document.pointerLockElement?'Press F to sit down':'Sit at the desk':'Get up';const hide=!!s?.busy||(up?!s.near:!free());if(seat.hidden!==hide)seat.hidden=hide;
   const seated=!up&&!s?.busy;if(seated&&!wasSeated&&!seat.hidden)seat.focus({preventScroll:true});wasSeated=seated;}
  function drop(){events?.abort();events=null;const old=layer.querySelector('.room-view'),fresh=old.cloneNode();fresh.hidden=true;fresh.className='room-view';old.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();old.replaceWith(fresh);room=null;}
  function remove(error){console.warn('The room is not available here.',error);clearInterval(timer);loading=false;drop();layer.remove();}
@@ -26,6 +26,9 @@ export function mountRoomButton(root,scene,{base='/'}={}){
    show();}catch(error){remove(error);}}
  seat.addEventListener('click',async()=>{if(loading)return;if(room&&!room.state().seated){room.sitDown();return;}if(!room){loading=true;show();await open();loading=false;if(room)show();}if(room&&free())room.getUp();});
  for(const type of ['pointerenter','focus'])seat.addEventListener(type,()=>{if(!room)open();});
+ // While the room has the mouse nothing can be clicked, so a key sits down too, wherever the button shows.
+ document.addEventListener('pointerlockchange',show);
+ addEventListener('keydown',e=>{if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const s=room?.state();if(s&&!s.seated&&!s.busy&&s.near){e.preventDefault();room.sitDown();}});
  const timer=setInterval(()=>{if(!document.hidden&&(!room||room.state().seated&&!room.state().busy))show();},150);show();
  return {get room(){return room;}};
 }

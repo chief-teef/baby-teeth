@@ -4,6 +4,7 @@ import {HALF,TALL,DOOR} from './shaders.js';
 import {UNDER,isBelow,clearBelow} from './below.js';
 import {isBounce,clearBounce} from './bounce.js';
 import {SOAPZONES,clearSoap} from './bubble.js';
+import {GLOSS} from './floor.js';
 const f=n=>n.toFixed(4),Z=DOOR.z,IN=HALF+DOOR.deep;
 // Metres. The hall and the room run away from the doorway along x, with the doorway's middle as their middle.
 export const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
@@ -20,14 +21,14 @@ const VERTEX=`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(l
 void main(){at=v;nor=n;q=a.yz;kind=int(a.x+.5);vec3 p=v;if(v.y>-.001&&(kind==1||kind==4)&&v.x>${f(ROOM.x0+.01)}){float d=length(v.xz-poke.xy);p.y+=poke.z*(.3*exp(-(d-1.25)*(d-1.25)*4.)-exp(-d*d*1.7))*smoothstep(0.,.6,min(min(v.x-${f(ROOM.x0)},${f(ROOM.x1)}-v.x),${f(ROOM.half)}-abs(v.z-${f(Z)})));}vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`;
 // Seen from the endless room, only what shows through the doorway counts, and it sinks into the same distance.
 const THROUGH=`float away=0.;if(eye.x<${f(HALF)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(at.x>${f(HALF+.001)}&&(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)}))discard;away=fogged(length(g-eye));}`;
-const SHELL=[VERTEX,`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform vec4 poke,feet;uniform vec2 lifts;uniform sampler2D sideT,glitchS;
+const SHELL=[VERTEX,`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform vec4 poke,feet;uniform vec2 lifts;uniform vec3 R,D;uniform sampler2D sideT,glitchS;${GLOSS}
 vec3 neon(vec4 n){vec3 c=mix(vec3(1,.03,.93),vec3(.03,.85,.97),smoothstep(.46,.54,n.r));c=mix(c,vec3(.2,.3,.96),smoothstep(.62,.7,n.a));return mix(c,vec3(.97,.9,.96),smoothstep(.6,.67,n.g));}
 // A neon tube at distance d: white-hot inside, its color around it, and a wide soft light on whatever is near. beat runs slowly along it.
 float beat(float along){return .86+.14*sin(along*1.3-time*1.9)+.1*sin(along*.37+time*.8);}
 vec3 tube(vec3 c,vec3 k,float d,float w){d=max(d,0.);float aa=fwidth(d)+1e-4;c+=k*.6*exp(-d*10.)+mix(k,vec3(.55,.2,.95),.8)*.46*exp(-d*1.6);return mix(c,k*.45+.62,(1.-smoothstep(w*.6,w+aa*1.3,d))*min(1.,w*2.5/aa));}
 vec3 lamp(float along,float row){return neon(textureLod(lawnS,vec2(along*.031+row*.27,row*.19+.33),0.))*beat(along+row*5.);}
 float wire(float d,float aa){float e=max(aa,.02);return (1.-smoothstep(e*.55,e*1.45,d))*min(1.,.03/aa);}
-void main(){${THROUGH}
+void main(){if(sheen<0.&&(kind==1||kind>3))discard;${THROUGH}
  float s=clamp((at.x-${f(IN)})/27.,0.,1.),far=length(at-eye),y=at.y;bool hall=at.x+nor.x*.01<${f(HALL.x1)};float H=hall?${f(HALL.h)}:${f(ROOM.h)},W=hall?${f(HALL.half)}:${f(ROOM.half)},side=at.z-${f(Z)};vec3 c;
  if(kind==0){float h=y/H;bool end=abs(nor.x)>.5;vec2 t=end?vec2(at.z/16.+.31,y/6.6):vec2(at.x/16.+(nor.z>0.?.07:.52),y/6.6);vec4 g=texture(glitchS,t),m=textureLod(lawnS,vec2(end?at.z:at.x,y*1.4)/46.+(nor.z>0.?.2:.6),1.);
   vec3 left=mix(mix(vec3(.24,.14,.31),vec3(.1,.37,.27),smoothstep(.55,1.05,h+(m.r-.5)*.8)),mix(vec3(.24,.2,.5),vec3(.16,.3,.45),smoothstep(.1,.6,h)),smoothstep(.15,.95,s+(m.a-.5)*.7)),
@@ -46,7 +47,10 @@ void main(){${THROUGH}
   c*=.88+.5*u*(1.-u)+.2*v;vec2 r=max(abs(vec2(at.x-${f(CASTLE.x)},side))-vec2(${f(CASTLE.hx-.35)},${f(CASTLE.hz-.35)}),0.);float ring=length(r);
   c=mix(c,mix(vec3(.75,.36,.68),vec3(.66,.5,.6),soft.a),exp(-max(ring-.4,0.)*.75)*smoothstep(.15,.65,soft.g+.35*u*(1.-u)));
   float d1=abs(a-k),d2=abs(b),aa=max(fwidth(a),1e-4),ab=max(fwidth(g.y),1e-4);vec3 A=neon(n),B=neon(n2);float wa=wire(d1,aa),wb=wire(d2,ab);
-  A*=beat(g.y*1.4+k*2.);B*=beat(g.x*1.4+m*2.);c*=.62;if(!hall){float d=length(at.xz-poke.xy);c*=1.-poke.z*4.*exp(-d*d*2.2)+poke.z*3.*exp(-(d-1.1)*(d-1.1)*6.);}c+=A*exp(-d1*16.)*.62+B*exp(-d2*16.)*.62+mix(A,vec3(.75,.2,.95),.65)*exp(-d1*4.6)*.27+mix(B,vec3(.75,.2,.95),.65)*exp(-d2*4.6)*.27;c=mix(c,B*1.15+.12,wb);c=mix(c,A*1.15+.12,wa);c+=vec3(.6)*max(wa*(1.-smoothstep(0.,.024,d1)),wb*(1.-smoothstep(0.,.024,d2)));
+  A*=beat(g.y*1.4+k*2.);B*=beat(g.x*1.4+m*2.);c*=.62;if(!hall){float d=length(at.xz-poke.xy);c*=1.-poke.z*4.*exp(-d*d*2.2)+poke.z*3.*exp(-(d-1.1)*(d-1.1)*6.);}c+=A*exp(-d1*16.)*.62+B*exp(-d2*16.)*.62+mix(A,vec3(.75,.2,.95),.65)*exp(-d1*4.6)*.27+mix(B,vec3(.75,.2,.95),.65)*exp(-d2*4.6)*.27;
+  // Blown-up vinyl shines: each cell bends what it shows a little its own way.
+  if(sheen>0.){float flat_=1.-abs(at.y-eye.y)/far;vec3 g=gloss(vec2(v-.5,u-.5)*.032/(1.+far*.12),R,D,.7);c=mix(c,g*1.12+c*.12,sheen*mix(.34,.72,flat_*flat_));}
+  c=mix(c,B*1.15+.12,wb);c=mix(c,A*1.15+.12,wa);c+=vec3(.6)*max(wa*(1.-smoothstep(0.,.024,d1)),wb*(1.-smoothstep(0.,.024,d2)));
   c*=1.-.6*exp(-max(ring-.12,0.)*4.5);{vec2 a=at.xz-feet.xy,b=at.xz-feet.zw,w=at.xz-who.xy;c*=1.-who.z*min(.85,.42*exp(-dot(w,w)*7.)+.7*lifts.x*exp(-dot(a,a)*60.)+.7*lifts.y*exp(-dot(b,b)*60.));}if(at.x>${f(IN)})c=tube(c,lamp(at.x,side<0.?1.:2.),W-abs(side),.028);if(!hall){c=tube(c,lamp(at.z,3.),${f(ROOM.x1)}-at.x,.028);vec2 o=(at.xz-vec2(${f(HOLE.x)},${f(Z)}))/vec2(${f(HOLE.a)},${f(HOLE.b)});float l=length(o);c=tube(c,mix(vec3(1,.04,.85),vec3(.1,.9,1),smoothstep(-.6,.6,o.y+.3*sin(time*.6)))*beat(o.y*2.),(l-1.)*l/max(.01,length(o/vec2(${f(HOLE.a)},${f(HOLE.b)}))),.03);}}
  else if(kind==2){float m=textureLod(lawnS,at.xz/60.,0.).r;c=mix(vec3(.05,.27,.37),vec3(0.,.38,.45),smoothstep(.2,1.,abs(side)/W+(m-.5)));c=mix(c,vec3(.08,.4,.33),smoothstep(.75,1.2,abs(side)/W)*(1.-s)*.7);c*=.58;c=tube(c,lamp(at.x,side<0.?5.:6.),W-abs(side),.028);if(!hall)c=tube(c,lamp(at.z,7.),${f(ROOM.x1)}-at.x,.028);}
  else if(kind==3){float into=at.x-${f(HALF)};c=texture(sideT,vec2(at.z/26.+.43+sign(side)*into/26.,(5.-y)/5.)).rgb*(nor.y<-.5?.6:.74)*mix(vec3(1),vec3(.86,.62,.88),exp(-y*1.5));c+=vec3(.3,.04,.32)*smoothstep(0.,.25,into)*.5;}
@@ -171,4 +175,5 @@ export function createCastle({gl,program,fill,linked}){const outside=program(...
   rim(){gl.bindVertexArray(rim);gl.drawArrays(gl.TRIANGLES,0,18);},
   async paint(quad){await linked(noise);const W=2048,H=1024,map=gl.createTexture(),fb=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,map);gl.texStorage2D(gl.TEXTURE_2D,12,gl.RGBA8,W,H);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,map,0);gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.useProgram(noise);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.generateMipmap(gl.TEXTURE_2D);},
-  draw({set,inView}){if(inView(CASTLE.x,2.2,Z,3.9)){set(castle);gl.uniform4f(castle.u.puff,near,squash.x,leanX.x,leanZ.x);gl.uniform4f(castle.u.poke,at[0],at[1],dip.x,clock);gl.bindVertexArray(thing.vao);gl.drawArrays(gl.TRIANGLES,0,thing.n);}set(outside);gl.uniform4f(outside.u.poke,foot[0],foot[1],floor.x,0);gl.uniform1i(outside.u.sideT,1);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);}};}
+  // sheen: see floor.js.
+  draw({set,inView,sheen=0}){if(inView(CASTLE.x,2.2,Z,3.9)){set(castle);gl.uniform4f(castle.u.puff,near,squash.x,leanX.x,leanZ.x);gl.uniform4f(castle.u.poke,at[0],at[1],dip.x,clock);gl.bindVertexArray(thing.vao);gl.drawArrays(gl.TRIANGLES,0,thing.n);}set(outside);gl.uniform4f(outside.u.poke,foot[0],foot[1],floor.x,0);gl.uniform1i(outside.u.sideT,1);gl.uniform1f(outside.u.sheen,sheen);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);}};}

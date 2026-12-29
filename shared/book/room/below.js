@@ -5,6 +5,8 @@ import {EYE,DOOR} from './shaders.js';
 const f=n=>n.toFixed(4),Z=DOOR.z;
 // Metres. It lies far off along x, so nothing of the other rooms is ever in the way. The door faces -x; you land looking at it.
 const DX=100,GATE={half:.525,h:2.3,thick:.07},TOP=2.6,FOOT=9.2,STEPS={n:13,deep:.5,shift:.24,half:.72,x:DX-.5,z:Z+.1},CLOCK={x:DX-.42,z:Z-.86,r:.27};
+// The door as something light comes around (beams.js).
+export const FRONT={x:DX,z:Z,low:TOP,half:GATE.half,h:GATE.h};
 export const LAND={x:DX-10,z:Z+1.1},UNDER=[DX-12,DX+8,Z-9,Z+9],isBelow=x=>x>60&&x<200;
 // What you walk around: middle and half size, as controls.js wants them.
 export const SOLID=[{x:DX+.03,z:Z,bx:.3,bz:GATE.half+.22},{x:CLOCK.x,z:CLOCK.z,bx:.36,bz:.42}];

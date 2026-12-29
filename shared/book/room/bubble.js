@@ -4,6 +4,7 @@
 import {HALF,DOOR} from './shaders.js';
 import {IN,HALL,ROOM,EXIT,END,DARK,isDark,clearDark} from './exit.js';
 import {createDark} from './dark.js';
+import {GLOSS} from './floor.js';
 import {GIRL,HEAD,GIRLSHADER,WATERSHADER,WATER,girlBody,inWater,place} from './girl.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=DOOR.z;
 export const isSoap=x=>x<-HALF;
@@ -21,11 +22,11 @@ const VIEW='uniform vec3 R,U,D;uniform vec2 tanF;vec4 seen(vec3 p){vec3 r=p-eye;
 const THROUGH=`float away=0.;if(eye.x>${f(-HALF)}){if(at.x<${f(-HALF-.001)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)})discard;away=fogged(length(g-eye));}}`;
 const STEP=.7167;// one tile
 const SHELL=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec3 a;${VIEW}out vec3 at,nor;out vec2 q;flat out int kind;void main(){at=v;nor=n;q=a.yz;kind=int(a.x+.5);gl_Position=seen(v);}`,
-`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform sampler2D sideT,soapS;uniform vec4 feet;uniform vec2 lifts;
+`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform sampler2D sideT,soapS;uniform vec4 feet;uniform vec2 lifts;uniform vec3 R,D;${GLOSS}
 // Glitter: grains in a net of cells. The net grows with distance, so grains stay about as large on the screen and never boil.
 float glit(vec2 p,float cell,vec3 e,float k){vec2 g=p/cell,i=floor(g);vec4 h=texelFetch(grainS,ivec2(i+k*37.)&255,0);float d=length(g-i-.25-.5*h.rg),r=.1+.26*h.b*h.b,tw=.5+.5*sin(h.r*90.+dot(e,vec3(h.g-.5,h.a,h.b-.5))*70.+time*(.5+h.g));return step(.34,h.a)*(1.-smoothstep(r*.55,r,d))*(.35+.9*tw*tw*tw);}
 float seg(vec2 p,vec2 a,vec2 b){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.));}
-void main(){${THROUGH}
+void main(){if(sheen<0.&&kind==1)discard;${THROUGH}
  vec3 ray=at-eye,c;float far=length(ray),side=at.z-${f(Z)};vec3 e=ray/far;bool hall=at.x+nor.x*.01>${f(HALL.x1)};float H=hall?${f(HALL.h)}:${f(ROOM.h)},W=hall?${f(HALL.half)}:${f(ROOM.half)};
  if(kind==0){bool end=abs(nor.x)>.5,left=nor.z<-.5;float along=end?at.z:at.x;vec2 g=vec2(along,at.y)/${STEP},w=fwidth(g)+1e-4;vec4 n=texture(soapS,g*vec2(.21,.36)+(left?vec2(0):vec2(.37,.21))),big=texture(soapS,g/23.+.13);
   vec2 d=.5-abs(fract(g)-.5);float line=min(d.x,d.y),dim=1.-smoothstep(.35,1.1,max(w.x,w.y));
@@ -46,7 +47,8 @@ void main(){${THROUGH}
  else if(kind==1){vec4 n=texture(soapS,at.xz/13.),m=texture(soapS,at.zx/5.3+.3);float edge=hall?W-abs(side):min(W-abs(side),min(at.x-${f(ROOM.x1)},${f(ROOM.x0)}-at.x+(abs(side)<${f(HALL.half)}?2.:0.)));edge=max(edge,0.)+(m.g-.5)*.7;
   c=mix(vec3(.50,.76,.99),vec3(.47,.93,1.),smoothstep(.35,.65,n.g));c=mix(c,vec3(.62,.93,.80),smoothstep(1.9,.35,edge)*.8);c=mix(c,vec3(.80,.98,.62),smoothstep(.55,.8,m.g)*smoothstep(2.6,.6,edge)*.5);c=mix(c,vec3(.41,.60,.62),smoothstep(.75,-.1,edge)*.75);c=mix(c,vec3(.55,.64,.88),smoothstep(.58,.8,n.a)*.45);
   // A shine that takes on the walls' pink when you look along the floor.
-  float shine=pow(1.-abs(e.y),4.);c=mix(c,vec3(.86,.68,.74),shine*.42);
+  float shine=pow(1.-abs(e.y),4.);c=mix(c,vec3(.86,.68,.74),shine*.42*(1.-max(sheen,0.)));
+  if(sheen>0.){float low=1.-abs(e.y);vec3 g=gloss((vec2(n.r,m.r)-.5)*.022,R,D,.8);c=mix(c,c*g*vec3(1.05,1.12,1.2)+g*vec3(.34,.42,.5),sheen*mix(.3,.72,low*low));}
   vec2 wx=fwidth(at.xz);float w=max(sqrt(wx.x*wx.y),.35*max(wx.x,wx.y))*3.7,l=max(0.,log2(w/.013+1e-4)),k=floor(l),t=l-k,s0=.013*exp2(k),speck=mix(glit(at.xz,s0,e,k),glit(at.xz,s0*2.,e,k+1.),t);vec2 turned=vec2(at.x*.8-at.z*.6,at.x*.6+at.z*.8);
   float coarse=glit(turned,max(.05,s0*2.6),e,5.)*step(.45,m.r+m.b*.5),dust=texture(soapS,at.xz*1.9).b;c*=.93+.14*dust;c=mix(c,vec3(.42,.80,.93),.3*step(.62,texelFetch(grainS,ivec2(floor(turned/s0/1.3))&255,0).b)*(1.-t*.5));
   c=mix(c,vec3(1.),min(1.,speck*(.62+.35*m.a)));c=mix(c,vec3(1.,.98,1.),min(1.,coarse*.8));c+=vec3(.35,.4,.45)*pow(coarse,3.);
@@ -171,7 +173,7 @@ export function createBubble({gl,program,fill,linked}){const vao=(d,parts,stride
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,map,0);gl.viewport(0,0,1024,1024);gl.disable(gl.DEPTH_TEST);gl.useProgram(noise);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const n in FISH){const [x,y,w,h]=FISH[n],X=x-6,Y=y-6,W=w+12,H=h+12,px=new Uint8Array(W*H*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,drawn,0);gl.readPixels(X,Y,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);const a=(i,j)=>i<0||j<0||i>=W||j>=H?0:px[(j*W+i)*4+3]/255;kinds[n]=vao(fish(n,(u,v)=>{u-=X+.5;v-=Y+.5;const i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j;return (a(i,j)*(1-s)+a(i+1,j)*s)*(1-t)+(a(i,j+1)*(1-s)+a(i+1,j+1)*s)*t;}),[3,2],5);}
    gl.deleteFramebuffer(fb);gl.generateMipmap(gl.TEXTURE_2D);},
   // Everything solid, then what lies flat on the floor.
-  draw({set,inView,you,t,eye}){drift(t,you);
+  draw({set,inView,you,t,eye,sheen=0}){drift(t,you);
    // The dark room and this one see each other only through the exit.
    const out_=isDark(eye[0],eye[2]),exit=eye[0]<-HALF&&inView(EXIT.x,EXIT.h/2,END+.25,1.45);if(out_){dark.draw({set,inView});if(!exit)return;}
    set(scales);gl.uniform1i(scales.u.fishT,14);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);
@@ -181,8 +183,9 @@ export function createBubble({gl,program,fill,linked}){const vao=(d,parts,stride
    const near=inView(GIRL.x,1,GIRL.z,1.1);if(near){const m=kinds.girl;const [hx,hz]=place(HEAD.x+.006*Math.sin(t*.55)+.003*Math.sin(t*.23+1),.007*Math.sin(t*.41));gl.uniform3f(scales.u.foot,hx,HEAD.y+.004*Math.sin(t*1.25-.5),hz);gl.uniform1f(scales.u.turn_,Math.PI+GIRL.turn+.035*Math.sin(t*.31));gl.uniform1f(scales.u.wide,HEAD.long);gl.uniform1f(scales.u.lie,2);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
    gl.colorMask(true,true,true,true);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
    if(near){gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);set(girl);art(girl);gl.uniform1i(girl.u.fishT,14);gl.bindVertexArray(her.vao);for(const line of [0,1]){gl.uniform1f(girl.u.line,line);gl.drawArrays(gl.TRIANGLES,WATER,her.n-WATER);}gl.colorMask(true,true,true,true);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);}
-   set(outside);art(outside);gl.uniform1i(outside.u.sideT,1);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);if(exit&&!out_)dark.draw({set,inView});
-   if(inView((ROOM.x0+ROOM.x1)/2,0,Z,8)||inView((HALL.x0+HALL.x1)/2,0,Z,4.8)){blend(true);set(mark);quads(flat,LYING.length+2);quads(under,big.length);gl.bindVertexArray(flat.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,flat.n);blend(false);}},
+   set(outside);art(outside);gl.uniform1i(outside.u.sideT,1);gl.uniform1f(outside.u.sheen,sheen);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);if(exit&&!out_)dark.draw({set,inView});
+   // From under the floor what lies flat on it is not seen.
+   if(sheen>=0&&(inView((ROOM.x0+ROOM.x1)/2,0,Z,8)||inView((HALL.x0+HALL.x1)/2,0,Z,4.8))){blend(true);set(mark);quads(flat,LYING.length+2);quads(under,big.length);gl.bindVertexArray(flat.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,flat.n);blend(false);}},
   // The bubbles, farthest first, over everything else, with the girl's water suit at its own place among them. One that comes right up to your eyes is let through unseen.
   air({set,inView,eye,t}){const near=b=>Math.hypot(b.at[0]-eye[0],b.at[1]-eye[1],b.at[2]-eye[2]),show=BUBBLES.filter(b=>b.size>.004&&inView(...b.at,b.size*1.12)).map(b=>[near(b),b]).sort((a,b)=>b[0]-a[0]),suit=inView(GIRL.x,1.15,GIRL.z,.45),away=Math.hypot(GIRL.x-eye[0],1.15-eye[1],GIRL.z-eye[2]);if(!show.length&&!suit)return;
    show.forEach(([d,b],i)=>list.set([...b.at,b.size,b.id,ease((d-b.size*1.05)/(b.size*.7+.25))],i*6));gl.bindBuffer(gl.ARRAY_BUFFER,air.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,list);blend(true);

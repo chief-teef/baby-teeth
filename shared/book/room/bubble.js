@@ -1,14 +1,15 @@
 // The second room off the endless one, across from the bounce house: a tiled hall and room after the author's picture, with a glittering floor,
 // a path of glowing stars from the hallway to the door marked EXIT, fish lying on the floor, bubbles in the air, and one special fish floating in the biggest bubble.
-// Everything lies at negative x. The fish are the author's own drawings (fish.webp, scripts/room/fish.mjs). Nobody can go through the exit yet.
+// Everything lies at negative x. The fish are the author's own drawings (fish.webp, scripts/room/fish.mjs). Through the exit is the dark room (dark.js).
 import {HALF,DOOR} from './shaders.js';
-import {IN,HALL,ROOM,EXIT,END} from './exit.js';
+import {IN,HALL,ROOM,EXIT,END,DARK,isDark,clearDark} from './exit.js';
+import {createDark} from './dark.js';
 import {GIRL,HEAD,GIRLSHADER,WATERSHADER,WATER,girlBody,inWater,place} from './girl.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=DOOR.z;
 export const isSoap=x=>x<-HALF;
 // Where you can stand, and where the camera fits.
-export const SOAPZONES=[[-IN-.4,-HALF+.8,Z-DOOR.half+.3,Z+DOOR.half-.3],[HALL.x1-.45,-IN-.35,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x1+.35,ROOM.x0-.35,Z-ROOM.half+.35,END-.35]];
-export function clearSoap(x,y,z){const m=.2,w=Math.abs(z-Z);if(y<.22||y<GIRL.h+.1&&Math.hypot(x-GIRL.x,z-GIRL.z)<GIRL.r)return false;return x>-IN-m-.05&&w<DOOR.half-m&&y<DOOR.h-m||x<HALL.x0-m&&x>HALL.x1-m-.05&&w<HALL.half-m&&y<HALL.h-m||x<ROOM.x0-m&&x>ROOM.x1+m&&w<ROOM.half-m&&y<ROOM.h-m;}
+export const SOAPZONES=[[-IN-.4,-HALF+.8,Z-DOOR.half+.3,Z+DOOR.half-.3],[HALL.x1-.45,-IN-.35,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x1+.35,ROOM.x0-.35,Z-ROOM.half+.35,END-.35],[EXIT.x-EXIT.half+.27,EXIT.x+EXIT.half-.27,END-.4,DARK.z0+.4],[DARK.x0+.35,DARK.x1-.35,DARK.z0+.35,DARK.z1-.35]];
+export function clearSoap(x,y,z){const m=.2,w=Math.abs(z-Z);if(z>END-m-.05&&(z>END+.3||Math.abs(x-EXIT.x)<EXIT.half-m))return clearDark(x,y,z);if(y<.22||y<GIRL.h+.1&&Math.hypot(x-GIRL.x,z-GIRL.z)<GIRL.r)return false;return x>-IN-m-.05&&w<DOOR.half-m&&y<DOOR.h-m||x<HALL.x0-m&&x>HALL.x1-m-.05&&w<HALL.half-m&&y<HALL.h-m||x<ROOM.x0-m&&x>ROOM.x1+m&&w<ROOM.half-m&&y<ROOM.h-m;}
 // Where each fish is in fish.webp (left, top, width, height), and how thick it is for its length.
 const FISH={herring:[8,8,616,234,.085],long:[8,330,687,139,.05],short:[8,560,403,181,.1],disc:[440,540,526,425,.12],girl:[8,1030,423,403,.24],tail:[712,8,300,360,.035]};
 // The special fish's tail grows out of the end of its body: where its corner is on the body's drawing. Both hang from the middle of the two together (SHIFT).
@@ -114,8 +115,6 @@ function shell(){const d=[],quad=(kind,n,p,q=[[0,0],[0,0],[0,0],[0,0]])=>{for(co
  level(3,DOOR.h,-HALF,-IN-e,Z-D,Z+D,-1);across(0,HALL.x0,Z-D,Z+D,DOOR.h,HALL.h,-1);across(0,ROOM.x0,Z-L,Z+L,HALL.h,ROOM.h,-1);across(0,ROOM.x1,Z-W-e,Z+W+e,0,ROOM.h,1);along(0,Z-W,ROOM.x0,ROOM.x1,0,ROOM.h,1);
  along(0,END,ROOM.x0,X+h,0,ROOM.h,-1);along(0,END,X-h,ROOM.x1,0,ROOM.h,-1);along(0,END,X-h,X+h,T,ROOM.h,-1);
  level(1,0,-HALF,-IN-e,Z-D,Z+D,1);level(1,0,HALL.x0,HALL.x1-e,Z-L,Z+L,1);level(1,0,ROOM.x0,ROOM.x1,Z-W,Z+W,1);level(2,HALL.h,HALL.x0,HALL.x1-e,Z-L,Z+L,-1);level(2,ROOM.h,ROOM.x0,ROOM.x1,Z-W,Z+W,-1);
- // Behind the exit: a shallow box of static.
- const B=END+EXIT.deep;along(6,B,X-h,X+h,0,T,-1);for(const s of [-1,1])across(5,X+s*h,END,B,0,T,-s);level(5,T,X-h,X+h,END,B,-1);level(5,.002,X-h,X+h,END,B,1);
  // Its frame, mitred: q.x runs from the opening outwards.
  {const w=.15,o=END-.07;for(const s of [-1,1]){const a=X+s*h,b=X+s*(h+w);quad(4,[0,0,-1],[[a,0,o],[b,0,o],[b,T+w,o],[a,T,o]],[[0,0],[1,0],[1,T],[0,T]]);quad(4,[-s,0,0],[[a,0,o],[a,0,END],[a,T,END],[a,T,o]],[[0,0],[.1,0],[.1,T],[0,T]]);quad(4,[s,0,0],[[b,0,o],[b,0,END],[b,T+w,END],[b,T+w,o]],[[1,0],[.9,0],[.9,T],[1,T]]);}
   quad(4,[0,0,-1],[[X-h,T,o],[X+h,T,o],[X+h+w,T+w,o],[X-h-w,T+w,o]],[[0,0],[0,2],[1,2],[1,0]]);quad(4,[0,1,0],[[X-h-w,T+w,o],[X+h+w,T+w,o],[X+h+w,T+w,END],[X-h-w,T+w,END]],[[1,0],[1,2],[.9,2],[.9,0]]);quad(4,[0,-1,0],[[X-h,T,o],[X+h,T,o],[X+h,T,END],[X-h,T,END]],[[0,0],[0,2],[.1,2],[.1,0]]);}
@@ -144,7 +143,7 @@ const SPECIAL=.72,BUBBLES=(()=>{const l=[{r:SPECIAL,how:0,x:-20.6,y:1.5,z:Z-1.7,
  return l.map((b,i)=>({...b,p:A(0,6.28),s:A(.75,1.2),at:[0,0,0],size:0,id:i*.618%7}));})();
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 export function createBubble({gl,program,fill,linked}){const vao=(d,parts,stride)=>{const a=gl.createVertexArray();gl.bindVertexArray(a);fill(d);let o=0;parts.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,o*4);o+=n;});return {vao:a,n:d.length/stride};};
- const outside=program(...SHELL),mark=program(...MARK),scales=program(...SCALES),soap=program(...SOAP),girl=program(...GIRLSHADER(VIEW,THROUGH,f)),water=program(...WATERSHADER(VIEW,THROUGH,f)),noise=program(...NOISE);
+ const outside=program(...SHELL),mark=program(...MARK),scales=program(...SCALES),soap=program(...SOAP),girl=program(...GIRLSHADER(VIEW,THROUGH,f)),water=program(...WATERSHADER(VIEW,THROUGH,f)),noise=program(...NOISE),dark=createDark({gl,program,vao});
  let her=null;const room=vao(shell(),[3,3,3],9),kinds={};
  const many=(d,parts,use)=>{const m=vao([-1,-1,1,-1,-1,1,1,1],[2],2),b=gl.createBuffer(),stride=parts.reduce((a,b)=>a+b)*4;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),use);let o=0;parts.forEach((n,i)=>{gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,n,gl.FLOAT,false,stride,o);gl.vertexAttribDivisor(i+1,1);o+=n*4;});return {vao:m.vao,b,n:d.length*4/stride};};
  const flat=many(marks(),[4,4],gl.STATIC_DRAW),big=BUBBLES.filter(b=>b.r>.24),under=many(Array(big.length*8).fill(0),[4,4],gl.DYNAMIC_DRAW),air=many(Array(BUBBLES.length*6).fill(0),[4,2],gl.DYNAMIC_DRAW),fizz=many(inWater(0).flat(),[4,2],gl.DYNAMIC_DRAW),shade=new Float32Array(big.length*8),list=new Float32Array(BUBBLES.length*6);
@@ -169,7 +168,9 @@ export function createBubble({gl,program,fill,linked}){const vao=(d,parts,stride
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,map,0);gl.viewport(0,0,1024,1024);gl.disable(gl.DEPTH_TEST);gl.useProgram(noise);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const n in FISH){const [x,y,w,h]=FISH[n],X=x-6,Y=y-6,W=w+12,H=h+12,px=new Uint8Array(W*H*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,drawn,0);gl.readPixels(X,Y,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);const a=(i,j)=>i<0||j<0||i>=W||j>=H?0:px[(j*W+i)*4+3]/255;kinds[n]=vao(fish(n,(u,v)=>{u-=X+.5;v-=Y+.5;const i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j;return (a(i,j)*(1-s)+a(i+1,j)*s)*(1-t)+(a(i,j+1)*(1-s)+a(i+1,j+1)*s)*t;}),[3,2],5);}
    gl.deleteFramebuffer(fb);gl.generateMipmap(gl.TEXTURE_2D);},
   // Everything solid, then what lies flat on the floor.
-  draw({set,inView,you,t}){drift(t,you);
+  draw({set,inView,you,t,eye}){drift(t,you);
+   // The dark room and this one see each other only through the exit.
+   const out_=isDark(eye[0],eye[2]),exit=eye[0]<-HALF&&inView(EXIT.x,EXIT.h/2,END+.25,1.45);if(out_){dark.draw({set,inView});if(!exit)return;}
    set(scales);gl.uniform1i(scales.u.fishT,14);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);
    for(const [n,x,z,l,a] of LYING)if(inView(x,.05,z,l*.55)){const m=kinds[n];gl.uniform3f(scales.u.foot,x,0,z);gl.uniform1f(scales.u.turn_,a);gl.uniform1f(scales.u.wide,l);gl.uniform1f(scales.u.lie,0);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
    {const b=BUBBLES[0];if(inView(...b.at,b.r)){gl.uniform3f(scales.u.foot,b.at[0]+.03*Math.sin(t*.5),b.at[1]+.03*Math.sin(t*.8),b.at[2]);gl.uniform1f(scales.u.turn_,.5*Math.sin(t*.09)-1.45);gl.uniform1f(scales.u.wide,b.r*1.1);gl.uniform1f(scales.u.lie,1);for(const m of [kinds.disc,kinds.tail]){gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}}}
@@ -177,7 +178,7 @@ export function createBubble({gl,program,fill,linked}){const vao=(d,parts,stride
    const near=inView(GIRL.x,1,GIRL.z,1.1);if(near){const m=kinds.girl;const [hx,hz]=place(HEAD.x+.006*Math.sin(t*.55)+.003*Math.sin(t*.23+1),.007*Math.sin(t*.41));gl.uniform3f(scales.u.foot,hx,HEAD.y+.004*Math.sin(t*1.25-.5),hz);gl.uniform1f(scales.u.turn_,Math.PI+GIRL.turn+.035*Math.sin(t*.31));gl.uniform1f(scales.u.wide,HEAD.long);gl.uniform1f(scales.u.lie,2);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
    gl.colorMask(true,true,true,true);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
    if(near){gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);set(girl);art(girl);gl.uniform1i(girl.u.fishT,14);gl.bindVertexArray(her.vao);for(const line of [0,1]){gl.uniform1f(girl.u.line,line);gl.drawArrays(gl.TRIANGLES,WATER,her.n-WATER);}gl.colorMask(true,true,true,true);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);}
-   set(outside);art(outside);gl.uniform1i(outside.u.sideT,1);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);
+   set(outside);art(outside);gl.uniform1i(outside.u.sideT,1);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);if(exit&&!out_)dark.draw({set,inView});
    if(inView((ROOM.x0+ROOM.x1)/2,0,Z,8)||inView((HALL.x0+HALL.x1)/2,0,Z,4.8)){blend(true);set(mark);quads(flat,LYING.length+2);quads(under,big.length);gl.bindVertexArray(flat.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,flat.n);blend(false);}},
   // The bubbles, farthest first, over everything else, with the girl's water suit at its own place among them. One that comes right up to your eyes is let through unseen.
   air({set,inView,eye,t}){const near=b=>Math.hypot(b.at[0]-eye[0],b.at[1]-eye[1],b.at[2]-eye[2]),show=BUBBLES.filter(b=>b.size>.004&&inView(...b.at,b.size*1.12)).map(b=>[near(b),b]).sort((a,b)=>b[0]-a[0]),suit=inView(GIRL.x,1.15,GIRL.z,.45),away=Math.hypot(GIRL.x-eye[0],1.15-eye[1],GIRL.z-eye[2]);if(!show.length&&!suit)return;

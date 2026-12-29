@@ -2,6 +2,7 @@
 // unpacked, posed (feet stay where they touch the ground), and painted: airbrushed colors, inked edges, a face that melts.
 import {BONES,JOINTS,PARENT,KIND} from './person-rig.js';
 import {HALF,DOOR,DESK} from './shaders.js';
+import {END} from './exit.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 // Where the eyes are, standing: as high as the author's own, in these boots.
 export const LOOK=[0,1.495,.1];
@@ -72,6 +73,8 @@ void main(){
  float low=exp(-max(at.y,0.)*.75);vec3 night=vec3(.5,.42,.58)+vec3(.62,.05,.52)*(.5-.5*n.y)*(.3+low)+vec3(.02,.42,.52)*pow(max(0.,n.z),1.3)+vec3(.42,.12,.7)*pow(max(0.,-n.z),1.3)+vec3(.24,.2,.27)*face_*face_+vec3(.2,.16,.28)*max(0.,n.y);
  // Among the bubbles: pale light from above, the floor's blue from below, pink off the tiles.
  night=mix(night,vec3(.74,.70,.74)+vec3(.02,.24,.34)*(.5-.5*n.y)*(.35+low)+vec3(.2,.12,.14)*abs(n.z)+vec3(.24,.26,.22)*max(0.,n.y)+vec3(.12)*face_*face_,soap);
+ // In the static behind the exit: hardly any light, and what there is is pink.
+ night=mix(night,vec3(.46,.37,.45)+vec3(.24,.17,.23)*max(0.,dot(n,normalize(vec3(.74,.72,.20))))+vec3(.20,.17,.20)*face_*face_,soap*smoothstep(${f(END-.2)},${f(END+1.1)},at.z));
  // On the hill: a blue night from above, bands of violet behind the door, green off the grass.
  day=mix(day,vec3(.5,.5,.64)+vec3(.1,.12,.3)*n.y+vec3(.24,.06,.16)*max(0.,n.z)+vec3(.04,.24,.08)*max(0.,-n.y+.25)+vec3(.24,.23,.3)*face_*face_,below);
  // Airbrushed: the side away from the light melts into a colored dark.

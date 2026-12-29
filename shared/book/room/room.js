@@ -14,6 +14,7 @@ import {createCastle,PIT,GATE} from './castle.js';
 import {createBelow,isBelow,LAND,ground} from './below.js';
 import {createBounce,isBounce,MIDDLE} from './bounce.js';
 import {createBubble,isSoap} from './bubble.js';
+import {isDark,TABLE} from './exit.js';
 import {createPerson} from './person.js';
 import {createFollow} from './follow.js';
 const UNIT=1.7/3900;
@@ -33,7 +34,7 @@ const programs=[],together=gl.getExtension('KHR_parallel_shader_compile'),wait=m
 const post=new MessageChannel(),queue=[];post.port1.onmessage=()=>queue.shift()?.();const breath=()=>new Promise(r=>{queue.push(r);post.port2.postMessage(0);});
 async function painted(){const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED)await breath();gl.deleteSync(s);}
 function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;'+COMMON.replace(/vec3 grain\(.*$/s,m=>t===gl.FRAGMENT_SHADER?m:'')+s);gl.compileShader(o);gl.attachShader(p,o);}gl.linkProgram(p);programs.push(p);return p;}
-async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));}
+async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));}
 const walls=program(...WALLS),grass=program(...GRASS),wood=program(...WOOD);
 // Everything has one fixed place and faces the long side, where you sit. deskSolid is the wood; things are what is on it.
 let deskSolid=[],things=[],seat={x:0,z:4,y:1.6},LEFT=0,DEEP=1,BACK=0,solidMesh=null,flatMesh=null,bookMesh=null;const TOP=DESK.h;
@@ -124,7 +125,7 @@ function draw(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Math.f
  if(isBelow(eye[0])){body();below.draw({set,inView,eye,thick});return;}
  if(isBounce(eye[0])){body();bounce.draw(set);return;}
  // Past the doorway you are among other walls, and the endless room is only what shows through it.
- const past=Math.abs(eye[0])>HALF,side=Math.sign(eye[0]),here=!past||inView(side*HALF,DOOR.h/2,DOOR.z,1.95),glass=here&&inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();if(past)(side>0?castle:soap).draw({set,inView,you,t});view(here,past,glass);if(past&&side<0)soap.air({set,inView,eye,t});}
+ const past=Math.abs(eye[0])>HALF,side=Math.sign(eye[0]),here=!past||!isDark(eye[0],eye[2])&&inView(side*HALF,DOOR.h/2,DOOR.z,1.95),glass=here&&inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();if(past)(side>0?castle:soap).draw({set,inView,you,t,eye});view(here,past,glass);if(past&&side<0)soap.air({set,inView,eye,t});}
 // The endless room and what stands in it, seen from eye. In the mirror nothing of the mirror itself is drawn, and toys are far enough off to be drawn coarsely.
 function view(here,past,glass){if(part)here=true;body();
  const desk=here&&inView(DESK.x,TOP/2,DESK.z,Math.hypot(DESK.w,DEEP,TOP)/2+.1);const most=lifted<1?4.4:level>2?1.8:1.3;seen.length=glazed.length=0;
@@ -138,7 +139,7 @@ function view(here,past,glass){if(part)here=true;body();
  if(glass)mirror.frame(set);
  const wall=()=>{set(walls);gl.uniform1i(walls.u.endT,0);gl.uniform1i(walls.u.sideT,1);gl.uniform1i(walls.u.ceilT,2);};
  // The two doorways, each with what shows through it, unless you are past it yourself.
- if(here)for(const side of [1,-1])if(eye[0]*side<=HALF&&inView(side*HALF,DOOR.h/2,DOOR.z,1.95)){const room=side>0?castle:soap;wall();gl.uniform1f(walls.u.layer,1);room.rim();doorway(side);room.draw({set,inView,you,t:clock});if(side<0)soap.air({set,inView,eye,t:clock});if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
+ if(here)for(const side of [1,-1])if(eye[0]*side<=HALF&&inView(side*HALF,DOOR.h/2,DOOR.z,1.95)){const room=side>0?castle:soap;wall();gl.uniform1f(walls.u.layer,1);room.rim();doorway(side);room.draw({set,inView,you,t:clock,eye});if(side<0)soap.air({set,inView,eye,t:clock});if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
  if(here){lawn.draw({set,eye,D,R,U,ty,w,h,thick:part?thick*.45:thick,part:part||ALL});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
  if(desk){set(wood);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flatMesh.vao);gl.drawArrays(gl.TRIANGLES,0,flatMesh.n);
  // Glass last, farthest jar first: the far wall, then the near one.
@@ -231,7 +232,7 @@ await castle.paint(quad);await soap.paint(quad);for(const p of programs)await li
 {measure(root);const FRONT=DESK.z+DEEP/2,PLACES=[[1.62,.9,-.62,1],[1.52,4.05,-.13,1],[1.5,-.3,-1.5,.2],[1.62,-DEEP-.4,-.6,1,Math.PI]],go=([y,z,pitch,up,yaw=0])=>{Object.assign(cam,{x:DESK.x,y,z:FRONT+z,yaw,pitch});Object.assign(you,{x:DESK.x,z:cam.z-2.7});person.step(0,you,{snap:true});lifted=shown=whole=up;};await breath();
  const cost=async()=>{let worst=0;for(const p of PLACES){let best=1e9;for(let k=0;k<3;k++){go(p);draw(k);await painted();const s=performance.now();go(p);draw(k+.1);draw(k+.2);await painted();best=Math.min(best,(performance.now()-s)/2);}worst=Math.max(worst,best);}return worst;};
  // The page goes on drawing meanwhile, so what is measured already holds the window's own share.
- {lifted=shown=whole=1;for(const [x,z] of [[HALF-3,DOOR.z],[HALF+6,DOOR.z],[-HALF-10,DOOR.z],[LAND.x,LAND.z],[MIDDLE.x,MIDDLE.z]]){Object.assign(cam,{x,y:EYE,z,yaw:isSoap(x)?-Math.PI/2:Math.PI/2,pitch:0});Object.assign(you,{x:isSoap(x)?x-2:x+2,z});person.step(0,you,{snap:true});draw(0);await painted();}}
+ {lifted=shown=whole=1;for(const [x,z] of [[HALF-3,DOOR.z],[HALF+6,DOOR.z],[-HALF-10,DOOR.z],[TABLE.x+2,TABLE.z],[LAND.x,LAND.z],[MIDDLE.x,MIDDLE.z]]){Object.assign(cam,{x,y:EYE,z,yaw:isSoap(x)?-Math.PI/2:Math.PI/2,pitch:0});Object.assign(you,{x:isSoap(x)?x-2:x+2,z});person.step(0,you,{snap:true});draw(0);await painted();}}
  const goal=Math.max(pace,8.3)*.8;let slow=-1;use(0);for(let k=0;k<6;k++){const at=level,c=await cost(),guess=n=>c*LEVELS[n][2]/LEVELS[at][2];if(c<=goal){if(at-1<=slow||guess(at-1)>goal*1.1)break;use(at-1);}else{slow=at;if(at===LEVELS.length-1)break;let n=at+1;while(n<LEVELS.length-1&&guess(n)>goal)n++;use(n);}}
  if(level<=slow&&level<LEVELS.length-1)use(slow+1);
  if(gl.isContextLost())throw Error('No picture');

@@ -28,7 +28,7 @@ try{
  const label=page.locator('.editor-page-number').first();
  await page.goto(base);await label.filter({hasText:'will be page 6 of the book if published now'}).waitFor();assert.equal(await page.locator('.paper-page .page-number').first().textContent(),'6');assert.equal(reads,1);
  await page.screenshot({path:'test-results/studio-page-number.png'});
- await page.getByRole('button',{name:/Reading preview/}).click();await page.locator('#reader .page-number').first().waitFor({state:'attached'});assert.equal(await page.locator('#reader .page-number').first().textContent(),'6');assert.equal(reads,1,'Counts are read once per revision');
+ await page.getByRole('button',{name:'Preview',exact:true}).click();await page.locator('#reader .page-number').first().waitFor({state:'attached'});assert.equal(await page.locator('#reader .page-number').first().textContent(),'6');assert.equal(reads,1,'Counts are read once per revision');
  readable=false;await page.reload();await page.waitForLoadState('networkidle');assert.equal(await label.textContent(),'Page 1','An unknown count shows no book number');assert.equal(await page.locator('.paper-page .page-number').count(),0);
  readable=true;signedIn=false;await page.reload();await page.waitForLoadState('networkidle');assert.equal(await label.textContent(),'Page 1','Offline shows no book number');
  assert.deepEqual(errors,[]);console.log('PASS book page numbers on paper, in turning copies, on phone, and in the studio');

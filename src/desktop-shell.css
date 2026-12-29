@@ -1,74 +1,12 @@
 /* Editor chrome only. Canonical paper and the mounted public book own their styles. */
 /* Studio-only colors beside the shared tokens in shared/book/theme.css, and one set of motion timings. */
 body.studio{--studio-plum:#7A4468;--studio-pink:#FC9BD0;--studio-pink-soft:#F6DAE9;--studio-lavender:#CDD0F9;--studio-leaf:#6C9F6D;--studio-quick:120ms;--studio-move:180ms;--studio-view:220ms;--studio-ease:cubic-bezier(.22,.8,.24,1)}
-body.studio{background-color:var(--desk-wood);background-image:linear-gradient(45deg,var(--paper) 25%,transparent 25%,transparent 75%,var(--paper) 75%),linear-gradient(45deg,var(--paper) 25%,transparent 25%,transparent 75%,var(--paper) 75%);background-size:24px 24px;background-position:0 0,12px 12px;color:var(--desk-wood)}
-.studio .top{background:linear-gradient(90deg,var(--apple),var(--apple-light) 48%,var(--blush));border-top:5px solid var(--blush-light);border-bottom:3px solid var(--studio-plum);box-shadow:0 3px 0 var(--studio-pink);padding:8px 16px;gap:10px}
-.studio .brand{font:bold italic 30px/1 Georgia,serif;letter-spacing:-1.5px;color:var(--desk-wood);text-shadow:2px 2px var(--blush-light);display:flex;align-items:center;gap:10px}
-.studio .brand::before{content:'✦';font:26px/1 Georgia;color:var(--studio-plum);text-shadow:2px 2px #fff}
-.studio .brand::after{content:'SCRAPBOOK STUDIO';font:bold 9px/1.5 'Courier New',monospace;letter-spacing:1px;max-width:72px;white-space:normal;border-left:1px solid var(--studio-plum);padding-left:10px}
-.studio .top .tag{color:var(--desk-wood);font:11px/1.5 'Courier New',monospace;letter-spacing:0;text-transform:none}
-.studio .top .status{font:12px/1.5 'Courier New',monospace;border:1px dashed var(--studio-plum);padding:5px 8px;background:var(--blush-light);color:var(--desk-wood)}
-.studio :is(.top,.toolbar,.workhead,.context-row,.sidebar,#layers,#text-toolbar,.editor-props,.studio-menu,.inspector,.keyboard-actions) button{min-height:44px;border:2px solid;border-color:#fff var(--studio-plum) var(--studio-plum) #fff;border-radius:2px;background:linear-gradient(#ffffff99,#ffffff00) var(--studio-pink-soft);color:var(--desk-wood);box-shadow:1px 1px 0 var(--studio-plum);font:600 13px/1.3 Arial,sans-serif;padding:8px 11px}
-.studio :is(.top,.toolbar,.workhead,.context-row,.sidebar,#layers,#text-toolbar,.editor-props,.studio-menu,.inspector,.keyboard-actions) button:hover{background-color:var(--apple);color:var(--ink);border-color:#fff var(--cover-shadow) var(--cover-shadow) #fff}
-.studio :is(.top,.toolbar,.workhead,.context-row,.sidebar,#layers,#text-toolbar,.editor-props,.studio-menu,.inspector,.keyboard-actions) button:active{transform:translate(1px,1px);box-shadow:none;border-color:var(--studio-plum) #fff #fff var(--studio-plum)}
-.studio :is(.top,.toolbar,.workhead,.context-row,.sidebar,#layers,#text-toolbar,.editor-props,.studio-menu,.inspector,.keyboard-actions) :is(button.active,button.primary,button[aria-pressed=true]){background-color:var(--cover-dark);color:var(--ink);border-color:var(--apple-light) var(--cover-shadow) var(--cover-shadow) var(--apple-light)}
-.studio :is(.top,.toolbar,.workhead,.context-row,.sidebar,#layers,#text-toolbar,.editor-props,.studio-menu,.inspector,.keyboard-actions) :is(button,input,select,a,summary):focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.studio .layout{margin:14px;border:3px solid var(--studio-plum);box-shadow:3px 3px 0 var(--studio-pink),6px 6px 0 var(--blush-light);background:var(--blush-light)}
-.studio .sidebar{background-color:var(--apple-light);background-image:radial-gradient(var(--blush-light) 1px,transparent 1px);background-size:8px 8px;border-right:3px double var(--studio-plum);padding:14px 12px;position:relative}
-.studio .sidebar h2{font:bold 17px/1.6 'Courier New',monospace;letter-spacing:-.5px;color:var(--ink);border:2px solid;border-color:var(--blush-light) var(--studio-leaf) var(--studio-leaf) var(--blush-light);background:linear-gradient(90deg,var(--apple),var(--blush));padding:3px 8px}
-.studio .sidebar h2::before{content:'▦ ';color:var(--studio-plum)}
-.studio .entry{border:1px solid var(--studio-plum);border-left:4px solid var(--studio-pink);background:var(--blush-light);padding:11px 9px}
-.studio #entries .entry.selected{border-color:#fff var(--studio-plum) var(--studio-plum);border-left:4px solid var(--studio-plum);background-color:var(--studio-lavender);color:var(--desk-wood)}
-.studio .entry small{font:11px/1.5 'Courier New',monospace;color:var(--desk-wood)}
-.studio .main{background:var(--blush-light)}
-.studio .workhead{background:linear-gradient(var(--blush-light),var(--studio-pink-soft));padding:10px 16px;border-bottom:1px solid var(--studio-pink)}
-.studio .title-field{color:var(--desk-wood);font:11px/1.3 'Courier New',monospace}
-.studio .title{border:2px solid;border-color:var(--studio-plum) var(--blush-light) var(--blush-light) var(--studio-plum);border-radius:0;background:#fff;color:var(--desk-wood);font:20px/1.3 Georgia,serif}
-.studio #cloud-state{color:var(--desk-wood);font:12px/1.5 'Courier New',monospace}
-.studio .toolbar{background:var(--apple);background-image:linear-gradient(90deg,transparent 50%,#DCEBD866 50%);background-size:6px 6px;border-top:2px solid var(--apple-light);border-bottom:3px double var(--studio-plum);padding:7px 16px;gap:7px}
-.studio .context-row{background:var(--blush-light);border-bottom:1px dashed var(--studio-pink);color:var(--desk-wood);padding:6px 16px}
-.studio #notice{font:12px/1.5 'Courier New',monospace;color:var(--desk-wood)}
-.studio .workspace{background-color:var(--desk-wood);background-image:linear-gradient(45deg,var(--paper) 25%,transparent 25%,transparent 75%,var(--paper) 75%),linear-gradient(45deg,var(--paper) 25%,transparent 25%,transparent 75%,var(--paper) 75%);background-size:24px 24px;background-position:0 0,12px 12px;padding-bottom:140px;border-top:5px solid var(--blush-light)}
-.studio .empty-prompt{padding:8px 16px;font:12px/1.5 'Courier New',monospace;background:var(--blush-light);color:var(--desk-wood)}
-.studio #text-toolbar{background:var(--blush-light);border-bottom:3px double var(--studio-plum);box-shadow:inset 0 2px #fff;padding:8px 12px;min-width:0;flex-wrap:wrap;gap:8px}
-.studio #text-toolbar label{font:11px/1.4 'Courier New',monospace;color:var(--desk-wood)}
-.studio #text-toolbar :is(select,input){min-height:44px;max-width:100%;background:#fff;color:var(--desk-wood);border:2px solid;border-color:var(--studio-plum) #fff #fff var(--studio-plum);border-radius:0;font-size:14px}
-.studio #layers{background:var(--apple-light);border:3px double var(--studio-plum);padding:10px;min-width:0;color:var(--ink)}
-.studio #layers :is(h2,h3,summary){font:bold 14px/1.5 'Courier New',monospace;margin:0 0 7px}
-.studio #layers button{width:100%;text-align:left;overflow-wrap:anywhere}
-.studio #property-rail,.studio .inspector{background:var(--studio-pink-soft);color:var(--desk-wood)}
-.studio .inspector{border-top:3px double var(--studio-plum)}
-.studio .inspector :is(input,select){background:#fff;color:var(--desk-wood);border:2px inset var(--studio-pink);border-radius:0}
-.studio .studio-menu,.studio .studio-dialog{background:var(--blush-light);color:var(--desk-wood);border:3px ridge var(--studio-pink);border-radius:0;box-shadow:4px 4px var(--studio-plum)}
-.studio .studio-dialog h2{font:bold 22px/1.4 Georgia,serif;color:var(--desk-wood)}
-.studio .toast{background:var(--apple-light);color:var(--ink);border:3px ridge var(--studio-leaf);border-radius:0;box-shadow:3px 3px var(--studio-plum);font:600 13px/1.5 Arial,sans-serif}
-.studio .editor-props{position:relative;margin-left:auto;display:flex;align-items:flex-end;gap:12px;pointer-events:none;max-width:100%}
 .studio .editor-props[hidden],.studio .stamp-keyboard[hidden],.studio .stamp-cursor[hidden]{display:none}
-.studio .stamp-holder{display:grid;gap:4px;pointer-events:auto;width:160px;background:var(--blush-light);border:3px ridge var(--studio-pink);padding:6px;box-shadow:3px 3px var(--studio-plum)}
-.studio .stamp-pickup{display:flex;gap:7px;align-items:center;justify-content:center;min-width:0}
-.studio .stamp-pickup img{width:24px;height:28px;image-rendering:pixelated;object-fit:contain;flex:none}
-.studio .stamp-hint{font:9px/1.5 'Courier New',monospace;color:var(--desk-wood);text-align:center}
-.studio .stamp-keyboard{font-size:11px!important}
-.studio .editor-otis{margin:0;width:60px;pointer-events:none;text-align:center;filter:drop-shadow(2px 3px 0 #7A446855)}
-.studio .editor-otis img{display:block;width:60px;height:48px;image-rendering:pixelated;animation:otis-idle 4s steps(1,end) infinite;transform-origin:bottom center}
-.studio .editor-otis figcaption{background:var(--paper);border:1px solid var(--studio-plum);padding:2px;font:bold 10px/1.4 'Courier New',monospace;color:var(--desk-wood)}
-.studio .editor-otis figcaption span{color:var(--studio-plum)}
 .studio .editor-otis.otis-paused img{animation:none}
 .studio .stamp-cursor{position:fixed;left:-200px;top:-200px;width:42px;height:49px;object-fit:contain;image-rendering:pixelated;pointer-events:none;z-index:1000;transform:translate(-50%,-55%);filter:drop-shadow(3px 5px 0 #7A446844)}
 .studio.stamp-armed :is(.paper-page,[data-paper-page],#stage.notebook-stage){cursor:crosshair}
 @keyframes otis-idle{0%,85%,100%{transform:scaleY(1)}88%,94%{transform:scaleY(.95)}91%{transform:scaleY(1.02)}}
 @media(prefers-reduced-motion:reduce){.studio .editor-otis img{animation:none}}
-@media(max-width:999px){.studio .layout{margin:10px 8px}.studio .sidebar{border-right:0}.studio .top .tag{display:none}.studio .brand::after{display:none}}
-@media(max-width:600px){.studio .top{padding:8px;gap:6px}.studio .brand{font-size:25px}.studio .top .status{font-size:10px}.studio .layout{margin:8px 4px;border-width:2px}.studio .workhead,.studio .toolbar,.studio .context-row{padding:8px}.studio .workhead{gap:8px}.studio .title-field{flex-basis:100%}.studio .entry-actions{width:100%;gap:6px}.studio #cloud-state{flex-basis:100%;max-width:none}.studio .workspace{padding:18px 12px 150px}.studio .editor-props{gap:5px}.studio .editor-otis{width:52px}.studio .editor-otis img{width:52px;height:42px}.studio .editor-otis figcaption{font-size:8px}.studio .stamp-holder{width:143px;padding:4px}.studio .stamp-hint{font-size:8px}}
-@media(forced-colors:active){.studio :is(.layout,.stamp-holder){border:2px solid CanvasText;box-shadow:none}.studio .editor-otis{filter:none}}
-/* Pinned tool bars: the window scrolls, so they stick under the sticky .top (heights measured in main.js). */
-.studio .main>.toolbar{position:sticky;top:var(--studio-header-height,56px);z-index:31}
-.studio .main>.context-row{position:sticky;top:calc(var(--studio-header-height,56px) + var(--studio-toolbar-height,0px));z-index:30}
-html:has(body.studio){scroll-padding-top:calc(var(--studio-header-height,56px) + var(--studio-toolbar-height,0px) + var(--studio-context-height,0px) + 8px)}
-@media(max-width:999px){.studio .main>.toolbar{position:static}.studio .main>.context-row{top:var(--studio-header-height,56px)}html:has(body.studio){scroll-padding-top:calc(var(--studio-header-height,56px) + var(--studio-context-height,0px) + 8px)}}
-
-.studio .date-field{flex:0 1 230px;min-width:150px}.studio .date-field .title{font-size:16px}
-
 /* Motion: every length and curve comes from the variables above. Nothing here moves or resizes a dragged object. */
 .studio :is(.top,#editor-view,.studio-menu,.keyboard-actions,dialog) button:not(.resize-handle,.rotate-handle){transition:background-color var(--studio-quick) var(--studio-ease),border-color var(--studio-quick) var(--studio-ease),box-shadow var(--studio-quick) var(--studio-ease),transform var(--studio-quick) var(--studio-ease)}
 .studio :is(.top,#editor-view,.studio-menu,.keyboard-actions,dialog) button:not(.resize-handle,.rotate-handle):active{transition-duration:0s}

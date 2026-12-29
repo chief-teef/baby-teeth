@@ -13,7 +13,7 @@ export function nearestPage(y,count,sourceIndex){
  for(let i=0;i<count;i++){const top=i*PAGE_STEP,bottom=top+1200,d=y<top?top-y:y>bottom?y-bottom:0;if(d<distance-.001||Math.abs(d-distance)<.001&&i===sourceIndex){chosen=i;distance=d;}}
  return chosen;
 }
-export function createPageComposition({root,wrap,workspace,getEntry,getPage,getActivePageId,setActivePageId,findElement,getSelection,setSelection,runCommand,beginGesture,commitGesture,cancelGesture,notify=()=>{},onLayout=()=>{},onSelection=()=>{},getBookPlace=()=>null}){
+export function createPageComposition({root,wrap,workspace,getEntry,getPage,getActivePageId,setActivePageId,findElement,getSelection,setSelection,runCommand,beginGesture,commitGesture,cancelGesture,notify=()=>{},onLayout=()=>{},onSelection=()=>{},getBookPlace=()=>null,getZoom=()=>1}){
  const bound=new Set();
  let lastPointerId;
  let scale=1,matLeft=0,matTop=0,drag=null,frame=0,disposed=false,lastFrame=0;
@@ -51,7 +51,7 @@ export function createPageComposition({root,wrap,workspace,getEntry,getPage,getA
   const all=pages().flatMap((page,index)=>page.elements.map(e=>{const b=elementBounds(e),g=pageGeometry(index);return {...b,x:b.x+g.x,y:b.y+index*PAGE_STEP+g.y};}));
   if(!drag){matLeft=Math.max(0,-Math.min(0,...all.map(b=>b.x))+ (all.some(b=>b.x<0)?40:0));matTop=Math.max(0,-Math.min(0,...all.map(b=>b.y))+(all.some(b=>b.y<0)?40:0));}
   const right=Math.max(900,...all.map(b=>b.x+b.w+40)),width=matLeft+right,height=matTop+Math.max((pages().length+(drag?.candidate?1:0))*PAGE_STEP-48,...all.map(b=>b.y+b.h+60));
-  const css=getComputedStyle(workspace),available=workspace.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);scale=Math.max(.1,Math.min(1,available/900));
+  const css=getComputedStyle(workspace),available=workspace.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);scale=Math.max(.1,Math.min(getZoom(),available/900));
   root.style.width=width+'px';root.style.height=height+'px';root.style.transform=`scale(${scale})`;root.style.setProperty('--screen-unit',1/scale+'px');root.style.setProperty('--mat-left',matLeft+'px');root.style.setProperty('--mat-top',matTop+'px');wrap.style.width=width*scale+'px';wrap.style.height=height*scale+'px';
   root.querySelectorAll(':scope > .paper-page').forEach(paper=>{paper.style.left=matLeft+'px';paper.style.top=matTop+Number(paper.dataset.pageIndex)*PAGE_STEP+'px';});
   const title=root.querySelector('.paper-page .notebook-header h2');if(title){title.textContent=getEntry().title;title.hidden=!title.textContent.trim();}const date=root.querySelector('.paper-page .notebook-date');if(date)date.textContent=entryDate(getEntry());onLayout();

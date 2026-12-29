@@ -27,7 +27,7 @@ try{
  await page.evaluate(async()=>{
   document.body.className='studio';document.body.innerHTML='<div id="fixture"><header class="top"><span class="brand">bbyteeth</span><span class="status">Recovered on this device</span><button>Account & tools</button></header><div class="layout"><aside class="sidebar"><h2>Entries</h2><button class="entry selected">October scraps<small>Local draft</small></button></aside><main class="main"><div class="workhead"><label class="title-field">Entry title<input class="title" value="October scraps"></label><div class="entry-actions"><span id="cloud-state">Saved on this device</span><button class="primary">Save draft online</button></div></div><div class="toolbar"><button>+ Text</button><button>+ Photos</button></div><div class="context-row"><span id="notice">Your paper, your rules.</span></div><div id="stage" class="workspace notebook-stage"><div class="paper-page" data-page-id="page-1" style="margin:auto;background:#fffaf0;width:600px;height:500px"><div id="paper-sample">Canonical paper</div></div><div class="gap" style="height:80px">Page gap</div></div></main></div></div>';
   const style=document.createElement('style');style.textContent='.layout{display:grid;grid-template-columns:216px 1fr}.top{display:flex;align-items:center}.workhead,.toolbar{display:flex;align-items:center;gap:8px}.workspace{padding:24px}.paper-page{position:relative}.sidebar{display:grid;align-content:start;gap:12px}.top .status{margin-left:auto}@media(max-width:999px){.layout{grid-template-columns:1fr}.sidebar{display:none}.paper-page{max-width:100%}}';document.head.append(style);
-  await import('/src/style.css');await import('/src/notebook-studio.css');await import('/src/desktop-shell.css');
+  await import('/src/style.css');await import('/src/notebook-studio.css');await import('/src/desktop-shell.css');await import('/src/studio-chrome.css');
   const {mountEditorProps}=await import('/src/editor-props.js');
   window.impressions=[];window.props=mountEditorProps({root:document.querySelector('#fixture'),getEntry:()=>({id:'entry-1'}),getActivePageId:()=> 'page-1',placeStamp:value=>{window.impressions.push(value);return true;}});
  });
@@ -55,8 +55,8 @@ try{
   await page.setViewportSize({width,height});
   await page.evaluate(()=>window.scrollTo(0,0));
   assert.ok(await page.getByRole('button',{name:'Tooth stamp',exact:true}).isVisible());
-  const dock=await page.locator('.editor-props').boundingBox(),paper=await page.locator('.paper-page').boundingBox();
-  assert.ok(dock.y+dock.height<=paper.y,'Props stay above canonical paper');
+  const dock=await page.locator('.toolbar').boundingBox();
+  assert.ok(dock.y>height/2&&dock.y+dock.height<=height,'Tool bar floats at the bottom');
   assert.ok(dock.x>=0&&dock.x+dock.width<=width,'Props fit viewport');
   await page.screenshot({path:`test-results/desktop-shell-${width}.png`,fullPage:true});
  }

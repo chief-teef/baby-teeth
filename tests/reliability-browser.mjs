@@ -47,7 +47,7 @@ try{
   const original=structuredClone(backup.posts[0].pages[0].elements);
   await page.locator('#archive').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
   await page.getByText('Archive imported as additional entries. Existing entries are preserved.',{exact:true}).waitFor();
-  assert.equal(await page.locator('.entry').count(),2);
+  await page.locator('#entries-toggle').click();assert.equal(await page.locator('.entry').count(),2);await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Saved on this device');
   const restored=await page.evaluate(async()=>{const {load}=await import('/src/storage.js');return (await load()).posts.at(-1).pages[0].elements;});
   assert.deepEqual(restored,original,'backup restores text, original photo data, ink, and transforms');

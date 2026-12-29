@@ -15,7 +15,7 @@ void main(){vec2 root=a.xy;
  // Under the chair it is trodden down, so its wheels show.
  h*=mix(.26,1.,smoothstep(.3,.62,length(root-chairAt())));
  float push=smoothstep(.3,.85,w.x),blow=.16+.6*push+.13*sin(root.x*1.05+root.y*.45-time*1.9+2.*m.r)+(.05+.06*push)*sin(time*(3.+b.w*2.4)+b.w*40.);
- vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*.7*exp(-dist*dist*2.);vec2 by=root-who.xy;lean+=normalize(by+1e-4)*1.3*who.z*exp(-dot(by,by)*9.);float bend=min(length(lean),1.45),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
+ vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*.7*exp(-dist*dist*2.);vec2 by=root-who.xy;lean+=normalize(by+1e-4)*1.3*who.z*exp(-dot(by,by)*9.);by=root-pet.xy;float near_=pet.z*exp(-dot(by,by)*13.);lean+=normalize(by+1e-4)*1.2*near_;h*=1.-.45*near_;float bend=min(length(lean),1.45),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
  // Seen from above, the desk top hides whole blades. When both the foot and the tip of one are behind it, nothing more is worked out for it.
  if(eye.y>${(DESK.h+.1).toFixed(2)}){float high=eye.y-${DESK.h.toFixed(2)};vec2 foot=eye.xz+away*high/eye.y,tip=eye.xz+(away+dir*sin(bend)*h)*high/(eye.y-min(cos(bend*.9)*h,.7)),hid=max(abs(foot-vec2(${DESK.x.toFixed(2)},${DESK.z.toFixed(2)})),abs(tip-vec2(${DESK.x.toFixed(2)},${DESK.z.toFixed(2)})));if(all(lessThan(hid,deskHalf-.03))){gl_Position=vec4(2,2,2,1);return;}}
  vec3 p=vec3(root.x,0,root.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t;vec3 side=normalize(R+.55*vec3(cos(a.w*3.),0,sin(a.w*3.)));p+=side*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);

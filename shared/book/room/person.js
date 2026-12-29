@@ -4,6 +4,24 @@ import {BONES,JOINTS,PARENT,KIND} from './person-rig.js';
 import {HALF,DOOR,DESK} from './shaders.js';
 import {END} from './exit.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
+// Seen through a doorway, nothing of a body shows beside it. at: the point, eye: where you look from.
+export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(DOOR.z)})>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
+ if(eye.x>${f(-HALF)}&&at.x<${f(-HALF-.001)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(DOOR.z)})>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}`;
+// The light of every room on a body: from at, foot (where it stands), its facing n, the way to your eye e, shade_ (how open the spot is), shadow and wrap. Gives l, and the pieces shine is made of.
+export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, the one sun. In the hall: neon from the floor and both walls.
+ float below=step(60.,at.x)*step(at.x,200.),soap=smoothstep(${f(HALF-.9)},${f(HALF+.7)},-at.x),inside_=max(soap,smoothstep(${f(HALF-.9)},${f(HALF+.7)},at.x)*(1.-below)),face_=max(0.,dot(n,e)),s=dot(n,SUN);vec3 r=reflect(-e,n);
+ float sun=smoothstep(-.18*wrap,.62,s)*mix(.35,1.,shade_);if(at.x<${HALF}&&max(abs(at.x-DESK.x)-deskHalf.x,abs(at.z-DESK.y)-deskHalf.y)<1.)sun*=past(at);sun*=wind(foot.xz).y*(1.-below);
+ float dim=smoothstep(.12,.85,shade_);vec3 hollow=mix(shadow,vec3(1),dim);
+ vec3 day=mix(vec3(.56,.38,.56),vec3(.66,.72,.8),.5+.5*n.y)*.92+vec3(.6,.54,.46)*sun+vec3(.26,.24,.25)*face_*face_;
+ float low=exp(-max(at.y,0.)*.75);vec3 night=vec3(.5,.42,.58)+vec3(.62,.05,.52)*(.5-.5*n.y)*(.3+low)+vec3(.02,.42,.52)*pow(max(0.,n.z),1.3)+vec3(.42,.12,.7)*pow(max(0.,-n.z),1.3)+vec3(.24,.2,.27)*face_*face_+vec3(.2,.16,.28)*max(0.,n.y);
+ // Among the bubbles: pale light from above, the floor's blue from below, pink off the tiles.
+ night=mix(night,vec3(.74,.70,.74)+vec3(.02,.24,.34)*(.5-.5*n.y)*(.35+low)+vec3(.2,.12,.14)*abs(n.z)+vec3(.24,.26,.22)*max(0.,n.y)+vec3(.12)*face_*face_,soap);
+ // In the static behind the exit: hardly any light, and what there is is pink.
+ night=mix(night,vec3(.46,.37,.45)+vec3(.24,.17,.23)*max(0.,dot(n,normalize(vec3(.74,.72,.20))))+vec3(.20,.17,.20)*face_*face_,soap*smoothstep(${f(END-.2)},${f(END+1.1)},at.z));
+ // On the hill: a blue night from above, bands of violet behind the door, green off the grass.
+ day=mix(day,vec3(.5,.5,.64)+vec3(.1,.12,.3)*n.y+vec3(.24,.06,.16)*max(0.,n.z)+vec3(.04,.24,.08)*max(0.,-n.y+.25)+vec3(.24,.23,.3)*face_*face_,below);
+ // Airbrushed: the side away from the light melts into a colored dark.
+ float turn=mix(smoothstep(-.55,.35,s),smoothstep(-.7,.5,n.y*.5+dot(n,normalize(vec3(-.4,.2,.6)))),max(inside_,below));vec3 l=mix(day,night,inside_)*mix(shadow*.75+.25,vec3(1),.45+.55*turn)*hollow;`;
 // Where the eyes are, standing: as high as the author's own, in these boots.
 export const LOOK=[0,1.495,.1];
 export const PERSON=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec2 a;layout(location=5) in vec4 more;
@@ -25,8 +43,7 @@ float soft_(vec2 p){vec2 i=floor(p),t=p-i;t=t*t*(3.-2.*t);return mix(mix(hash(i)
 // A brush line along x that swells, thins out and breaks.
 float brush(float d,float along,float wide,float seed){float s=soft_(vec2(along,seed*7.3)),w=wide*smoothstep(.38,.8,s);float aa=fwidth(d)+1e-5;return (1.-smoothstep(w-aa,w+aa,abs(d)))*step(.38,s)*min(1.,w/aa*1.5);}
 void main(){
- float away=0.;if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(DOOR.z)})>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
- if(eye.x>${f(-HALF)}&&at.x<${f(-HALF-.001)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(DOOR.z)})>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
+ float away=0.;${GATES}
  float far=length(at-eye);if(thin<1.&&texelFetch(grainS,ivec2(gl_FragCoord.xy)&255,0).g>=thin)discard;away=eye.x>60.?0.:fogged(far);
  if(ink>0.){vec3 c=vec3(.035,.012,.04);o=vec4(mix(c,gloom(away),away),1);return;}
  vec3 n=normalize(nor),e=normalize(eye-at),base=vec3(.5),glow=vec3(0),shadow=vec3(.42,.2,.44);float gloss=0.,hard=40.,line=0.,bump=0.,wrap=1.,sheen=0.,fine=max(length(dFdx(rest)),length(dFdy(rest)));
@@ -65,20 +82,7 @@ void main(){
  else{base=vec3(.02,.008,.022);gloss=.25;hard=20.;}
  float shade_=tone.y;
  {vec3 dx=dFdx(at),dy=dFdy(at),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);if(bump!=0.)n=normalize(abs(det)*n-sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2)+n*1e-9);}
- // Outside: the painted sky, the lawn's purple from below, the one sun. In the hall: neon from the floor and both walls.
- float below=step(60.,at.x)*step(at.x,200.),soap=smoothstep(${f(HALF-.9)},${f(HALF+.7)},-at.x),inside_=max(soap,smoothstep(${f(HALF-.9)},${f(HALF+.7)},at.x)*(1.-below)),face_=max(0.,dot(n,e)),s=dot(n,SUN);vec3 r=reflect(-e,n);
- float sun=smoothstep(-.18*wrap,.62,s)*mix(.35,1.,shade_);if(at.x<${HALF}&&max(abs(at.x-DESK.x)-deskHalf.x,abs(at.z-DESK.y)-deskHalf.y)<1.)sun*=past(at);sun*=wind(foot.xz).y*(1.-below);
- float dim=smoothstep(.12,.85,shade_);vec3 hollow=mix(shadow,vec3(1),dim);
- vec3 day=mix(vec3(.56,.38,.56),vec3(.66,.72,.8),.5+.5*n.y)*.92+vec3(.6,.54,.46)*sun+vec3(.26,.24,.25)*face_*face_;
- float low=exp(-max(at.y,0.)*.75);vec3 night=vec3(.5,.42,.58)+vec3(.62,.05,.52)*(.5-.5*n.y)*(.3+low)+vec3(.02,.42,.52)*pow(max(0.,n.z),1.3)+vec3(.42,.12,.7)*pow(max(0.,-n.z),1.3)+vec3(.24,.2,.27)*face_*face_+vec3(.2,.16,.28)*max(0.,n.y);
- // Among the bubbles: pale light from above, the floor's blue from below, pink off the tiles.
- night=mix(night,vec3(.74,.70,.74)+vec3(.02,.24,.34)*(.5-.5*n.y)*(.35+low)+vec3(.2,.12,.14)*abs(n.z)+vec3(.24,.26,.22)*max(0.,n.y)+vec3(.12)*face_*face_,soap);
- // In the static behind the exit: hardly any light, and what there is is pink.
- night=mix(night,vec3(.46,.37,.45)+vec3(.24,.17,.23)*max(0.,dot(n,normalize(vec3(.74,.72,.20))))+vec3(.20,.17,.20)*face_*face_,soap*smoothstep(${f(END-.2)},${f(END+1.1)},at.z));
- // On the hill: a blue night from above, bands of violet behind the door, green off the grass.
- day=mix(day,vec3(.5,.5,.64)+vec3(.1,.12,.3)*n.y+vec3(.24,.06,.16)*max(0.,n.z)+vec3(.04,.24,.08)*max(0.,-n.y+.25)+vec3(.24,.23,.3)*face_*face_,below);
- // Airbrushed: the side away from the light melts into a colored dark.
- float turn=mix(smoothstep(-.55,.35,s),smoothstep(-.7,.5,n.y*.5+dot(n,normalize(vec3(-.4,.2,.6)))),max(inside_,below));vec3 l=mix(day,night,inside_)*mix(shadow*.75+.25,vec3(1),.45+.55*turn)*hollow;
+${LIGHT}
  vec3 c=base*l;float rim=pow(1.-face_,3.);
  vec3 skyc=mix(vec3(.42,.6,.62),mix(mix(vec3(.95,.12,.8),vec3(.95,.8,.85),soap),vec3(.36,.32,.8),below),max(inside_,below)),low_=mix(mix(vec3(.5,.2,.5),vec3(.1,.34,.14),below),mix(vec3(.95,.1,.75),vec3(.4,.82,1.),soap),inside_);c+=(r.y>0.?mix(skyc*.5,skyc,r.y):mix(skyc*.4,low_*.7,min(1.,-r.y*1.5)))*gloss*(.1+.55*rim)*shade_;
  vec3 lamp_=mix(SUN,normalize(vec3(-.35,.8,.35)),inside_);c+=vec3(1.,.95,.96)*gloss*pow(max(0.,dot(r,lamp_)),hard)*(.3+.7*shade_)*mix(sun+.2,mix(.8,.4,below),max(inside_,below))*.8;
@@ -87,10 +91,10 @@ void main(){
  c+=mix(vec3(0),spill(at),(1.-inside_)*(1.-below))*.6+glow;c=mix(c,vec3(.035,.012,.04),line*.9);c=mix(c,grade(c),.8);
  o=vec4(grain(mix(c,gloom(away),away),mix(.035,.085,smoothstep(.0,.6,dot(c,vec3(.33))))),1);}`];
 // Small matrices: nine numbers, row by row.
-const mul=(a,b)=>{const o=Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];return o;},put=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
-const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return [1,0,0,0,c,-s,0,s,c];},ry=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,0,s,0,1,0,-s,0,c];},rz=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,-s,0,s,c,0,0,0,1];},add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],size=a=>Math.hypot(a[0],a[1],a[2]);
+export const mul=(a,b)=>{const o=Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];return o;},put=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
+export const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return [1,0,0,0,c,-s,0,s,c];},ry=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,0,s,0,1,0,-s,0,c];},rz=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,-s,0,s,c,0,0,0,1];},add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],size=a=>Math.hypot(a[0],a[1],a[2]);
 // The smallest turn that takes direction a to b.
-function aim(a,b){const la=size(a),lb=size(b),x=a.map(n=>n/la),y=b.map(n=>n/lb),v=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],c=x[0]*y[0]+x[1]*y[1]+x[2]*y[2],k=1/(1+c);return [v[0]*v[0]*k+c,v[0]*v[1]*k-v[2],v[0]*v[2]*k+v[1],v[1]*v[0]*k+v[2],v[1]*v[1]*k+c,v[1]*v[2]*k-v[0],v[2]*v[0]*k-v[1],v[2]*v[1]*k+v[0],v[2]*v[2]*k+c];}
+export function aim(a,b){const la=size(a),lb=size(b),x=a.map(n=>n/la),y=b.map(n=>n/lb),v=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],c=x[0]*y[0]+x[1]*y[1]+x[2]*y[2],k=1/(1+c);return [v[0]*v[0]*k+c,v[0]*v[1]*k-v[2],v[0]*v[2]*k+v[1],v[1]*v[0]*k+v[2],v[1]*v[1]*k+c,v[1]*v[2]*k-v[0],v[2]*v[0]*k-v[1],v[2]*v[1]*k+v[0],v[2]*v[2]*k+c];}
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x);},angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const J=JOINTS,THIGH=size(sub(J.shinL,J.thighL)),SHIN=size(sub(J.footL,J.shinL)),REACH=(THIGH+SHIN)*.994,BALL=.088,HEEL=-.055,ANKLE=J.footL[1];
 // How far two steps take you at each speed, and for how much of that a foot is on the ground. Its way back under you is exactly the way you go.

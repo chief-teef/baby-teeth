@@ -19,7 +19,7 @@ vec3 turf(float k){return k<.33?mix(vec3(.25,.07,.27),vec3(.46,.13,.46),max(k,0.
 vec3 grassHaze(vec3 c,float d){float f=fogged(d);return mix(mix(c,vec3(.29,.12,.31),min(1.,f*1.1)),gloom(f),smoothstep(.5,1.,f));}
 vec3 grade(vec3 c){c=min(c,1.);return mix(c,c*c*(3.-2.*c),.28);}
 // x: gust, y: how much light the drifting shade lets through. Both ride the same wind.
-vec2 wind(vec2 p){vec2 w=textureLod(windS,vec2(p.x-time*1.75,p.y+time*.35)/${f(WIND)},0.).rg;return vec2(w.x,mix(.3,1.,smoothstep(.3,.56,w.y)));}
+vec2 wind(vec2 p){vec2 w=textureLod(windS,vec2(p.x-time*1.75,p.y+time*.35)/${f(WIND)},0.).rg;return vec2(w.x,mix(.76,1.,smoothstep(.2,.68,w.y)));}
 // perch: where the chair is right now and the cosine and sine of its turn (chair.js moves it). The chair's middle, a direction as the chair sees it (z is where it faces), and how much light gets past its seat and its back to a point.
 vec2 chairAt(){return perch.xy;}
 vec2 seated(vec2 d){return vec2(d.x*perch.z-d.y*perch.w,d.x*perch.w+d.y*perch.z);}
@@ -32,9 +32,9 @@ float past(vec3 p){float h=${f(DESK.h-.02)}-p.y;if(h<=0.)return 1.;vec2 q=p.xz-D
  vec4 x=vec4(-1,1,-1,1)*(deskHalf.x-.09)-q.x,z=vec4(-1,-1,1,1)*(deskHalf.y-.09)-q.y,a=x*${f(SLOPE[0]/RUN)}+z*${f(SLOPE[1]/RUN)},b=abs(x*${f(SLOPE[1]/RUN)}-z*${f(SLOPE[0]/RUN)}),w=.012+.11*max(a,0.),l=(1.-smoothstep(.045-w,.045+w,b))*smoothstep(-.04,.04,a)*step(a,vec4(h*${f(RUN)}));
  return perched(p)*(1.-max(k.x*k.y,.85*max(max(l.x,l.y),max(l.z,l.w))));}
 // The desk and the chair also hide the sky from the grass right beneath them, and so does the person.
-float under(vec2 p){vec2 d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt();return (1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.6*who.z*exp(-dot(w,w)*13.));}
+float under(vec2 p){vec2 d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt();return (1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.4*who.z*exp(-dot(w,w)*8.));}
 // The shadow the person throws over the lawn: long, and softer towards the head. who: where they stand, and how much of them is there.
-float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.8*who.z*(1.-smoothstep(.1,.24+.14*t,length(d+S*t)));}
+float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.6*who.z*(1.-smoothstep(.04,.3+.2*t,length(d+S*t)));}
 // The pink light that spills out of the doorway.
 vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.);float x=${HALF}-p.x;return vec3(.17,.01,.19)*exp(-(dot(w,w)*1.6+x*x*.35));}
 vec3 grain(vec3 c,float a){vec4 n=texelFetch(grainS,ivec2(floor(gl_FragCoord.xy*900./size.y)+grainT*vec2(17.,31.))&255,0);return c+(n.a*2.-1.)*a+(n.rgb-.5)*.035;}`;
@@ -44,7 +44,7 @@ export const WALLS=['layout(location=0) in vec3 v;uniform vec3 R,U,D;uniform vec
 void main(){vec2 q=gl_FragCoord.xy/size*2.-1.;vec3 d=D+R*q.x*tanF.x+U*q.y*tanF.y;float big=1e5,tx=abs(d.x)<1e-5?big:((d.x>0.?${HALF}:-${HALF})-eye.x)/d.x,ty=d.y>1e-5?(${TALL}.-eye.y)/d.y:d.y<-1e-5?-eye.y/d.y:big,tz=d.z<-1e-5?-eye.z/d.z:big,t=min(tx,min(ty,tz));vec3 p=eye+d*min(t,4000.);float far=length(d)*t;vec3 c;
  // The ground between the blades: as dark as their roots up close, and the lawn's own middle color where blades are too small to draw.
  if(t==ty&&d.y<0.){float lod=max(0.,log2(far*far*.012+.01)),away=smoothstep(5.,34.,far);vec4 m=textureLod(lawnS,p.xz/${f(LAWN)},lod);float s=wind(p.xz).y*thrown(p.xz);
-  c=grassHaze(grade(lit(turf(.08+m.r*.8),mix(.62,.92,away)*under(p.xz),mix(.07,.62,away)*s*(.5+m.b)))+spill(p),far);}
+  c=grassHaze(grade(lit(turf(.2+m.r*.6),mix(.72,.92,away)*under(p.xz),mix(.2,.62,away)*s*(.7+.6*m.b)))+spill(p),far);}
  else{vec2 e=vec2((p.x+${HALF})/13.,(${TALL}.-p.y)/${TALL}.),s=vec2(p.z/26.+(d.x>0.?.43:0.),e.y),l=vec2(p.z/26.+.2,e.x),lx=dFdx(l),ly=dFdy(l),ex=dFdx(e),ey=dFdy(e);
   c=t==tz?textureGrad(endT,e,ex,ey).rgb:t==tx?textureGrad(sideT,s,vec2(lx.x,ex.y),vec2(ly.x,ey.y)).rgb:textureGrad(ceilT,l,lx,ly).rgb;
   // Shade gathers where two sides meet; the grass keeps light off the walls' feet and throws its purple back up at them.

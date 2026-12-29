@@ -11,23 +11,25 @@ void main(){vec2 root=a.xy;
  if(rim<.02||dist>reach||dot(vec3(away.x,-eye.y,away.y),D)<-.6){gl_Position=vec4(2,2,2,1);return;}
  vec4 m=textureLod(lawnS,root/${LAWN}.,0.);vec2 w=wind(root);
  // Nothing grows wild in the doorway.
- float wild=exp(-rim*1.9)*(root.x>0.?smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.)):1.),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.8,dist);
+ float wild=exp(-rim*1.9)*(root.x>0.?smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.)):1.),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.6,dist);
  // Under the chair it is trodden down, so its wheels show.
  h*=mix(.26,1.,smoothstep(.3,.62,length(root-chairAt())));
  float push=smoothstep(.3,.85,w.x),blow=.16+.6*push+.13*sin(root.x*1.05+root.y*.45-time*1.9+2.*m.r)+(.05+.06*push)*sin(time*(3.+b.w*2.4)+b.w*40.);
- vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*1.1*exp(-dist*dist*2.6);vec2 by=root-who.xy;lean+=normalize(by+1e-4)*1.3*who.z*exp(-dot(by,by)*9.);float bend=min(length(lean),1.45),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
+ vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*.7*exp(-dist*dist*2.);vec2 by=root-who.xy;lean+=normalize(by+1e-4)*1.3*who.z*exp(-dot(by,by)*9.);float bend=min(length(lean),1.45),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
+ // Seen from above, the desk top hides whole blades. When both the foot and the tip of one are behind it, nothing more is worked out for it.
+ if(eye.y>${(DESK.h+.1).toFixed(2)}){float high=eye.y-${DESK.h.toFixed(2)};vec2 foot=eye.xz+away*high/eye.y,tip=eye.xz+(away+dir*sin(bend)*h)*high/(eye.y-min(cos(bend*.9)*h,.7)),hid=max(abs(foot-vec2(${DESK.x.toFixed(2)},${DESK.z.toFixed(2)})),abs(tip-vec2(${DESK.x.toFixed(2)},${DESK.z.toFixed(2)})));if(all(lessThan(hid,deskHalf-.03))){gl_Position=vec4(2,2,2,1);return;}}
  vec3 p=vec3(root.x,0,root.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t;vec3 side=normalize(R+.55*vec3(cos(a.w*3.),0,sin(a.w*3.)));p+=side*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);
  vec3 r=p-eye;float z=dot(r,D),far=length(r);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);
  // Far off, blades grow alike, so they don't sparkle.
- float one=1.-smoothstep(7.,30.,dist),k=.1+m.r*.8+(b.y+wild*.1)*one,glow=(step(.93,b.w)*.55+wild*step(.62,fract(b.w*7.))*.45)*one;
+ float one=1.-smoothstep(7.,30.,dist),k=.2+m.r*.6+(b.y*.35+wild*.1)*one,glow=(step(.93,b.w)*.25+wild*step(.62,fract(b.w*7.))*.3)*one;
  vec3 along=normalize(vec3(dir.x*sin(q),cos(q)+.05,dir.y*sin(q))),e=r/far,n=normalize(cross(vec3(cos(a.w*3.),0,sin(a.w*3.)),along)+along*.001);
  // Light comes down between the blades: little at the roots, all of it at the tips. A thin blade also glows with light from behind.
- float tip=mix(.62,t*(.35+.65*t),.35+.65*one),sun=tip*w.y*thrown(root)*(.4+1.15*m.b)*(1.-.3*wild);vec2 c=abs(root-vec2(${DESK.x},${DESK.z}))-deskHalf;if(max(c.x,c.y)<1.9)sun*=past(p);
- float back=max(0.,dot(e,SUN)*.6+.4),thru=back*back*back,shine=dot(along,normalize(SUN-e));shine=1.-shine*shine;shine*=shine;shine*=shine;shine*=shine;
+ float tip=mix(.62,.22+t*(.3+.38*t),.35+.65*one),sun=tip*w.y*thrown(root)*(.65+.65*m.b)*(1.-.3*wild);vec2 c=abs(root-vec2(${DESK.x},${DESK.z}))-deskHalf;if(max(c.x,c.y)<1.9)sun*=past(p);
+ float back=max(0.,dot(e,SUN)*.6+.4),thru=back*back*back,shine=dot(along,normalize(SUN-e));shine=1.-shine*shine;shine*=shine;shine*=shine;
  vec3 base=mix(turf(k),vec3(.78,.12,.8),glow*(.35+.45*t));
- col=lit(base,mix(.3,1.05,mix(.7,t,.4+.6*one))*mix(under(root),1.,t*.3)*(1.-.3*wild*(1.-t)),sun*(.42+.62*abs(dot(n,SUN))))+sun*(base*vec3(1.35,.62,1.)*thru*1.5+vec3(.3,.27,.3)*shine*(.35+push)*one);
+ col=lit(base,mix(.52,1.,mix(.7,t,.4+.6*one))*mix(under(root),1.,t*.3)*(1.-.3*wild*(1.-t)),sun*(.62+.3*abs(dot(n,SUN))))+sun*(base*vec3(1.35,.62,1.)*thru*.8+vec3(.09,.08,.09)*shine*(.6+.4*push)*one);
  col=grassHaze(grade(col)+spill(p)*(.3+.9*t),far);}`,
- `in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}`];
+ `in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.018),1);}`];
 // tools: gl and the small helpers from room.js. program is GRASS, linked.
 export function createLawn({gl,program,buffer,fill,rnd,A}){
 lawnPictures(gl);

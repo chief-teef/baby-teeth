@@ -123,12 +123,12 @@ function draw(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Math.f
  const past=eye[0]>HALF,here=!past||inView(HALF,DOOR.h/2,DOOR.z,1.95),glass=here&&inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();if(past)castle.draw({set,inView});view(here,past,glass);}
 // The endless room and what stands in it, seen from eye. In the mirror nothing of the mirror itself is drawn, and toys are far enough off to be drawn coarsely.
 function view(here,past,glass){const door=inView(HALF,DOOR.h/2,DOOR.z,1.95);if(part)here=true;body();
- const desk=here&&inView(DESK.x,TOP/2,DESK.z,Math.hypot(DESK.w,DEEP,TOP)/2+.1);const most=lifted<1?4.4:1.3;seen.length=glazed.length=0;
+ const desk=here&&inView(DESK.x,TOP/2,DESK.z,Math.hypot(DESK.w,DEEP,TOP)/2+.1);const most=lifted<1?4.4:level>2?1.8:1.3;seen.length=glazed.length=0;
  if(desk)for(const t of things)if(t.toy&&inView(t.x,TOP,t.up,t.w*t.reach)){
   // The size of one of its squares in picture points decides how finely it is drawn; a little slack keeps it from flickering between two. While they fill out you can't look closely.
   if(part){seen.push(t);if(t.toy.glass&&lifted>0)glazed.push(t);continue;}
   const px=t.w*t.toy.body.edge*h/(2*ty)/Math.max(.1,Math.hypot(t.x-eye[0],TOP-eye[1],t.up-eye[2]));while(t.fine<2&&px*2**(t.fine+1)<most)t.fine++;while(t.fine&&px*2**t.fine>most*1.2)t.fine--;seen.push(t);if(t.toy.glass&&lifted>0)glazed.push(t);}
- if(here&&inView(chair.at.x,CHAIR.h/2,chair.at.z,.8))chair.draw(set,{near:Math.hypot(eye[0]-chair.at.x,eye[1]-.8,eye[2]-chair.at.z),thick,part});
+ if(here&&inView(chair.at.x,CHAIR.h/2,chair.at.z,.8))chair.draw(set,{near:(level>2?2.8:1)*Math.hypot(eye[0]-chair.at.x,eye[1]-.8,eye[2]-chair.at.z),thick,part});
  if(desk){set(wood);gl.uniform1i(wood.u.deskT,3);gl.uniform1i(wood.u.woodT,4);gl.uniform1f(wood.u.up,lifted);gl.uniform1f(wood.u.flat_,.02+.98*lifted);gl.bindVertexArray(solidMesh.vao);gl.drawArrays(gl.TRIANGLES,0,solidMesh.n);gl.bindVertexArray(bookMesh.vao);gl.drawArrays(gl.TRIANGLES,0,bookMesh.n);}
  if(seen.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,0);gl.enable(gl.CULL_FACE);for(const t of seen){settle(toy,t);gl.bindVertexArray(t.toy.body.vao);paint(t.toy.body,part?2:t.fine);}gl.disable(gl.CULL_FACE);}
  if(glass)mirror.frame(set);
@@ -196,12 +196,12 @@ const load=async(src,unit,wrap,art)=>{const i=await createImageBitmap(await (awa
 // Fineness (share of the screen's own points) and thickness of the grass, from the best down, and roughly what each costs beside the first.
 const LEVELS=[[1,1,1],[.9,.9,.86],[.8,.8,.73],[.71,.7,.62],[.62,.6,.53],[.53,.5,.45],[.45,.4,.38],[.37,.32,.32]];let level=0,first=0;
 function use(n){level=Math.max(0,Math.min(LEVELS.length-1,n));sharp=LEVELS[level][0]*Math.min(1.75,devicePixelRatio);thick=LEVELS[level][1];}
-// How often this screen shows a new picture (ms), taken while everything loads. A picture should be ready in that time, though past 100 a second nothing more is asked.
+// How often this screen shows a new picture (ms), taken while everything loads. A picture should be ready well within that time, or now and then one comes late and walking stutters; past 120 a second nothing more is asked.
 let pace=16.7,counting=true;{const gaps=[];let l=0;const f=n=>{if(l)gaps.push(n-l);l=n;if(gaps.length>5)pace=Math.max(4,Math.min(17,gaps.slice().sort((a,b)=>a-b)[gaps.length>>2]));if(counting&&gaps.length<90&&!signal.aborted)requestAnimationFrame(f);};requestAnimationFrame(f);}
 // While you are up: if pictures keep coming late, one step coarser; never finer again on this trip, so it can't waver.
 // When two steps bring nothing the picture isn't what is slow, and it goes back to how it was.
 const LOOK=30;let count=0,sum=0,bad=0,past=0,idle=0,began=0,settled=false;
-function judge(gap){if(settled)return;if(gap>250){count=sum=0;return;}if(++count<=8)return;sum+=gap;if(count<LOOK+8)return;const mean=sum/LOOK,most=Math.max(10.5,pace*1.3);count=8;sum=0;
+function judge(gap){if(settled)return;if(gap>250){count=sum=0;return;}if(++count<=8)return;sum+=gap;if(count<LOOK+8)return;const mean=sum/LOOK,most=Math.max(9.2,pace*1.1);count=8;sum=0;
  if(mean<=most){bad=past=idle=0;began=level;return;}
  if(past){idle=mean>past*.94?idle+1:0;if(idle>1){use(began);settled=true;return;}}
  if(++bad<2&&mean<most*1.6)return;if(level===LEVELS.length-1){settled=true;return;}
@@ -218,11 +218,12 @@ const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FI
 gl.activeTexture(gl.TEXTURE4);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);{const n=new Uint8Array(256*256*4);for(let i=0;i<n.length;i+=4){n[i]=rnd()*256;n[i+1]=rnd()*256;n[i+2]=rnd()*256;n[i+3]=(rnd()+rnd())*127.99;}gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,n);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);}
 await castle.paint(quad);for(const p of programs)await linked(p);if(gl.isContextLost())throw Error('No picture');
 // Try the way up out of sight, and pick the finest picture this device draws in time. It also readies everything, so the first step doesn't stall.
-{const FRONT=DESK.z+DEEP/2,PLACES=[[1.62,.9,-.62,1],[1.52,4.05,-.13,1],[1.5,-.3,-1.5,.2]],go=([y,z,pitch,up])=>{Object.assign(cam,{x:DESK.x,y,z:FRONT+z,yaw:0,pitch});Object.assign(you,{x:DESK.x,z:cam.z-2.7});person.step(0,you,{snap:true});lifted=shown=whole=up;};measure(root);await breath();
- const cost=async()=>{let worst=0;for(const p of PLACES){let best=1e9;for(let k=0;k<2;k++){go(p);draw(k);await painted();const s=performance.now();go(p);draw(k+.1);draw(k+.2);await painted();best=Math.min(best,(performance.now()-s)/2);}worst=Math.max(worst,best);}return worst;};
+// The last place is the dearest: right behind the desk, looking down over everything on it, with the chair and the long lawn beyond.
+{measure(root);const FRONT=DESK.z+DEEP/2,PLACES=[[1.62,.9,-.62,1],[1.52,4.05,-.13,1],[1.5,-.3,-1.5,.2],[1.62,-DEEP-.4,-.6,1,Math.PI]],go=([y,z,pitch,up,yaw=0])=>{Object.assign(cam,{x:DESK.x,y,z:FRONT+z,yaw,pitch});Object.assign(you,{x:DESK.x,z:cam.z-2.7});person.step(0,you,{snap:true});lifted=shown=whole=up;};await breath();
+ const cost=async()=>{let worst=0;for(const p of PLACES){let best=1e9;for(let k=0;k<3;k++){go(p);draw(k);await painted();const s=performance.now();go(p);draw(k+.1);draw(k+.2);await painted();best=Math.min(best,(performance.now()-s)/2);}worst=Math.max(worst,best);}return worst;};
  // The page goes on drawing meanwhile, so what is measured already holds the window's own share.
  {lifted=shown=whole=1;for(const [x,z] of [[HALF-3,DOOR.z],[HALF+6,DOOR.z],[LAND.x,LAND.z]]){Object.assign(cam,{x,y:EYE,z,yaw:Math.PI/2,pitch:0});Object.assign(you,{x:x+2,z});person.step(0,you,{snap:true});draw(0);await painted();}}
- const goal=Math.max(pace,9.5)*.9;let slow=-1;use(0);for(let k=0;k<6;k++){const at=level,c=await cost(),guess=n=>c*LEVELS[n][2]/LEVELS[at][2];if(c<=goal){if(at-1<=slow||guess(at-1)>goal*1.1)break;use(at-1);}else{slow=at;if(at===LEVELS.length-1)break;let n=at+1;while(n<LEVELS.length-1&&guess(n)>goal)n++;use(n);}}
+ const goal=Math.max(pace,8.3)*.8;let slow=-1;use(0);for(let k=0;k<6;k++){const at=level,c=await cost(),guess=n=>c*LEVELS[n][2]/LEVELS[at][2];if(c<=goal){if(at-1<=slow||guess(at-1)>goal*1.1)break;use(at-1);}else{slow=at;if(at===LEVELS.length-1)break;let n=at+1;while(n<LEVELS.length-1&&guess(n)>goal)n++;use(n);}}
  if(level<=slow&&level<LEVELS.length-1)use(slow+1);
  if(gl.isContextLost())throw Error('No picture');
  first=level;counting=false;Object.assign(cam,deskView());lifted=shown=whole=0;}
@@ -230,4 +231,4 @@ let later;addEventListener('resize',()=>{clearTimeout(later);later=setTimeout(()
 const state=()=>({eyes:follow.eyes,shown,far:follow.far,seated,busy,rise,lifted,running,near:close,spot,thick,sharp,level,pace});
 const size=()=>({w:DESK.w,d:DEEP});
 const list=()=>things.map(t=>({n:t.n,x:t.x,z:t.up??t.z,w:t.w,h:t.h,a:t.a}));
-return {getUp,sitDown,jump,state,size,list,you,cam,person:person.state,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,castle:castle.moves,below:below.moves,ground,hold(on){hold=on;}};}
+return {getUp,sitDown,jump,state,size,list,you,cam,person:person.state,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,use,castle:castle.moves,below:below.moves,ground,hold(on){hold=on;}};}

@@ -1,5 +1,5 @@
 // The lawn: three layers of blades in tiles, planted around you as you go. Tiles out of view are skipped.
-import {HALF,DESK,LAWN,LAWNLIGHT} from './shaders.js';
+import {HALF,DESK,DOOR,LAWN,LAWNLIGHT} from './shaders.js';
 import {lawnPictures} from './light.js';
 // All of a blade's light is worked out at its corners; the dots in between only mix it.
 export const GRASS=[LAWNLIGHT+`layout(location=0) in vec2 v;layout(location=1) in vec4 a;layout(location=2) in vec4 b;uniform vec3 R,U,D;uniform vec2 tanF,span;uniform float layer;out vec3 col;
@@ -9,7 +9,8 @@ void main(){vec2 root=a.xy;
  vec2 away=root-eye.xz;float dist=length(away),reach=layer<.5?span.x*.5:span.y*.5,t=v.y,rim=min(${HALF}-abs(root.x),root.y);
  if(rim<.02||dist>reach||dot(vec3(away.x,-eye.y,away.y),D)<-.6){gl_Position=vec4(2,2,2,1);return;}
  vec4 m=textureLod(lawnS,root/${LAWN}.,0.);vec2 w=wind(root);
- float wild=exp(-rim*1.9),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.8,dist);
+ // Nothing grows wild in the doorway.
+ float wild=exp(-rim*1.9)*(root.x>0.?smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.)):1.),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.8,dist);
  float push=smoothstep(.3,.85,w.x),blow=.08+.66*push+.08*sin(time*1.17+root.x*.9+root.y*.5)+(.03+.07*push)*sin(time*(3.+b.w*2.4)+b.w*40.);
  vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*1.1*exp(-dist*dist*2.6);float bend=min(length(lean),1.45),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
  vec3 p=vec3(root.x,0,root.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t;vec3 side=normalize(R+.55*vec3(cos(a.w*3.),0,sin(a.w*3.)));p+=side*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);
@@ -22,7 +23,7 @@ void main(){vec2 root=a.xy;
  float back=max(0.,dot(e,SUN)*.6+.4),thru=back*back*back,shine=dot(along,normalize(SUN-e));shine=1.-shine*shine;shine*=shine;shine*=shine;shine*=shine;
  vec3 base=mix(turf(k),vec3(.78,.12,.8),glow*(.35+.45*t));
  col=lit(base,mix(.3,1.05,mix(.7,t,.4+.6*one))*mix(under(root),1.,t*.3)*(1.-.3*wild*(1.-t)),sun*(.42+.62*abs(dot(n,SUN))))+sun*(base*vec3(1.35,.62,1.)*thru*1.5+vec3(.3,.27,.3)*shine*(.35+push)*one);
- col=grassHaze(grade(col),far);}`,
+ col=grassHaze(grade(col)+spill(p)*(.3+.9*t),far);}`,
  `in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}`];
 // tools: gl and the small helpers from room.js. program is GRASS, linked.
 export function createLawn({gl,program,buffer,fill,rnd,A}){

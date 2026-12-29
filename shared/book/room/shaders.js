@@ -1,6 +1,8 @@
 // The room's measures and everything its light is made of: the shader text for walls, desk and toys. grass.js has the lawn's own,
 // and light.js makes the small pictures of shade these read: lawnS (the lawn's looks), windS (gusts and drifting shade), toyS (the desk top).
 export const HALF=6.5,TALL=5,EYE=1.65,DESK={x:0,z:4,w:1.7,d:1,h:.76},FOV=64*Math.PI/180;
+// The doorway in the right-hand wall: its middle, half its width, its height, and how thick the wall is there. What lies behind it is castle.js.
+export const DOOR={z:11,half:1.2,h:2.9,deep:.25};
 // One light: high on the left, a little behind the desk, where the painted sky is brightest. SLOPE is how far a shadow falls for each meter of height.
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
 const f=n=>n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,v2=a=>`vec2(${a.map(f)})`,RUN=Math.hypot(...SLOPE);
@@ -19,21 +21,23 @@ float past(vec3 p){float h=${f(DESK.h-.02)}-p.y;if(h<=0.)return 1.;vec2 q=p.xz-D
  return 1.-max(k.x*k.y,.85*max(max(l.x,l.y),max(l.z,l.w)));}
 // The desk also hides the sky from the grass right beneath it.
 float under(vec2 p){vec2 d=max(abs(p-DESK)-deskHalf+.2,0.);return 1.-.5*exp(-dot(d,d)*9.);}
+// The pink light that spills out of the doorway.
+vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.);float x=${HALF}-p.x;return vec3(.17,.01,.19)*exp(-(dot(w,w)*1.6+x*x*.35));}
 vec3 grain(vec3 c,float a){vec4 n=texelFetch(grainS,ivec2(floor(gl_FragCoord.xy*900./size.y)+grainT*vec2(17.,31.))&255,0);return c+(n.a*2.-1.)*a+(n.rgb-.5)*.035;}`;
 // Light on the lawn: the sky's cool light, less of it deep down, and the lamp's warm light where it reaches.
 export const LAWNLIGHT=`vec3 lit(vec3 c,float sky,float sun){return c*(vec3(.6,.56,.68)*sky+vec3(1.18,1.02,.86)*sun);}`;
-export const WALLS=['layout(location=0) in vec2 v;out vec2 q;void main(){q=v;gl_Position=vec4(v,1,1);}',LAWNLIGHT+`in vec2 q;out vec4 o;uniform vec3 R,U,D;uniform vec2 tanF;uniform sampler2D endT,sideT,ceilT;
-void main(){vec3 d=D+R*q.x*tanF.x+U*q.y*tanF.y;float big=1e5,tx=abs(d.x)<1e-5?big:((d.x>0.?${HALF}:-${HALF})-eye.x)/d.x,ty=d.y>1e-5?(${TALL}.-eye.y)/d.y:d.y<-1e-5?-eye.y/d.y:big,tz=d.z<-1e-5?-eye.z/d.z:big,t=min(tx,min(ty,tz));vec3 p=eye+d*min(t,4000.);float far=length(d)*t;vec3 c;
+export const WALLS=['layout(location=0) in vec3 v;uniform vec3 R,U,D;uniform vec2 tanF;uniform float layer;void main(){vec3 r=v-eye;float z=dot(r,D);gl_Position=layer<.5?vec4(v.xy,1,1):vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}',LAWNLIGHT+`out vec4 o;uniform vec3 R,U,D;uniform vec2 tanF;uniform sampler2D endT,sideT,ceilT;
+void main(){vec2 q=gl_FragCoord.xy/size*2.-1.;vec3 d=D+R*q.x*tanF.x+U*q.y*tanF.y;float big=1e5,tx=abs(d.x)<1e-5?big:((d.x>0.?${HALF}:-${HALF})-eye.x)/d.x,ty=d.y>1e-5?(${TALL}.-eye.y)/d.y:d.y<-1e-5?-eye.y/d.y:big,tz=d.z<-1e-5?-eye.z/d.z:big,t=min(tx,min(ty,tz));vec3 p=eye+d*min(t,4000.);float far=length(d)*t;vec3 c;
  // The ground between the blades: as dark as their roots up close, and the lawn's own middle color where blades are too small to draw.
  if(t==ty&&d.y<0.){float lod=max(0.,log2(far*far*.012+.01)),away=smoothstep(5.,34.,far);vec4 m=textureLod(lawnS,p.xz/${f(LAWN)},lod);float s=wind(p.xz).y;
-  c=grassHaze(grade(lit(turf(.08+m.r*.8),mix(.62,.92,away)*under(p.xz),mix(.07,.62,away)*s*(.5+m.b))),far);}
+  c=grassHaze(grade(lit(turf(.08+m.r*.8),mix(.62,.92,away)*under(p.xz),mix(.07,.62,away)*s*(.5+m.b)))+spill(p),far);}
  else{vec2 e=vec2((p.x+${HALF})/13.,(${TALL}.-p.y)/${TALL}.),s=vec2(p.z/26.+(d.x>0.?.43:0.),e.y),l=vec2(p.z/26.+.2,e.x),lx=dFdx(l),ly=dFdy(l),ex=dFdx(e),ey=dFdy(e);
   c=t==tz?textureGrad(endT,e,ex,ey).rgb:t==tx?textureGrad(sideT,s,vec2(lx.x,ex.y),vec2(ly.x,ey.y)).rgb:textureGrad(ceilT,l,lx,ly).rgb;
   // Shade gathers where two sides meet; the grass keeps light off the walls' feet and throws its purple back up at them.
   vec4 n=vec4(${HALF}-abs(p.x),p.z,${TALL}.-p.y,p.y);if(t==tx)n.x=9.;else if(t==tz)n.y=9.;else n.z=9.;n=exp(-n*vec4(1.3,1.3,1.5,1.5));
   vec3 g=p-vec3(-4.4,5.,.9);float glow=1./(1.+dot(g,g)*.075),face=t==tx?(d.x>0.?1.03:.87):t==tz?.93:.96;
   c*=(face-.03+.27*glow)*(1.-.24*n.x)*(1.-.24*n.y)*(1.-.22*n.z)*mix(vec3(1),vec3(.86,.62,.88),n.w)*(1.-.35*n.w*n.w*n.w*n.w);c+=vec3(.15,.13,.07)*glow*glow;
-  float f=fogged(far);c=mix(grade(c),gloom(f),f);}
+  float f=fogged(far);c=mix(grade(c)+(d.x>0.&&t==tx?spill(p):vec3(0)),gloom(f),f);}
  o=vec4(grain(c,.075),1);}`];
 export const WOOD=[`layout(location=0) in vec3 v;layout(location=1) in vec4 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform float flat_;out vec4 q;out vec3 at;out float far;void main(){q=a;at=v;vec3 p=v;if(p.y>${DESK.h})p.y=${DESK.h}+(p.y-${DESK.h})*flat_;vec3 r=p-eye;float z=dot(r,D);far=length(r);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`,
  `in vec4 q;in vec3 at;in float far;out vec4 o;uniform sampler2D deskT,woodT,toyS;uniform float up;

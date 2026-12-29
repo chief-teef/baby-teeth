@@ -1,6 +1,6 @@
 // The way from the desk into the endless room, and back. Used by the public blog only (blog/src/reader.js), never by the studio.
 // Nothing of the room is loaded until the button is pointed at or pressed. If anything is missing or breaks, the journal comes back and the button goes.
-const HTML=`<canvas class="room-view" hidden tabindex="0" role="application" aria-label="An endless room with cloud walls, purple grass and the bbyteeth desk. W A S D or the arrow keys walk and turn, Shift goes faster. Click to look around with the mouse, or drag. F sits down when you are near the desk. Escape frees the mouse, then sits down."></canvas>
+const HTML=`<canvas class="room-view" hidden tabindex="0" role="application" aria-label="An endless room with cloud walls, purple grass and the bbyteeth desk. A doorway in the right-hand wall leads down a hall to a room with a bounce house and a hole in the floor. W A S D or the arrow keys walk and turn, Shift goes faster. Click to look around with the mouse, or drag. F sits down when you are near the desk. Escape frees the mouse, then sits down."></canvas>
 <div class="room-hint"><span class="room-keys">Walk with W A S D or the arrow keys · click or drag to look around</span><span class="room-touch">Walk with the arrows · drag to look around</span><br>turn around and keep walking</div>
 <div class="room-pad"><button type="button" data-k="KeyW" aria-label="Walk forward">↑</button><button type="button" data-k="KeyS" aria-label="Walk backward">↓</button></div>
 <button type="button" class="room-seat" hidden>Get up</button>`;

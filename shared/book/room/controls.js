@@ -1,5 +1,6 @@
 // Everything that moves you once you are up: keys, the mouse, touch, walking and bumping into the desk.
-import {HALF,DESK} from './shaders.js';
+import {DESK} from './shaders.js';
+import {within,BOX,PIT} from './castle.js';
 // Metres and radians per second, how quickly each settles (per second), and radians per point of mouse or finger.
 const WALK=2.5,RUN=4.8,TURN=1.9,START=25,STOP=35,MOUSE=.0024,FINGER=.005;
 // seated(): are you at the desk; depth(): how deep the desk is; sitDown and hint are called from here.
@@ -51,11 +52,14 @@ return {
  let turned,df,ds;[spin,turned]=ease(spin,turn*TURN,turn?START:STOP,dt);[ahead,df]=ease(ahead,f*v,rate,dt);[side,ds]=ease(side,s*v,rate,dt);
  you.yaw+=lookX+turned;you.pitch=Math.max(-1.1,Math.min(1.1,you.pitch+lookY));lookX=lookY=0;
  const mid=you.yaw-turned/2,S=Math.sin(mid),C=Math.cos(mid),X=you.x+S*df+C*ds,Z=you.z-C*df+S*ds;
- let x=Math.max(-HALF+.7,Math.min(HALF-.7,X)),z=Math.max(.8,Z);
- // You slide along the desk instead of through it.
- const bx=DESK.w/2+.28,bz=depth()/2+.28,ox=bx-Math.abs(x-DESK.x),oz=bz-Math.abs(z-DESK.z);if(ox>0&&oz>0){if(ox<oz)x=DESK.x+(x<DESK.x?-bx:bx);else z=DESK.z+(z<DESK.z?-bz:bz);}
+ let [x,z]=within(X,Z);
+ // You slide along the desk and the bounce house instead of through them.
+ for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},BOX]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
+ const hitX=x!==X,hitZ=z!==Z;
+ // The hole in the floor stops you at its rim, and you slide around it.
+ let rx=0,rz=0;{const a=(x-PIT.x)/PIT.a,b=(z-PIT.z)/PIT.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=PIT.x+(l?a/k:-1)*PIT.a;z=PIT.z+b/k*PIT.b;rx=(l?a:-1)/PIT.a;rz=b/PIT.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
  // Whatever stopped you takes the speed that went into it and leaves the rest.
- const sn=Math.sin(you.yaw),cs=Math.cos(you.yaw);let vx=sn*ahead+cs*side,vz=sn*side-cs*ahead;if(x!==X)vx=0;if(z!==Z)vz=0;if(!f&&!s&&Math.hypot(vx,vz)<.01)vx=vz=0;ahead=sn*vx-cs*vz;side=cs*vx+sn*vz;you.vx=vx;you.vz=vz;
+ const sn=Math.sin(you.yaw),cs=Math.cos(you.yaw);let vx=sn*ahead+cs*side,vz=sn*side-cs*ahead;if(hitX)vx=0;if(hitZ)vz=0;{const into=Math.min(0,vx*rx+vz*rz);vx-=into*rx;vz-=into*rz;}if(!f&&!s&&Math.hypot(vx,vz)<.01)vx=vz=0;ahead=sn*vx-cs*vz;side=cs*vx+sn*vz;you.vx=vx;you.vz=vz;
  const way=Math.hypot(x-you.x,z-you.z);you.x=x;you.z=z;stepped+=way;you.step+=way*.55;if(stepped>3)hint();
  // The sway fades by itself, or your head would drop when you stop.
  sway+=(Math.min(1,Math.hypot(vx,vz)/WALK)-sway)*(1-Math.exp(-dt*12));if(sway<.002)sway=0;return sway;}

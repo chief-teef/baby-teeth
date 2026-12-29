@@ -4,7 +4,7 @@
 import {HALF,DOOR} from './shaders.js';
 import {IN,HALL,ROOM,EXIT,END,DARK,isDark,clearDark} from './exit.js';
 import {createDark} from './dark.js';
-import {GLOSS} from './floor.js';
+import {GLOSS} from './floor.js';import {BENT} from './bend.js';
 import {GIRL,HEAD,GIRLSHADER,WATERSHADER,WATER,girlBody,inWater,place} from './girl.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=DOOR.z;
 export const isSoap=x=>x<-HALF;
@@ -93,7 +93,7 @@ void main(){${THROUGH}
 // Bubbles are drawn as discs that face you. spot: middle and size; look: which one it is, and how much of it is there.
 const SOAP=[`layout(location=0) in vec2 v;layout(location=1) in vec4 spot;layout(location=2) in vec2 look;${VIEW}out vec3 at;out vec2 q;flat out vec2 k;flat out float dot_;
 void main(){q=v*1.12;k=look;vec3 f=spot.xyz-eye;float d=length(f);f/=max(d,1e-4);vec3 x=normalize(cross(f,vec3(0,1,0))+vec3(1e-5,0,0)),y=cross(x,f);dot_=d*tanF.y*2./size.y/spot.w;float w=.022*sin(time*2.1+look.x*9.)+.012*sin(time*3.7+look.x*23.),l=look.x*5.+time*.2,cl=cos(l),sl=sin(l);vec2 b=q*mat2(cl,-sl,sl,cl);b*=vec2(1.+w,1.-w);b=b*mat2(cl,sl,-sl,cl);at=spot.xyz+(x*b.x+y*b.y)*spot.w;gl_Position=seen(at);}`,
-`in vec3 at;in vec2 q;flat in vec2 k;flat in float dot_;out vec4 o;uniform sampler2D soapS;
+`in vec3 at;in vec2 q;flat in vec2 k;flat in float dot_;out vec4 o;uniform sampler2D soapS;${BENT}
 vec3 film(float t){return .76+.27*cos(6.2832*(t+vec3(.0,.36,.66)));}
 void main(){float r=length(q);if(r>1.12)discard;${THROUGH}
  float z=sqrt(max(0.,1.-r*r)),slow=time*.021;vec2 p=q/(1.05+z)*.2;float A=k.x*2.4+time*.05,C=cos(A),S=sin(A);p=mat2(C,-S,S,C)*p;vec4 n=texture(soapS,p+k.x*vec2(.37,.71)+vec2(slow,-slow*.6)),m=texture(soapS,p*1.5+(n.ga-.5)*.22+k.x*.53+vec2(-slow,slow));
@@ -104,7 +104,9 @@ void main(){float r=length(q);if(r>1.12)discard;${THROUGH}
  // Two windows of light: one high on the near side, its double low on the far side.
  vec2 h=q-vec2(-.42,.5);h=vec2(h.x*.77+h.y*.64,h.y*.77-h.x*.64);float shine=exp(-(h.x*h.x*16.+h.y*h.y*70.))*.85;h=q-vec2(.44,-.52);h=vec2(h.x*.77+h.y*.64,h.y*.77-h.x*.64);shine+=exp(-(h.x*h.x*13.+h.y*h.y*90.))*.45;c=mix(c,vec3(1.),shine);a=max(a,shine);
  float aa=max(dot_*1.2,.012),edge=1.-smoothstep(1.-aa,1.+aa*.3,r),halo=exp(-max(r-1.,0.)*30.)*.3*(1.-smoothstep(1.04,1.12,r));vec3 g=vec3(.93,.62,1.);
- o=mix(vec4(g*halo,halo),vec4(c,1.)*min(a,.93),edge)*k.y*(1.-away);}`];
+ o=mix(vec4(g*halo,halo),vec4(c,1.)*min(a,.93),edge)*k.y*(1.-away);
+ // The view through it, bent. The special one bends less, so its fish stays as it was drawn.
+ if(bend>0.){float w=bend*edge*k.y*(1.-o.a);o+=vec4(bent(q,r,dot_,k.x==0.?.5:.8)*w,w);}}`];
 // Smooth noise for all of this, painted once; joins up on every side. r: ripples, g: clouds, b: dust, a: other clouds.
 const NOISE=['layout(location=0) in vec2 v;void main(){gl_Position=vec4(v,0,1);}',`out vec4 o;
 float r1(ivec2 p,int s){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(s)*2246822519u;h=(h^(h>>13))*1274126177u;h=(h^(h>>16))*2654435769u;return float((h^(h>>15))&65535u)/65535.;}
@@ -187,7 +189,13 @@ export function createBubble({gl,program,fill,linked}){const vao=(d,parts,stride
    // From under the floor what lies flat on it is not seen.
    if(sheen>=0&&(inView((ROOM.x0+ROOM.x1)/2,0,Z,8)||inView((HALL.x0+HALL.x1)/2,0,Z,4.8))){blend(true);set(mark);quads(flat,LYING.length+2);quads(under,big.length);gl.bindVertexArray(flat.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,flat.n);blend(false);}},
   // The bubbles, farthest first, over everything else, with the girl's water suit at its own place among them. One that comes right up to your eyes is let through unseen.
-  air({set,inView,eye,t}){const near=b=>Math.hypot(b.at[0]-eye[0],b.at[1]-eye[1],b.at[2]-eye[2]),show=BUBBLES.filter(b=>b.size>.004&&inView(...b.at,b.size*1.12)).map(b=>[near(b),b]).sort((a,b)=>b[0]-a[0]),suit=inView(GIRL.x,1.15,GIRL.z,.45),away=Math.hypot(GIRL.x-eye[0],1.15-eye[1],GIRL.z-eye[2]);if(!show.length&&!suit)return;
+  air({set,inView,eye,t,bend=null}){const near=b=>Math.hypot(b.at[0]-eye[0],b.at[1]-eye[1],b.at[2]-eye[2]),show=BUBBLES.filter(b=>b.size>.004&&inView(...b.at,b.size*1.12)).map(b=>[near(b),b]).sort((a,b)=>b[0]-a[0]),suit=inView(GIRL.x,1.15,GIRL.z,.45),away=Math.hypot(GIRL.x-eye[0],1.15-eye[1],GIRL.z-eye[2]);if(!show.length&&!suit)return;
    show.forEach(([d,b],i)=>list.set([...b.at,b.size,b.id,ease((d-b.size*1.05)/(b.size*.7+.25))],i*6));gl.bindBuffer(gl.ARRAY_BUFFER,air.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,list);blend(true);
-   const some=(from,n)=>{if(n<1)return;set(soap);art(soap);gl.bindVertexArray(air.vao);gl.bindBuffer(gl.ARRAY_BUFFER,air.b);gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,from*24);gl.vertexAttribPointer(2,2,gl.FLOAT,false,24,from*24+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);},side=n=>{set(water);art(water);gl.uniform1f(water.u.line,n);gl.bindVertexArray(her.vao);gl.drawArrays(gl.TRIANGLES,0,WATER);};
-   const behind=suit?show.filter(([d])=>d>away).length:show.length;some(0,behind);if(suit){side(2);side(3);if(away<7){const l=inWater(t).sort((a,b)=>Math.hypot(b[0]-eye[0],b[2]-eye[2])-Math.hypot(a[0]-eye[0],a[2]-eye[2]));gl.bindBuffer(gl.ARRAY_BUFFER,fizz.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(l.flat()));set(soap);art(soap);quads(fizz,l.length);}some(behind,show.length-behind);}blend(false);}};}
+   const some=(from,n,much=0)=>{if(n<1)return;set(soap);art(soap);gl.uniform1f(soap.u.bend,much);gl.bindVertexArray(air.vao);gl.bindBuffer(gl.ARRAY_BUFFER,air.b);gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,from*24);gl.vertexAttribPointer(2,2,gl.FLOAT,false,24,from*24+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);},side=n=>{set(water);art(water);gl.uniform1f(water.u.line,n);gl.bindVertexArray(her.vao);gl.drawArrays(gl.TRIANGLES,0,WATER);};
+   // A bubble shows a bent copy of the picture, so what was drawn since the last copy would be missing inside it: where it covers such a thing a new copy
+   // comes first. Copies cost the same however small the bubble, so there are only a few, for the nearest; tiny bubbles and those left over don't bend.
+   const cuts=[],since=[],side_=b=>[(b.at[0]-eye[0]),(b.at[1]-eye[1]),(b.at[2]-eye[2])],over=(a,b)=>{const p=side_(a),q=side_(b),m=Math.hypot(...p),n=Math.hypot(...q);return Math.acos(Math.min(1,(p[0]*q[0]+p[1]*q[1]+p[2]*q[2])/(m*n||1)))<a.size/m+b.size/n;},large=([d,b])=>b.size/d>.022;
+   if(bend){let met=!suit;show.forEach((e,i)=>{const [d,b]=e;if(!met&&d<=away){met=true;since.push({at:[GIRL.x,1.15,GIRL.z],size:.75});}if(large(e)&&(!cuts.length||since.some(o=>over(o,b)))){cuts.push(i);since.length=0;}since.push(b);});cuts.splice(0,cuts.length-3);}
+   // Runs of bubbles between two copies, and between small and large ones, are drawn together.
+   const run=(from,to)=>{for(let i=from;i<to;){if(cuts.includes(i)){blend(false);bend.take();blend(true);}const much=cuts.length&&i>=cuts[0]&&large(show[i])?1:0;let n=i+1;while(n<to&&!cuts.includes(n)&&(cuts.length&&n>=cuts[0]&&large(show[n])?1:0)===much)n++;some(i,n-i,much*(bend?.much||0));i=n;}};
+   const behind=suit?show.filter(([d])=>d>away).length:show.length;run(0,behind);if(suit){side(2);side(3);if(away<7){const l=inWater(t).sort((a,b)=>Math.hypot(b[0]-eye[0],b[2]-eye[2])-Math.hypot(a[0]-eye[0],a[2]-eye[2]));gl.bindBuffer(gl.ARRAY_BUFFER,fizz.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(l.flat()));set(soap);art(soap);gl.uniform1f(soap.u.bend,0);quads(fizz,l.length);}run(behind,show.length);}blend(false);}};}

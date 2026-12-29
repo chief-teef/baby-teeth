@@ -24,6 +24,8 @@ import {open} from './castle.js';
 import {createSpecks} from './specks.js';
 import {createBeams} from './beams.js';
 import {createFloor} from './floor.js';
+import {createBend} from './bend.js';
+import {createTrail} from './trail.js';
 const UNIT=1.7/3900;
 const soft=t=>t*t*t*(t*(t*6-15)+10);
 // Builds the room over the page in root. Any failure here throws, and any failure later calls onBreak: the journal underneath is never touched
@@ -41,7 +43,7 @@ const programs=[],together=gl.getExtension('KHR_parallel_shader_compile'),wait=m
 const post=new MessageChannel(),queue=[];post.port1.onmessage=()=>queue.shift()?.();const breath=()=>new Promise(r=>{queue.push(r);post.port2.postMessage(0);});
 async function painted(){const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED)await breath();gl.deleteSync(s);}
 function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;'+COMMON.replace(/vec3 grain\(.*$/s,m=>t===gl.FRAGMENT_SHADER?m:'')+s);gl.compileShader(o);gl.attachShader(p,o);}gl.linkProgram(p);programs.push(p);return p;}
-async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4','filmA','filmB','filmC','from_','px','gain','stars','starC','kind_','spin','floorS','sheen'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));gl.uniform1i(p.u.floorS,17);}
+async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4','filmA','filmB','filmC','from_','px','gain','stars','starC','kind_','spin','floorS','sheen','bentS','bend','trailS'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));gl.uniform1i(p.u.floorS,17);gl.uniform1i(p.u.bentS,18);gl.uniform1i(p.u.trailS,19);}
 const walls=program(...WALLS),grass=program(...GRASS),wood=program(...WOOD);
 // Everything has one fixed place and faces the long side, where you sit. deskSolid is the wood; things are what is on it.
 let deskSolid=[],things=[],seat={x:0,z:4,y:1.6},LEFT=0,DEEP=1,BACK=0,solidMesh=null,flatMesh=null,bookMesh=null;const TOP=DESK.h;
@@ -101,7 +103,7 @@ function shadows(){const was=lifted;lifted=1;shade(JSON.stringify([DESK.w,DEEP,t
  for(const k of ['lie','turn_','drop'])gl.uniform1f(p.u[k],0);gl.uniform1f(p.u.wide,1);gl.uniform1f(p.u.flat_,1);gl.uniform2f(p.u.pivot,0,0);gl.uniform3f(p.u.foot,0,0,0);gl.bindVertexArray(bookMesh.vao);gl.drawArrays(gl.TRIANGLES,0,bookMesh.n);});lifted=was;}
 let seed=7;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},A=(a,b)=>a+(b-a)*rnd();
 const buffer=(data,at,n,stride,offset,div)=>{gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,n,gl.FLOAT,false,stride,offset);if(div)gl.vertexAttribDivisor(at,1);},fill=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b;};
-const quad=gl.createVertexArray();gl.bindVertexArray(quad);fill([-1,-1,1,-1,-1,1,1,1]);buffer(0,0,2,0,0);const glow=createGlow({gl,program,quad}),specks=createSpecks({gl,program,quad}),float=kind=>specks.draw(set,kind,lifted,level>2||!shine),beams=createBeams({gl,program,fill}),floor=createFloor({gl}),spare=()=>shine?lifted:0;let shine=false,film=lookAt(0,0);
+const quad=gl.createVertexArray();gl.bindVertexArray(quad);fill([-1,-1,1,-1,-1,1,1,1]);buffer(0,0,2,0,0);const glow=createGlow({gl,program,quad}),specks=createSpecks({gl,program,quad}),float=kind=>specks.draw(set,kind,lifted,level>2||!shine),beams=createBeams({gl,program,fill}),floor=createFloor({gl}),lens=createBend({gl}),trail=createTrail({gl}),spare=()=>shine?lifted:0;let shine=false,film=lookAt(0,0);
 const mesh=(d,use)=>{const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),use);buffer(0,0,3,28,0);buffer(0,1,4,28,12);return {vao,b,n:d.length/7};};
 let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),soap=createBubble({gl,program,fill,linked}),chair=createChair({gl,program,fill}),mirror=createMirror({gl,program,fill});
 const floorAt=(x,z)=>isBounce(x)?bounce.floor(x,z):isBelow(x)?ground(x,z):isSoap(x)?soap.floorAt(x,z):castle.floorAt(x,z),person=createPerson({gl,program,floorAt});
@@ -150,7 +152,7 @@ function picture(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Mat
  if(isBelow(eye[0])){body();below.draw({set,inView,eye,thick});beams.light(set,'hill',spare(),clock);beams.mist(set,'hill',spare());float(1);return;}
  if(isBounce(eye[0])){body();bounce.draw(set);beams.mist(set,'pit',spare());beams.light(set,'pit',spare(),clock);return;}
  // Past the doorway you are among other walls, and the endless room is only what shows through it.
- const past=Math.abs(eye[0])>HALF,side=Math.sign(eye[0]),here=!past||!isDark(eye[0],eye[2])&&inView(side*HALF,DOOR.h/2,DOOR.z,1.95),glass=here&&inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();const sheen=past&&!isDark(eye[0],eye[2])?polish(side):0;if(past)(side>0?castle:soap).draw({set,inView,you,t,eye,sheen});view(here,past,glass);if(past&&side<0){soap.air({set,inView,eye,t});if(isDark(eye[0],eye[2])||inView(TABLE.x,1.8,TABLE.z,5)&&eye[0]<-HALF-6){if(isDark(eye[0],eye[2])){beams.mist(set,'dark',spare());beams.light(set,'dark',spare(),clock);}float(2);}}}
+ const past=Math.abs(eye[0])>HALF,side=Math.sign(eye[0]),here=!past||!isDark(eye[0],eye[2])&&inView(side*HALF,DOOR.h/2,DOOR.z,1.95),glass=here&&inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();const sheen=past&&!isDark(eye[0],eye[2])?polish(side):0;if(past)(side>0?castle:soap).draw({set,inView,you,t,eye,sheen});view(here,past,glass);if(past&&side<0){const much=spare()*soft(Math.min(1,(Math.abs(eye[0])-HALF)/2.5));soap.air({set,inView,eye,t,bend:much>.01&&{much,take:()=>lens.take(w,h)}});if(isDark(eye[0],eye[2])||inView(TABLE.x,1.8,TABLE.z,5)&&eye[0]<-HALF-6){if(isDark(eye[0],eye[2])){beams.mist(set,'dark',spare());beams.light(set,'dark',spare(),clock);}float(2);}}}
 // What the shiny floors show: the room once more from under the floor, small. It comes up as you walk in, so nothing jumps at the doorway.
 function polish(side){const much=spare()*soft(Math.min(1,Math.max(0,(Math.abs(eye[0])-HALF)/2.5)));if(much<.01||eye[1]<.2)return 0;
  const was=[w,h,film],turn=()=>{for(const v of [eye,D,R,U])v[1]=-v[1];};[w,h]=floor.size(w,h);film=PLAIN;part=[...ALL];turn();
@@ -205,7 +207,7 @@ function carried(dt){const {x,z}=you,ride=bounce.going()?bounce:below,done=ride.
  else if(how.there||follow.eyes)follow.place(dt,leap||quiet,up);else if(!quiet)follow.watch(dt,up);return false;}
 const gone=mine=>mine!==trip;
 // Shows the journal again at once, whatever was going on up here.
-function restore(){trip++;way.home();chair.slide(0,DEEP);below.stop();bounce.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}
+function restore(){trip++;trail.clear();way.home();chair.slide(0,DEEP);below.stop();bounce.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}
 function fail(error){if(broken)return;broken=true;restore();onBreak(error);}
 async function getUp(){if(busy||!seated||broken)return;busy=true;const mine=++trip;root.inert=true;onChange();try{
  if(scene.controller.state!=='closed'){await scene.close();for(let i=0;i<30&&scene.controller.state!=='closed'&&!gone(mine);i++)await wait(60);}
@@ -222,7 +224,9 @@ async function arrived(){const mine=trip;if(!seated){busy=false;onChange();retur
 // What a press would do from here. hop: Space is for bouncing.
 const offer=()=>isBounce(you.x)?'hop':bounce.spot()||below.spot();
 const near=()=>Math.hypot(Math.max(0,Math.abs(you.x-DESK.x)-DESK.w/2),Math.max(0,Math.abs(you.z-DESK.z)-DEEP/2))<1;
-function walk(dt){const sway=go(dt);if(pet.mode!=='desk'){const t=Math.min(.1,dt);way.step(t,you);cat(t);}return sway;}
+function walk(dt){const sway=go(dt);tread(Math.min(.1,dt));if(pet.mode!=='desk'){const t=Math.min(.1,dt);way.step(t,you);cat(t);}return sway;}
+// The path through the grass. Nobody leaves one in the air, on the way down the hole, or at the desk.
+function tread(dt){const up_=rise<1||seated||below.going()||bounce.going();if(!isBelow(you.x)&&Math.abs(you.x)>HALF+4){trail.clear();return;}trail.step(dt,still(),you,{you:{x:you.x,z:you.z,wide:.5,much:up_?0:1-air},pet:{x:pet.x,z:pet.z,wide:.3,much:up_||pet.mode==='desk'?0:.75*pet.thin*(1-pet.air)}});}
 function go(dt){
  if(rise<1){rise=Math.min(1,rise+dt/2.3);const a=soft(rise),head=soft(seated?Math.min(1,rise*2.2):Math.max(0,rise*2-1));for(const k of ['x','y','z','yaw'])cam[k]=from[k]+(to[k]-from[k])*a;const look=atDesk(cam);cam.pitch=seated?from.pitch+(look-from.pitch)*head:look+(to.pitch-look)*head;lifted=seated?1-soft(Math.max(0,rise*2-1)):soft(Math.min(1,rise*2));if(seated)chair.slide(rise,DEEP,seat.x-DESK.x);
   // They appear once you are past them, and are gone well before you sit.

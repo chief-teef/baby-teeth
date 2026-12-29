@@ -2,6 +2,7 @@
 // The place is the author's own picture: a grassy hill at night, pink steps up to a white door that stands on its own, a copper alarm clock
 // beside it, and one purple cloud over bands of light. You come down out of the cloud. The sky is baked from the picture (scripts/room/below-sky.mjs).
 import {EYE,DOOR} from './shaders.js';
+import {TRAIL} from './trail.js';
 const f=n=>n.toFixed(4),Z=DOOR.z;
 // Metres. It lies far off along x, so nothing of the other rooms is ever in the way. The door faces -x; you land looking at it.
 const DX=100,GATE={half:.525,h:2.3,thick:.07},TOP=2.6,FOOT=9.2,STEPS={n:13,deep:.5,shift:.24,half:.72,x:DX-.5,z:Z+.1},CLOCK={x:DX-.42,z:Z-.86,r:.27};
@@ -75,7 +76,7 @@ void main(){vec2 q=gl_FragCoord.xy/size*2.-1.;vec3 d=normalize(D+R*q.x*tanF.x+U*
  vec2 u=vec2(p.x/96.+.5,(59.6-p.y)/67.6)+vec2(sin(time*.13+p.y*.09),sin(time*.17+p.x*.07))*.0035;if(abs(p.x)<60.){vec4 t=textureLod(skyT,clamp(u,0.,1.),0.);float in_=step(abs(u.x-.5),.5)*step(0.,u.y);c=mix(c,t.rgb*1.04,t.a*in_);}
  // Specks, as if the paper showed through.
  c+=vec3(.2,.2,.24)*step(.9965,texelFetch(grainS,ivec2(floor(vec2(p.x*7.,p.y*7.)))&255,0).r)*.6;o=vec4(grain(c,.05),1);}`];
-const BLADES=[GROUND+`layout(location=0) in vec2 v;layout(location=1) in vec4 a;layout(location=2) in vec4 b;uniform vec3 R,U,D;uniform vec2 tanF,span;uniform vec4 puff,poke;out vec3 col;
+const BLADES=[GROUND+TRAIL+`layout(location=0) in vec2 v;layout(location=1) in vec4 a;layout(location=2) in vec4 b;uniform vec3 R,U,D;uniform vec2 tanF,span;uniform vec4 puff,poke;out vec3 col;
 void main(){vec2 g=a.xy+span,away=g-eye.xz;float dist=length(away),t=v.y,u=(${f(STEPS.x)}-g.x)/${f(STEPS.deep)};
  bool off=dist>puff.x||u>-.9&&u<${f(STEPS.n+.15)}&&abs(g.y-${f(STEPS.z)}-${f(STEPS.shift)}*max(floor(u),0.))<${f(STEPS.half+.03)}||abs(g.x-${f(DX+.03)})<.07&&abs(g.y-${f(Z)})<${f(GATE.half)}||length(g-vec2(${f(CLOCK.x)},${f(CLOCK.z)}))<.2;
  if(off||length(g-vec2(${f(DX)},${f(Z)}))>19.){gl_Position=vec4(2,2,2,1);return;}
@@ -85,10 +86,10 @@ void main(){vec2 g=a.xy+span,away=g-eye.xz;float dist=length(away),t=v.y,u=(${f(
  vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.25,.9)*blow+normalize(away+1e-4)*1.2*exp(-dist*dist*2.6);
  vec2 by=g-who.xy;lean+=normalize(by+1e-4)*1.3*who.z*exp(-dot(by,by)*9.);
  // Where you just were it is still getting up again.
- vec2 wake=g-poke.xy;lean+=normalize(wake+1e-4)*poke.z*exp(-dot(wake,wake)*3.);float bend=min(length(lean),1.4),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
+ vec2 wake=g-poke.xy;lean+=normalize(wake+1e-4)*poke.z*exp(-dot(wake,wake)*3.);vec2 path=trail(g);float down=min(1.,length(path));lean+=path*2.4;h*=1.-.42*down;float bend=min(length(lean),1.4),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
  vec3 p=vec3(g.x,hill(g)-.01,g.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t+normalize(R+.5*vec3(cos(a.w*3.),0,sin(a.w*3.)))*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);
  vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);
- float one=1.-smoothstep(6.,18.,dist);col=turfs(g,t*(.45+.55*t),0.)*(1.-.5*who.z*exp(-dot(by,by)*7.)*(1.-t*.5))*(1.+(b.y*1.5+step(.9,b.w)*.7*t)*one);}`,'in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}'];
+ float one=1.-smoothstep(6.,18.,dist);col=turfs(g,t*(.45+.55*t),0.)*(1.-.5*who.z*exp(-dot(by,by)*7.)*(1.-t*.5))*(1.-.4*down*(1.-.4*t))*(1.+(b.y*1.5+step(.9,b.w)*.7*t)*one);}`,'in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}'];
 const CY=hill(CLOCK.x,CLOCK.z)+CLOCK.r+.05;
 function build(){const d=[],tri=(k,p,n)=>{for(let i=0;i<3;i++)d.push(...p[i],...n[i],k);},quad=(k,p,n)=>{const N=Array.isArray(n[0])?n:[n,n,n,n];for(const [a,b,c] of [[0,1,2],[0,2,3]])tri(k,[p[a],p[b],p[c]],[N[a],N[b],N[c]]);};
  const box=(k,a,b,y0,y1,c,e)=>{for(const [x,s] of [[a,-1],[b,1]])quad(k,[[x,y0,c],[x,y0,e],[x,y1,e],[x,y1,c]],[s,0,0]);for(const [z,s] of [[c,-1],[e,1]])quad(k,[[a,y0,z],[b,y0,z],[b,y1,z],[a,y1,z]],[0,0,s]);for(const [y,s] of [[y0,-1],[y1,1]])quad(k,[[a,y,c],[b,y,c],[b,y,e],[a,y,e]],[0,s,0]);};

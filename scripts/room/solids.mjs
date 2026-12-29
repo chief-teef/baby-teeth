@@ -1,0 +1,58 @@
+// Turns shapes.mjs into meshes with their colors baked on: toys3d.bin (squeezed) for room.js. Args: names, or nothing for all.
+import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';import fs from 'node:fs';import zlib from 'node:zlib';import {fileURLToPath} from 'node:url';
+const here=fileURLToPath(new URL('.',import.meta.url)),home=fileURLToPath(new URL('../../shared/book/room/',import.meta.url)),cache=fileURLToPath(new URL('../../test-results/room-solids/',import.meta.url));
+if(isMainThread){const NAMES=['jar','grinder','lighter','pipe','mp3','cat','jester','narwhal','egg','bear','cub','tulip','teeth','muscle','hotrod','ashtray','geekbar'],ask=process.argv.slice(2),todo=ask.length?ask:NAMES;fs.mkdirSync(cache,{recursive:true});
+ await Promise.all(todo.map(n=>new Promise((ok,no)=>{const w=new Worker(new URL(import.meta.url),{workerData:n});w.on('message',m=>{fs.writeFileSync(cache+n+'.json',JSON.stringify(m.head));fs.writeFileSync(cache+n+'.raw',m.body);console.log(n,m.head.nv,'points',m.head.nq,'squares',m.ms+'ms');});w.on('error',e=>no(Error(n+': '+e.stack)));w.on('exit',ok);})));
+ const heads={},bodies=[];let at=0,q=0;for(const n of NAMES){if(!fs.existsSync(cache+n+'.raw'))continue;const b=fs.readFileSync(cache+n+'.raw');heads[n]={...JSON.parse(fs.readFileSync(cache+n+'.json')),at};q+=heads[n].nq;at+=b.length;bodies.push(b);}
+ const head=Buffer.from(JSON.stringify(heads)),size=Buffer.alloc(4);size.writeUInt32LE(head.length);const out=zlib.deflateSync(Buffer.concat([size,head,...bodies]),{level:9});fs.writeFileSync(home+'toys3d.bin',out);console.log(q,'squares,',out.length>>10,'KB');}
+else{
+const start=Date.now(),{name,slice}=typeof workerData==='string'?{name:workerData}:workerData,{OBJECTS}=await import('./shapes.mjs'),{lab,rgb}=await import('../art/pixelate.mjs'),{noise}=await import('../art/render.mjs'),sharp=(await import('sharp')).default,o=OBJECTS[name];
+const W=o.width,H=o.height,cell=o.cell,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,unit=([x,y,z])=>{const l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l];},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],soft=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
+const tilt=(o.tilt||0)*Math.PI/180,ct=Math.cos(tilt),st=Math.sin(tilt),cy=H/2;
+const solids=o.parts.map(p=>p.bump?q=>p.shape(q)-p.bump(q):p.shape),field=p=>{let d=Infinity;for(const s of solids){const e=s(p);if(e<d)d=e;}return d;};
+const full=field,grad=(f,p,e=.06)=>unit([f([p[0]+e,p[1],p[2]])-f([p[0]-e,p[1],p[2]]),f([p[0],p[1]+e,p[2]])-f([p[0],p[1]-e,p[2]]),f([p[0],p[1],p[2]+e])-f([p[0],p[1],p[2]-e])]);
+// Surface nets: one point per crossed cell, pulled onto the true surface, and a square across every crossed edge.
+function net(f,c,keep){const lo=[-4,-4,-20],n=[W+8,H+8,40].map(v=>Math.ceil(v/c)+1),[A,B]=n,id=(i,j,k)=>i+A*(j+B*k),v=new Float32Array(A*B*n[2]);
+ for(let k=0;k<n[2];k++)for(let j=0;j<B;j++)for(let i=0;i<A;i++)v[id(i,j,k)]=f([lo[0]+i*c,lo[1]+j*c,lo[2]+k*c]);
+ const points=[],index=new Int32Array(v.length).fill(-1),quads=[];
+ for(let k=0;k<n[2]-1;k++)for(let j=0;j<B-1;j++)for(let i=0;i<A-1;i++){const g=[];let inside=0;for(let q=0;q<8;q++){const d=v[id(i+(q&1),j+(q>>1&1),k+(q>>2))];g.push(d);if(d<0)inside++;}if(!inside||inside===8)continue;
+  const s=[0,0,0];let m=0;for(let a=0;a<8;a++)for(const b of [1,2,4]){if(a&b)continue;const e=a|b;if(g[a]<0===g[e]<0)continue;const t=g[a]/(g[a]-g[e]);for(let x=0;x<3;x++)s[x]+=mix(a>>x&1,e>>x&1,t);m++;}
+  const p=[i,j,k].map((q,x)=>lo[x]+(q+s[x]/m)*c),p0=[...p];for(let r=0;r<3;r++){const d=f(p),q=grad(f,p);for(let x=0;x<3;x++)p[x]=clamp(p[x]-q[x]*d*.8,p0[x]-c*.6,p0[x]+c*.6);}index[id(i,j,k)]=points.length;points.push(p);}
+ for(let k=1;k<n[2]-1;k++)for(let j=1;j<B-1;j++)for(let i=1;i<A-1;i++){const a=v[id(i,j,k)]<0;[[1,0,0],[0,1,0],[0,0,1]].forEach((e,x)=>{const b=v[id(i+e[0],j+e[1],k+e[2])]<0;if(a===b)return;const [u,w]=[[0,1,0],[0,0,1],[1,0,0]].map((_,t)=>[[0,0,0],[0,0,0],[0,0,0]][t]);const U=[0,0,0],V=[0,0,0];U[(x+1)%3]=1;V[(x+2)%3]=1;
+  const at=(p,q)=>index[id(i-U[0]*p-V[0]*q,j-U[1]*p-V[1]*q,k-U[2]*p-V[2]*q)],q=[at(1,1),at(0,1),at(0,0),at(1,0)];if(q.some(t=>t<0))return;quads.push(a?q:[q[0],q[3],q[2],q[1]]);});}
+ const list=keep?quads.filter(q=>keep(q.map(i=>points[i]))):quads;return {points,quads:list};}
+// Colors: the drawing's own ramps, patterns and lamp. The lamp is mirrored to the far side, so the back is as bright as the front.
+const LIGHT=unit([-.55,-.7,.75]),HALF=unit([LIGHT[0],LIGHT[1],LIGHT[2]+1]),lean=v=>[v[0],v[1]*ct-v[2]*st,v[1]*st+v[2]*ct],sides=[1,-1].map(s=>{const m=([x,y,z])=>[x,y,z*s];return {light:unit(m(lean(LIGHT))),half:unit(m(lean(HALF))),eye:m([0,-st,ct])};});
+const hexes=new Map(),ramp=r=>{const k=r.join();let v=hexes.get(k);if(!v)hexes.set(k,v=r.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))));return v;},shade=(r,t)=>{const v=clamp(t)*(r.length-1),i=Math.min(r.length-2,Math.floor(v)),a=r[i],b=r[i+1]||a;return a.map((c,k)=>mix(c,b[k],v-i));};
+const HUES=['#ffc4e1','#e3c6ff','#c3d2ff','#bdf0f4','#c9f6d8','#fbf3d2','#ffd0e0'].map(h=>lab([1,3,5].map(i=>parseInt(h.slice(i,i+2),16)))),hue=t=>{const v=((t%1+1)%1)*HUES.length,i=Math.floor(v),m=v-i,s=m*m*(3-2*m),a=HUES[i],b=HUES[(i+1)%HUES.length];return [1,2].map(c=>a[c]+(b[c]-a[c])*s);};
+function opal(c,u,v,{keep=.25,lift=.42,turns=1.5,seed=1,tint=1.15,flash:shine=1}){const [L,a,b]=lab(c),on=clamp((L-.36)/.14);if(!on)return c;const size=Math.max(W,H),flow=noise(u/size*5,v/size*5,seed)*.55,[p,q]=hue((u*.8+v*1.1)/size*turns*.7+L*turns*.75+flow),flash=Math.max(0,Math.sin(((u-v*.6)/size*2.2+L*1.6+flow)*Math.PI*2)-.82)*.35*shine,light=Math.min(.99,L+(1-L)*lift*on+flash*on*(1-L)),k=on*(1-keep);return rgb([light,a*(1-k)+p*k*tint,b*(1-k)+q*k*tint]);}
+let pic=null;if(o.sprite){const d=JSON.parse(fs.readFileSync(home+'desk.json','utf8')).items.find(i=>i.n===name).uv,[l,t,w,h]=d;pic={w,h,d:await sharp(home+'desk.webp').extract({left:l,top:t,width:w,height:h}).ensureAlpha().raw().toBuffer()};}
+const clear=(p,dir)=>{for(let t=1.2;t<16;){const d=field([p[0]+dir[0]*t,p[1]+dir[1]*t,p[2]+dir[2]*t]);if(d<.05)return false;t+=clamp(d,.3,2);}return true;};
+function color(p){const close=solids.filter(s=>s(p)<6),field=p=>{let d=6;for(const s of close){const e=s(p);if(e<d)d=e;}return d;},all=full;const n=grad(field,p),ambient=o.ambient??.3;let k=0,best=Infinity,next=Infinity;solids.forEach((s,i)=>{const d=s(p);if(d<best){next=best;best=d;k=i;}else if(d<next)next=d;});const part=o.parts[k],S=o.shadow??.45;
+ let open=0;for(let s=1;s<=4;s++){const l=s*.9;open+=(l-Math.max(0,field([p[0]+n[0]*l,p[1]+n[1]*l,p[2]+n[2]*l])))/l/(s+1);}const occlusion=clamp(1-open*.55,.3,1);
+ const side=dot(n,sides[0].light)>=dot(n,sides[1].light)?sides[0]:sides[1],{light,half}=side,eye=dot(n,sides[0].eye)>=dot(n,sides[1].eye)?sides[0].eye:sides[1].eye;
+ let lit=1;if(S)for(let t=.5;t<14;){const d=all([p[0]+light[0]*t,p[1]+light[1]*t,p[2]+light[2]*t]);if(d<.02){lit=0;break;}lit=Math.min(lit,7*d/t);t+=clamp(d,.25,1.5);}
+ const diffuse=Math.max(0,dot(n,light))*mix(1-S,1,lit),facing=Math.max(0,dot(n,eye)),spec=(part.gloss||0)*Math.max(0,dot(n,half))**(part.shine||28)*lit,rim=(part.rim??.12)*(1-facing)**3*(.5-.5*n[1]);
+ let tone=part.glow?1:clamp((ambient+diffuse*.78)*occlusion+Math.min(rim,.12)+spec);if(o.fuzz&&!part.top&&!part.glow&&!(part.gloss>.45))tone=clamp(tone+(noise(p[0]*7+p[2]*5,p[1]*3+p[2]*2,6)-.5)*o.fuzz*2.4);
+ if(o.dim&&!part.glow)tone*=o.dim;let c=shade(ramp(part.paint?.(p,n)||part.ramp),tone);const u=p[0],v=cy+(p[1]-cy)*ct+p[2]*st;
+ if(o.soft)c=opal(c,u,v,{keep:1,lift:.24,flash:0});if(o.opal&&(typeof part.opal==='function'?part.opal(p):part.opal))c=opal(c,u,v,o.opal);
+ if(o.seams&&next-best<.22&&!part.gloss>.45)c=c.map((x,i)=>mix(x,[42,15,12][i],.6));
+ const q=lab(c);q[0]=clamp(q[0]*1.05-.03);q[1]*=1.12;q[2]*=1.12;c=rgb(q);
+ if(pic){const w=soft(o.sprite.low,o.sprite.high,n[2]);if(w>.02&&(o.flat||clear(p,[0,0,1]))){const x=Math.floor(clamp(p[0]/W,0,.999)*pic.w),y=Math.floor(clamp(p[1]/H,0,.999)*pic.h);let a=1;for(const [i,j] of [[0,0],[2,0],[-2,0],[0,2],[0,-2]]){const X=x+i,Y=y+j;if(X<0||Y<0||X>=pic.w||Y>=pic.h||pic.d[(Y*pic.w+X)*4+3]<200)a=0;}if(a){const at=(y*pic.w+x)*4;c=c.map((z,i)=>mix(z,pic.d[at+i],w));}}}
+ return c;}
+function palette(points,count){const d2=(p,q)=>(p[0]-q[0])**2+2*(p[1]-q[1])**2+2*(p[2]-q[2])**2,picks=[points[0]],near=points.map(p=>d2(p,picks[0]));while(picks.length<count){let b=0,at=0;near.forEach((v,i)=>{if(v>b){b=v;at=i;}});if(b<1e-5)break;picks.push(points[at]);points.forEach((p,i)=>{near[i]=Math.min(near[i],d2(p,points[at]));});}
+ for(let r=0;r<8;r++){const sum=picks.map(()=>[0,0,0,0]);for(const p of points){const s=sum[closest(p,picks)];for(let i=0;i<3;i++)s[i]+=p[i];s[3]++;}sum.forEach((s,i)=>{if(s[3])picks[i]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]];});}return picks;}
+function closest(p,picks){let k=0,b=9;for(let i=0;i<picks.length;i++){const q=picks[i],d=(p[0]-q[0])**2+2*(p[1]-q[1])**2+2*(p[2]-q[2])**2;if(d<b){b=d;k=i;}}return k;}
+const rays=[];for(let i=0;i<40;i++){const y=1-(i+.5)/40*1.35,a=i*2.399963,q=Math.sqrt(1-y*y);rays.push([Math.cos(a)*q,-y,Math.sin(a)*q]);}
+const escapes=q=>{const c=[0,1,2].map(i=>q.reduce((s,p)=>s+p[i],0)/4),n=grad(field,c),at=c.map((v,i)=>v+n[i]*.3);return rays.some(d=>{if(dot(d,n)<=0)return false;for(let t=.1;t<44;){const e=field([at[0]+d[0]*t,at[1]+d[1]*t,at[2]+d[2]*t]);if(e<.03)return false;if(e>12)return true;t+=Math.max(e*.9,.12);}return true;});};
+const tint=main=>{const labs=[];for(const q of main.quads){const [a,b,c,d]=q.map(i=>main.points[i]);for(const [s,t] of [[.25,.25],[.75,.25],[.25,.75],[.75,.75]]){const p=[0,1,2].map(i=>mix(mix(a[i],b[i],s),mix(d[i],c[i],s),t)),e=field(p),n=grad(field,p);labs.push(lab(color(p.map((v,i)=>v-n[i]*clamp(e,-.2,.2)))));}}return labs;};
+if(slice)parentPort.postMessage(tint(slice));else{
+// Big ones are colored by several helpers at once.
+const main=net(field,cell,escapes),many=main.quads.length>15000?16:1,labs=many===1?tint(main):(await Promise.all(Array.from({length:many},(_,i)=>new Promise((ok,no)=>{const n=main.quads.length,w=new Worker(new URL(import.meta.url),{workerData:{name,slice:{points:main.points,quads:main.quads.slice(Math.floor(n*i/many),Math.floor(n*(i+1)/many))}}});w.on('message',ok);w.on('error',no);})))).flat();
+const step=Math.max(1,Math.floor(labs.length/7000)),picks=palette(labs.filter((_,i)=>i%step===0),52),paint=labs.map(p=>closest(p,picks));
+const glass=o.glass&&net(o.glass.shape,cell*2,o.glass.open?q=>!(q.every(p=>p[1]<o.glass.open+1.2&&Math.hypot(p[0]-W/2,p[2])<9.2)):null);
+// Saved the way the drawing is seen: across, up from its foot, toward you, in picture widths.
+const seen=([x,y,z])=>[(x-W/2)/W,(H-(cy+(y-cy)*ct+z*st))/W,(-(y-cy)*st+z*ct)/W],bytes=[],stream=(list)=>{const a=new Int16Array(list.length);let last=0;list.forEach((v,i)=>{a[i]=v-last;last=v;});const b=new Uint8Array(a.buffer);bytes.push(Buffer.from(b.filter((_,i)=>!(i&1))),Buffer.from(b.filter((_,i)=>i&1)));};
+const SCALE=3000,save=m=>{const used=new Map(),quads=m.quads.map(q=>q.map(i=>{if(!used.has(i))used.set(i,used.size);return used.get(i);})),pts=[...used.keys()].map(i=>seen(m.points[i]).map(v=>Math.round(v*SCALE)));if(pts.length>65535)throw Error('too many points '+pts.length);for(let c=0;c<3;c++)stream(pts.map(p=>p[c]));for(let c=0;c<4;c++)stream(quads.map(q=>q[c]));return [pts.length,quads.length];};
+const [nv,nq]=save(main);for(let c=0;c<4;c++)bytes.push(Buffer.from(paint.filter((_,i)=>i%4===c)));const extra=glass?save(glass):[0,0];
+parentPort.postMessage({head:{nv,nq,gv:extra[0],gq:extra[1],scale:SCALE,tall:H/W,tilt:o.flat?90:o.tilt||0,palette:picks.map(rgb),glass:o.glass?.alpha},body:Buffer.concat(bytes),ms:Date.now()-start});}}

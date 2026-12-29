@@ -226,7 +226,7 @@ const offer=()=>isBounce(you.x)?'hop':bounce.spot()||below.spot();
 const near=()=>Math.hypot(Math.max(0,Math.abs(you.x-DESK.x)-DESK.w/2),Math.max(0,Math.abs(you.z-DESK.z)-DEEP/2))<1;
 // How high you are jumping: in the giant bounce house, and on the way in and out of it. Otis jumps along.
 const hop=()=>bounce.going()?Math.max(0,you.y-EYE):isBounce(you.x)?bounce.over():0;
-function walk(dt){const sway=go(dt);tread(Math.min(.1,dt));if(pet.mode!=='desk'){const t=Math.min(.1,dt);way.step(t,you,hop());cat(t);}return sway;}
+function walk(dt){const sway=go(dt);tread(Math.min(.1,dt));if(pet.mode!=='desk'){const t=Math.min(.1,dt);const f=below.fall();if(f)way.fall(t,you,f,you.y-EYE);else way.step(t,you,hop());cat(t);}return sway;}
 // The path through the grass. Nobody leaves one in the air, on the way down the hole, or at the desk.
 function tread(dt){const up_=rise<1||seated||below.going()||bounce.going();if(!isBelow(you.x)&&Math.abs(you.x)>HALF+4){trail.clear();return;}trail.step(dt,still(),you,{you:{x:you.x,z:you.z,wide:.5,much:up_?0:1-air},pet:{x:pet.x,z:pet.z,wide:.3,much:up_||pet.mode==='desk'?0:.75*pet.thin*(1-pet.air)}});}
 function go(dt){

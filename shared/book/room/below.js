@@ -108,6 +108,8 @@ function build(){const d=[],tri=(k,p,n)=>{for(let i=0;i<3;i++)d.push(...p[i],...
  return d;}
 function land(){const d=[],N=72,W=44,g=(i,j)=>{const x=DX+(i/N-.5)*W,z=Z+(j/N-.5)*W;return [x,hill(x,z),z];};for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=[g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1)];for(const k of [0,1,2,0,2,3])d.push(...q[k],0,1,0,1);}return d;}
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},mix=(a,b,k)=>a+(b-a)*k;
+// The way down the hole, in seconds: the leap to its middle, the drop, the glide to the grass, and the give as you land.
+const FALL={leap:.55,drop:1.35,glide:2.1,give:.5};
 // dark: the sheet over the picture that covers the change of place. beside(): where you stand once you are back at the desk.
 export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}){const place=program(...PLACE),sky=program(...SKY),blades=program(...BLADES);
  const mesh=d=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);fill(d);for(const [i,n,at] of [[0,3,0],[1,3,12],[2,1,24]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,28,at);}return {vao,n:d.length/7};},things=mesh(build()),floor=mesh(land());
@@ -125,7 +127,7 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
  const down=()=>{Object.assign(you,{x:LAND.x,z:LAND.z,yaw:Math.PI/2-.06+aside(),pitch:.21});you.y=stand();},home=()=>{open=0;calmDown();Object.assign(you,beside());};
  // Each returns true once you have arrived. t: seconds since you pressed.
  const ways={
-  hole(t,from){const A=.55,B=1.35,C=2.1,END=A+B+C+.5;
+  hole(t,from){const {leap:A,drop:B,glide:C,give}=FALL,END=A+B+C+give;
    if(t<A){const k=ease(t/A);you.x=mix(from.x,pit.x,k);you.z=mix(from.z,pit.z,k);you.y=EYE+Math.sin(k*Math.PI)*.16;you.pitch=mix(from.pitch,-1.15,k);}
    else if(t<A+B){const k=(t-A)/B;you.x=pit.x;you.z=pit.z;you.y=EYE-3.9*k*k;you.yaw=from.yaw+k*k*.7;you.pitch=-1.15;shade(ease((k-.5)/.45));}
    // Out of the cloud: the whole hill below you first, then the door as you come down.
@@ -156,6 +158,8 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
   // How the person moves meanwhile. air: 1 while nothing is under their feet; there: they have changed place; face: where they turn to.
   way(){if(!trip)return null;const {way,from,still,t}=trip;if(way==='door')return {air:0,there:t>=(still?.25:1.45),face:null};const s=t-1.9;
    return {air:still?0:s<0?ease(t/.22):1-ease((s-1.92)/.18),there:t>=(still?.25:1.9),face:Math.atan2(pit.x-from.x,from.z-pit.z)};},
+  // The way down the hole for Otis, who jumps with you; nothing when it is only a change of picture.
+  fall:()=>trip&&trip.way==='hole'&&!trip.still?{...FALL,t:trip.t,pit,face:Math.atan2(pit.x-trip.from.x,trip.from.z-pit.z)}:null,
   go(way,still){dark.className='room-dark '+way;trip={way,still,t:0,from:{...you}};},
   step(dt){const {way,from,still}=trip;trip.t+=dt;const arrive=way==='hole'?down:home,done=still?calmly(trip.t,arrive):ways[way](trip.t,from);if(!done)return false;arrive();shade(0);trip=null;return true;},
   stop(){trip=null;open=0;calmDown();shade(0);},

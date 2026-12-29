@@ -5,12 +5,14 @@ const SIDE=.6,GAP=.12,CRUMB=.1,NEAR=.2,FAST=6.4,LEAP=.75,SIT=1.8;
 const STAY=1.15,DROP=.6,RUN=1.2,RISE=.58,LONGEST=4.5;
 // Jumping with you: how many seconds after you he does what you do, and how far above or below you that may leave him.
 const LAG=.13,APART=.5;
+// In the hole: how far to your side he falls (along its long way), how high he leaps to get in, and how far above your feet he is on the way down.
+const ASIDE=.62,HOP=.38,OVER=.35;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // spots(): spot, where he stands at the desk {x,z,yaw}, route, the way from there round the chair [{x,z}], and nodes, corners he can go round by.
 // rear: 0 on all fours, 1 up at the desk with his paw on it. Modes: desk (you sit, nothing is drawn), stand, drop, follow, home, rise, there.
 // ground(x,z): how high the ground is; free(x,z,h): can he be there, h above it; keep(x,z,h): the nearest place he can be in the air.
 export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
- const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'};let high=0,past=[],trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1;
+ const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'};let high=0,past=[],trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1,dive=null;
  const swing=(yaw,k)=>{s.yaw=turn(s.yaw+turn(yaw-s.yaw)*k);};
  // The shortest way from a to b by the corners, clear of everything he can't walk through.
  function road(a,b,nodes){const P=[a,...nodes,b],cost=P.map((_,i)=>i?1e9:0),by=[],done=new Set(),d=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
@@ -23,10 +25,10 @@ export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
   let p=ok(side*1.35);if(p)return p;p=ok(-side*1.35);if(p){side=-side;return p;}p=ok(Math.PI);return p||{x:you.x,z:you.z};}
  // How high he is now, given how high you are (hop: above the floor, below 0 while it gives under you).
  function leap(dt,hop){for(const p of past)p[0]+=dt;past.push([0,hop]);while(past.length>1&&past[1][0]>=LAG)past.shift();return Math.max(0,clamp(past[0][1],hop-APART,hop+APART));}
- function join(you){const p=beside(you);Object.assign(s,{...p,y:ground(p.x,p.z),yaw:you.yaw,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'follow'});past=[];trail=[];quiet=0;was={x:you.x,z:you.z};}
- function home(){Object.assign(s,{speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'});trail=[];was=null;}
+ function join(you){const p=beside(you);Object.assign(s,{...p,y:ground(p.x,p.z),yaw:you.yaw,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'follow'});past=[];trail=[];quiet=0;dive=null;was={x:you.x,z:you.z};}
+ function home(){Object.assign(s,{speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'});trail=[];was=dive=null;}
  // At the desk, his paw on it.
- function there(mode='there'){const {spot}=spots();Object.assign(s,{...spot,y:ground(spot.x,spot.z),speed:0,way:0,air:0,dip:0,sit:0,thin:1,rear:1,mode});trail=[];was=null;time=0;}
+ function there(mode='there'){const {spot}=spots();Object.assign(s,{...spot,y:ground(spot.x,spot.z),speed:0,way:0,air:0,dip:0,sit:0,thin:1,rear:1,mode});trail=[];was=dive=null;time=0;}
  return {state:s,join,home,there,
   up(still=false){there('stand');side=1;quiet=0;if(still)Object.assign(s,{rear:0,mode:'follow'});trail=spots().route.map(p=>({...p}));},
   // Sitting down: he runs back round the desk and rises to it. From very far off he is first seen on the last stretch.
@@ -35,9 +37,19 @@ export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
    path=road({x:s.x,z:s.z},spot,nodes);let l=0;for(let i=1;i<path.length;i++)l+=path[i].l=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);
    while(l>LONGEST){const a=path[0],b=path[1],k=Math.min(1,(l-LONGEST)/b.l);l-=k*b.l;s.thin=0;if(k===1)path.shift();else{path[0]={x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k};b.l*=1-k;break;}}
    path.long=l;path.gone=0;long=clamp(l/2.4,.25,RUN);time=0;trail=[];s.mode='home';},
+  // Down the hole with you. f: how far along you are (below.js, fall); feet: how high yours are.
+  fall(dt,you,f,feet){dt=Math.min(.1,dt);const soft=k=>{k=clamp(k);return k*k*(3-2*k);},{t,leap:A,drop:B,pit}=f;
+   if(!dive){const z=s.z-pit.z;dive={x:s.x,y:s.y,z:s.z,to:{x:pit.x+.1,z:pit.z+(z>.15?1:-1)*ASIDE},off:null};}
+   Object.assign(s,{speed:0,way:0,rear:0,mode:'follow',thin:Math.min(1,s.thin+dt*5),sit:Math.max(0,s.sit-dt*8)});trail=[];past=[];quiet=0;was={x:you.x,z:you.z};
+   if(t<A+B){const k=soft((t-.08)/(A-.08)),{to}=dive;s.x=dive.x+(to.x-dive.x)*k;s.z=dive.z+(to.z-dive.z)*k;s.y=t<A?dive.y*(1-k)+HOP*Math.sin(Math.PI*k):feet+OVER*soft((t-A)/B*2);
+    s.dip=.8*Math.max(0,1-Math.abs(t-.07)/.07);s.air=clamp((t-.08)/.16);high=Math.max(0,s.y);swing(f.face,1-Math.exp(-dt*12));return s;}
+   // Out of the cloud he is ahead of you, where you can see him, and comes down at your side.
+   const k=soft((t-A-B)/f.glide),h=feet-ground(you.x,you.z),mine=beside(you),ahead={x:Math.sin(you.yaw+side*.5)*1.1,z:-Math.cos(you.yaw+side*.5)*1.1};
+   if(!dive.off){dive.off=true;s.yaw=turn(you.yaw);}
+   s.x=you.x+ahead.x+(mine.x-you.x-ahead.x)*k;s.z=you.z+ahead.z+(mine.z-you.z-ahead.z)*k;high=h>0?h+OVER*clamp(h/2):0;s.y=ground(s.x,s.z)+high;s.air=clamp(high/.35);s.dip=clamp(-h/.26);return s;},
   // you: {x,z,yaw}, yaw the way you look, so that he stays in the picture.
   // hop: how high you are jumping, where you can (leap).
-  step(dt,you,hop=0){dt=Math.min(.1,dt);s.way=0;if(s.mode==='desk')return s;if(s.mode==='there')return s;
+  step(dt,you,hop=0){dt=Math.min(.1,dt);s.way=0;dive=null;if(s.mode==='desk')return s;if(s.mode==='there')return s;
    if(s.mode==='stand'){time+=dt;if(time>STAY){s.mode='drop';time=0;}return s;}
    if(s.mode==='drop'){time+=dt;s.rear=clamp(1-time/DROP);if(!s.rear)s.mode='follow';return s;}
    if(s.mode==='rise'){time+=dt;s.speed=0;s.sit=0;s.thin=Math.min(1,s.thin+dt*5);s.rear=clamp(time/RISE);swing(spots().spot.yaw,s.rear===1?1:1-Math.exp(-dt*12));if(s.rear===1)there();return s;}

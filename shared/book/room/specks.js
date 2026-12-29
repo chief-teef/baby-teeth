@@ -19,8 +19,10 @@ void main(){q=v;float i=float(gl_InstanceID)+1.,t=time;vec4 a=rnd(i,0.),b=rnd(i,
   lit=smoothstep(-.25,.6,sin(t*(.55+.5*b.w)+a.z*60.));wide=mix(.06,.10,b.x);core=1.;col=vec4(mix(vec3(.72,1.,.30),vec3(1.,.88,.35),b.y*b.y),.95);}
  else{
   // Glitter: sinks slowly and turns, so each piece only flashes now and then.
-  p=vec3(mix(${f(DARK.x0+.15)},${f(DARK.x1-.15)},a.x)+.12*sin(t*.4+b.x*40.),mod(a.y*${f(DARK.h)}-t*(.035+.05*b.y),${f(DARK.h)}),mix(${f(DARK.z0+.15)},${f(DARK.z1-.15)},a.z)+.12*cos(t*.33+b.z*40.));
-  float turn=sin(t*(.8+1.5*b.w)+a.w*60.);lit=.16+.84*pow(max(0.,turn),3.);lit*=smoothstep(0.,.3,p.y)*smoothstep(${f(DARK.h)},${f(DARK.h-.4)},p.y);wide=mix(.008,.022,b.x*b.x);
+  // There is always more of it around you; it never leaves the room.
+  p=vec3(a.x*11.+.12*sin(t*.4+b.x*40.),mod(a.y*${f(DARK.h)}-t*(.035+.05*b.y),${f(DARK.h)}),a.z*11.+.12*cos(t*.33+b.z*40.));p.xz+=11.*floor((eye.xz-p.xz)/11.+.5);
+  vec2 off=abs(p.xz-eye.xz),in_=min(p.xz-${`vec2(${f(DARK.x0)},${f(DARK.z0)})`},${`vec2(${f(DARK.x1)},${f(DARK.z1)})`}-p.xz);
+  float turn=sin(t*(.8+1.5*b.w)+a.w*60.);lit=(.16+.84*pow(max(0.,turn),3.))*smoothstep(5.5,4.2,max(off.x,off.y))*smoothstep(.05,.25,min(in_.x,in_.y));lit*=smoothstep(0.,.3,p.y)*smoothstep(${f(DARK.h)},${f(DARK.h-.4)},p.y);wide=mix(.008,.022,b.x*b.x);
   col=vec4(b.z<.5?vec3(1.,.55,.86):b.z<.8?vec3(1.,.95,1.):vec3(.70,.66,1.),1.);}
  vec3 r=p-eye;float z=dot(r,D);if(z<.25||lit<.01){gl_Position=vec4(2,2,2,1);return;}
  // Never smaller than a dot of the screen: further off it gets fainter instead. Right before your eyes it fades.

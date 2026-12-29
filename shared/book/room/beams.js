@@ -37,12 +37,14 @@ const LISTS={
  hill(){const d=[];[[-3.4,[.42,.34,1],1.1],[-1.3,[.25,.62,1],.8],[.6,[.95,.4,.85],1.2],[2.6,[.45,.36,1],.9],[4.6,[.2,.7,.85],1]].forEach(([z,c,w],i)=>d.push(FRONT.x+9+i%2*2,FRONT.low+13,FRONT.z+z*2.1+2.5,w*.7,FRONT.x-1.5+i%3,FRONT.low-1.6,FRONT.z+z*.9,w*1.9,...c,.75));
   return [...d,...fan(FRONT,{x:-1},13,2.7,[[1,.76,.6],[.8,.5,1],[1,.6,.85]],.5,.1)];},
  pit(){const d=[];for(let i=0;i<7;i++){const g=i/7*TAU,r=A(7,19),s=A(20,36),h=g+A(.3,.7);d.push(MIDDLE.x+r*Math.cos(g),59,MIDDLE.z+r*Math.sin(g),A(1.2,2.2),MIDDLE.x+s*Math.cos(h),-42,MIDDLE.z+s*Math.sin(h),A(5,8),...(i%3===1?[.3,.55,1]:i%3?[.62,.25,1]:[1,.3,.85]),.85);}return d;},
- dark(){const d=[];for(let i=0;i<4;i++){const g=i/4*TAU+.5;d.push(TABLE.x+.12*Math.cos(g),DARK.h+.4,TABLE.z+.12*Math.sin(g),.14,TABLE.x+.85*Math.cos(g),-.7,TABLE.z+.85*Math.sin(g),.62,1,.6,.86,.2);}
+ dark(){const d=[];for(let i=0;i<4;i++){const g=i/4*TAU+.5;d.push(TABLE.x+.16*Math.cos(g),DARK.h+.4,TABLE.z+.16*Math.sin(g),.18,TABLE.x+1.05*Math.cos(g),-.9,TABLE.z+1.05*Math.sin(g),.85,1,.6,.86,.2);}
   return [...d,...fan({x:EXIT.x,z:DARK.z0,half:EXIT.half,h:EXIT.h},{z:1},9,2.4,[[.75,.8,1],[1,.7,.85]],.3,.1)];}};
 const PATCHES={
  hill(){const d=[];for(let i=0;i<26;i++){const g=i*2.39996,r=3.6+9.5*Math.sqrt((i+.5)/26);d.push(FRONT.x+r*Math.cos(g),A(.22,.42),FRONT.z+r*Math.sin(g),A(1.9,3.2),...(i%3?[.34,.38,.56]:[.46,.36,.6]),A(.55,.95),A(.75,.95),0,0,0);}return d;},
  pit(){const d=[];for(let i=0;i<22;i++){const g=i/22*TAU+A(-.1,.1),r=i%2?A(43,50):A(24,38);d.push(MIDDLE.x+r*Math.cos(g),i%2?A(-1,1.5):A(1,1.8),MIDDLE.z+r*Math.sin(g),A(8,13),...(i%3?[.42,.17,.62]:[.24,.3,.66]),A(2.4,4),A(.7,.95),0,0,0);}return d;},
- dark(){const d=[];for(let i=0;i<14;i++){const g=i*2.39996,r=.6+3.2*Math.sqrt(i/14);d.push(TABLE.x+r*Math.cos(g),A(.2,.4),TABLE.z+r*Math.sin(g),A(1.1,1.9),.42,.2,.36,A(.42,.7),A(.7,.9),0,0,0);}return d;}};
+ dark(){const d=[];for(let i=0;i<14;i++){const g=i*2.39996,r=.6+3.2*Math.sqrt(i/14);d.push(TABLE.x+r*Math.cos(g),A(.2,.4),TABLE.z+r*Math.sin(g),A(1.1,1.9),.42,.2,.36,A(.42,.7),A(.7,.9),0,0,0);}
+  // Thinner and wider further out, so the floor doesn't end at the table.
+  for(let i=0;i<12;i++){const g=i*2.39996+.9,r=5+6*Math.sqrt((i+.5)/12);d.push(TABLE.x+r*Math.cos(g),A(.25,.5),TABLE.z+r*Math.sin(g),A(2,3),.34,.16,.32,A(.5,.8),A(.5,.7),0,0,0);}return d;}};
 export function createBeams({gl,program,fill}){const beam=program(...BEAM),mist=program(...MIST),make=list=>Object.fromEntries(Object.entries(list).map(([n,l])=>{const d=l(),vao=gl.createVertexArray();gl.bindVertexArray(vao);fill([-1,-1,1,-1,-1,1,1,1]);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);fill(d);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,4,gl.FLOAT,false,48,i*16);gl.vertexAttribDivisor(i+1,1);}return [n,{vao,n:d.length/12}];})),beams=make(LISTS),patches=make(PATCHES);
  const paint=m=>{gl.depthMask(false);gl.enable(gl.BLEND);gl.bindVertexArray(m.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m.n);gl.disable(gl.BLEND);gl.depthMask(true);};
  // much: how far you are up. Light is laid on so that it only fills what isn't bright yet.

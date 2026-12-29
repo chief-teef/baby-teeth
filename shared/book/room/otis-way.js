@@ -12,7 +12,7 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),turn=a=>Math.atan2(Math.sin(a
 // rear: 0 on all fours, 1 up at the desk with his paw on it. Modes: desk (you sit, nothing is drawn), stand, drop, follow, home, rise, there.
 // ground(x,z): how high the ground is; free(x,z,h): can he be there, h above it; keep(x,z,h): the nearest place he can be in the air.
 export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
- const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'};let high=0,past=[],trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1,dive=null;
+ const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'};let waits=false,high=0,past=[],trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1,dive=null;
  const swing=(yaw,k)=>{s.yaw=turn(s.yaw+turn(yaw-s.yaw)*k);};
  // The shortest way from a to b by the corners, clear of everything he can't walk through.
  function road(a,b,nodes){const P=[a,...nodes,b],cost=P.map((_,i)=>i?1e9:0),by=[],done=new Set(),d=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
@@ -49,7 +49,8 @@ export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
    s.x=you.x+ahead.x+(mine.x-you.x-ahead.x)*k;s.z=you.z+ahead.z+(mine.z-you.z-ahead.z)*k;high=h>0?h+OVER*clamp(h/2):0;s.y=ground(s.x,s.z)+high;s.air=clamp(high/.35);s.dip=clamp(-h/.26);return s;},
   // you: {x,z,yaw}, yaw the way you look, so that he stays in the picture.
   // hop: how high you are jumping, where you can (leap).
-  step(dt,you,hop=0){dt=Math.min(.1,dt);s.way=0;dive=null;if(s.mode==='desk')return s;if(s.mode==='there')return s;
+  // wait: a place {x,z} where he waits for you, while you sit at the table. He goes there round the furniture (nodes), and comes back to you the same way.
+  step(dt,you,hop=0,wait=null,nodes=[]){dt=Math.min(.1,dt);s.way=0;dive=null;if(s.mode==='desk')return s;if(s.mode==='there')return s;
    if(s.mode==='stand'){time+=dt;if(time>STAY){s.mode='drop';time=0;}return s;}
    if(s.mode==='drop'){time+=dt;s.rear=clamp(1-time/DROP);if(!s.rear)s.mode='follow';return s;}
    if(s.mode==='rise'){time+=dt;s.speed=0;s.sit=0;s.thin=Math.min(1,s.thin+dt*5);s.rear=clamp(time/RISE);swing(spots().spot.yaw,s.rear===1?1:1-Math.exp(-dt*12));if(s.rear===1)there();return s;}
@@ -57,12 +58,13 @@ export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
     s.x=a.x+(b.x-a.x)*k;s.z=a.z+(b.z-a.z)*k;s.y=ground(s.x,s.z);s.way=at-path.gone;path.gone=at;s.speed=dt?s.way/dt:0;if(path.long-at<.3)swing(spots().spot.yaw,1-Math.exp(-dt*12));else face(b.x-a.x,b.z-a.z,dt*1.5);
     if(time===1){s.mode='rise';time=0;s.speed=0;}return s;}
    // The hole, the doors and the spiral take you somewhere else at once: he comes along.
-   if(was&&Math.hypot(you.x-was.x,you.z-was.z)>LEAP){high=Math.max(0,hop);join(you);s.y+=high;s.air=clamp(high/.35);return s;}
+   if(was&&Math.hypot(you.x-was.x,you.z-was.z)>LEAP){high=Math.max(0,hop);join(you);if(wait){s.x=wait.x;s.z=wait.z;}s.y+=high;s.air=clamp(high/.35);return s;}
    high=leap(dt,hop);s.air=clamp(high/.35);s.dip=high?0:clamp(-hop/.6);if(hop)quiet=0;
    s.thin=Math.min(1,s.thin+dt*2.5);const fast=was&&dt?Math.hypot(you.x-was.x,you.z-was.z)/dt:0;was={x:you.x,z:you.z};
-   const mine=beside(you),end=trail[trail.length-1]||s;if((fast>.05||trail.length)&&Math.hypot(mine.x-end.x,mine.z-end.z)>CRUMB)trail.push(mine);
+   const mine=wait||beside(you),end=trail[trail.length-1]||s;if(!!wait!==waits){waits=!!wait;trail=road({x:s.x,z:s.z},mine,nodes).slice(1).map(p=>({...p}));}
+   if(!wait&&(fast>.05||trail.length)&&Math.hypot(mine.x-end.x,mine.z-end.z)>CRUMB)trail.push(mine);
    // You looked round: he comes to where you can see him, not through your legs.
-   if(!fast&&!trail.length&&(quiet>.7||s.air===1)&&Math.hypot(mine.x-s.x,mine.z-s.z)>.65){const dx=mine.x-s.x,dz=mine.z-s.z,l=Math.hypot(dx,dz),off=((you.x-s.x)*dz-(you.z-s.z)*dx)/l,k=off>0?-1:1,by={x:you.x-dz/l*.62*-k,z:you.z+dx/l*.62*-k};if(Math.abs(off)<.45&&free(by.x,by.z,high))trail.push(by);trail.push(mine);}
+   if(!wait&&!fast&&!trail.length&&(quiet>.7||s.air===1)&&Math.hypot(mine.x-s.x,mine.z-s.z)>.65){const dx=mine.x-s.x,dz=mine.z-s.z,l=Math.hypot(dx,dz),off=((you.x-s.x)*dz-(you.z-s.z)*dx)/l,k=off>0?-1:1,by={x:you.x-dz/l*.62*-k,z:you.z+dx/l*.62*-k};if(Math.abs(off)<.45&&free(by.x,by.z,high))trail.push(by);trail.push(mine);}
    // Whatever lies between him and a later place he already stands at is a detour.
    for(let i=trail.length-1;i>0;i--)if(Math.hypot(trail[i].x-s.x,trail[i].z-s.z)<NEAR){trail.splice(0,i);break;}
    let left=0,p=s;for(const c of trail){left+=Math.hypot(c.x-p.x,c.z-p.z);p=c;}

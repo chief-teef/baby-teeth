@@ -5,7 +5,8 @@ const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),mix=(a,b,t)=>a+(b-a)*t;
 const VIEW='uniform vec3 R,U,D;uniform vec2 tanF;vec4 seen(vec3 p){vec3 r=p-eye;float z=dot(r,D);return vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}';
 const SHELL=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;${VIEW}out vec3 at;flat out vec3 nor;void main(){at=v;nor=n;gl_Position=seen(v);}`,
 `in vec3 at;flat in vec3 nor;out vec4 o;uniform sampler2D soapS;uniform vec4 feet;uniform vec2 lifts;
-const vec4 CHAIR[4]=vec4[4](${CHAIRS.map(c=>`vec4(${[c.x,c.z,Math.cos(c.turn),Math.sin(c.turn)].map(f)})`)});
+// Where the chairs are right now, and the cosine and sine of their turn.
+uniform vec4 CHAIR[4];
 float spot(vec2 p,float k){return exp(-dot(p,p)*k);}
 void main(){vec2 p=abs(nor.x)>.5?at.zy:abs(nor.y)>.5?at.xz:at.xy,w=fwidth(p);float far=length(at-eye);
  // Squares of static, a few picture points large however far away; where one size gives way to the next the two are mixed square by square.
@@ -16,8 +17,8 @@ void main(){vec2 p=abs(nor.x)>.5?at.zy:abs(nor.y)>.5?at.xz:at.xy,w=fwidth(p);flo
  // Faint red threads that wander through it.
  float line=abs(slow.a-.5+.08*(big.g-.5));c+=vec3(.42,.03,.2)*(1.-smoothstep(.004,.02,line))*step(.55,big.r)*.4*n.g;
  // Further off it sinks into black.
- c*=mix(1.,.38,smoothstep(2.5,10.5,far));
- if(nor.y>.5){vec2 q=at.xz-vec2(${f(TABLE.x)},${f(TABLE.z)});float r=length(q);c+=vec3(.20,.09,.17)*exp(-r*r*.33)*(.35+.9*n.r);
+ c*=mix(1.,.38,smoothstep(3.,20.,far));
+ if(nor.y>.5){vec2 q=at.xz-vec2(${f(TABLE.x)},${f(TABLE.z)});float r=length(q);c+=vec3(.20,.09,.17)*(exp(-r*r*.33)+.5*exp(-r*r*.06))*(.35+.9*n.r);
   if(r<2.4){float s=1.-.62*spot(q,2.6);for(int i=0;i<4;i++){vec2 d=at.xz-CHAIR[i].xy;d=vec2(d.x*CHAIR[i].z-d.y*CHAIR[i].w,d.x*CHAIR[i].w+d.y*CHAIR[i].z);s*=1.-.6*spot(d,9.);vec2 g=vec2(abs(d.x)-.28,d.y);s*=1.-.75*max(spot(g-vec2(.02,.28),420.),spot(g-vec2(-.025,-.335),420.));}
    vec2 t=abs(vec2(q.x+q.y,q.y-q.x))*.7071;t=t.x>t.y?t:t.yx;s*=1.-.75*spot(t-vec2(.43,0),360.);c*=s;}
   vec2 a=at.xz-feet.xy,b=at.xz-feet.zw,u=at.xz-who.xy;c*=1.-who.z*min(.85,.5*spot(u,5.)+.6*lifts.x*spot(a,60.)+.6*lifts.y*spot(b,60.));}
@@ -35,7 +36,7 @@ void main(){vec3 n=normalize(nor),e=normalize(eye-at),L=normalize(vec3(.74,.72,.
  if(q.z>=0.){float g=abs(fract(q.y*4.5)-.5),w=fwidth(q.y*4.5)+1e-3,on=smoothstep(.16,.24,q.z)*smoothstep(.9,.8,q.z)*step(abs(q.y),.8);c=mix(c,c*vec3(.50,.42,.52),(1.-smoothstep(.07,.07+w+.05,g))*on*min(1.,.25/w));}
  // Smooth plastic: a wide soft shine, and an edge that takes on the static's pink.
  float rim=pow(1.-max(0.,dot(n,e)),3.);c+=vec3(1.,.93,1.)*(.10*pow(max(0.,dot(reflect(-e,n),L)),22.)*q.x)+vec3(.15,.04,.12)*rim;c*=mix(.82,1.,smoothstep(0.,.35,at.y));
- vec4 s=texelFetch(grainS,ivec2(gl_FragCoord.xy*900./size.y+grainT*vec2(13.,29.))&255,0);c*=mix(1.,.62,smoothstep(3.,11.,length(at-eye)));o=vec4(grain(c+vec3(.10,.02,.07)*(s.g-.5),.035),1);}`];
+ vec4 s=texelFetch(grainS,ivec2(gl_FragCoord.xy*900./size.y+grainT*vec2(13.,29.))&255,0);c*=mix(1.,.62,smoothstep(5.,24.,length(at-eye)));o=vec4(grain(c+vec3(.10,.02,.07)*(s.g-.5),.035),1);}`];
 // Shapes are made of bands: rows of [middle, half of the wide side, half of the thin side], rounded off at the corners.
 const add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l);};
 const curve=(p,t)=>{const n=p.length-1,x=Math.max(0,Math.min(n-1e-6,t*n)),i=Math.floor(x),u=x-i,g=k=>p[Math.max(0,Math.min(n,k))],[a,b,c,d]=[g(i-1),g(i),g(i+1),g(i+2)];return b.map((v,k)=>v+.5*u*(c[k]-a[k]+u*(2*a[k]-5*v+4*c[k]-d[k]+u*(3*(v-c[k])+d[k]-a[k]))));};
@@ -73,8 +74,8 @@ function shell(){const d=[],quad=(n,p)=>{for(const i of [0,1,2,0,2,3])d.push(...
  for(const [p,q,y] of [[x0,a,0],[b,x1,0],[a,b,T]])quad([0,0,1],[[p,y,z0],[q,y,z0],[q,h,z0],[p,h,z0]]);
  // The doorway itself.
  for(const [x,n] of [[a,1],[b,-1]])quad([n,0,0],[[x,0,END],[x,0,z0],[x,T,z0],[x,T,END]]);for(const [y,n] of [[.001,1],[T,-1]])quad([0,n,0],[[a,y,END],[b,y,END],[b,y,z0],[a,y,z0]]);return d;}
-export function createDark({gl,program,vao}){const walls=program(...SHELL),plastic=program(...PLASTIC),room=vao(shell(),[3,3],6),seat=vao(chair(),[3,3,3],9),board=vao(table(),[3,3,3],9);
+export function createDark({gl,program,vao}){const walls=program(...SHELL),plastic=program(...PLASTIC),room=vao(shell(),[3,3],6),seat=vao(chair(),[3,3,3],9),board=vao(table(),[3,3,3],9),spots=new Float32Array(16);
  return {draw({set,inView}){
   set(plastic);gl.uniform1i(plastic.u.soapS,13);if(inView(TABLE.x,.4,TABLE.z,.7)){gl.uniform4f(plastic.u.foot4,TABLE.x,TABLE.z,1,0);gl.bindVertexArray(board.vao);gl.drawArrays(gl.TRIANGLES,0,board.n);}
   gl.bindVertexArray(seat.vao);for(const c of CHAIRS)if(inView(c.x,.45,c.z,.62)){gl.uniform4f(plastic.u.foot4,c.x,c.z,Math.cos(c.turn),Math.sin(c.turn));gl.drawArrays(gl.TRIANGLES,0,seat.n);}
-  set(walls);gl.uniform1i(walls.u.soapS,13);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);}};}
+  set(walls);CHAIRS.forEach((c,i)=>spots.set([c.x,c.z,Math.cos(c.turn),Math.sin(c.turn)],i*4));gl.uniform4fv(walls.u.CHAIR,spots);gl.uniform1i(walls.u.soapS,13);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);}};}

@@ -55,10 +55,12 @@ return {
  pause(){live=false;letGo();keys.clear();ahead=side=spin=lookX=lookY=sway=you.vx=you.vz=0;},
  get hop(){return on('Space');},hopping(yes){if(yes)keys.add('Space');else keys.delete('Space');},
  // One step in time. Returns how much your head sways, 0 to 1.
- step(dt){live=true;dt=Math.min(.1,dt);
+ // sat: you only look around; walks says whether you ask to walk.
+ get walks(){return on('KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown');},
+ step(dt,sat=false){live=true;dt=Math.min(.1,dt);
  const f=on('KeyW','ArrowUp')-on('KeyS','ArrowDown'),s=on('KeyD')-on('KeyA'),turn=on('ArrowRight','KeyE')-on('ArrowLeft','KeyQ'),v=(on('ShiftLeft','ShiftRight')?RUN:WALK)*(flying()?1.7:1)/(Math.hypot(f,s)||1),rate=f||s?START:STOP;
  let turned,df,ds;[spin,turned]=ease(spin,turn*TURN,turn?START:STOP,dt);[ahead,df]=ease(ahead,f*v,rate,dt);[side,ds]=ease(side,s*v,rate,dt);
- you.yaw+=lookX+turned;you.pitch=Math.max(-1.1,Math.min(1.1,you.pitch+lookY));lookX=lookY=0;
+ you.yaw+=lookX+turned;you.pitch=Math.max(-1.1,Math.min(1.1,you.pitch+lookY));lookX=lookY=0;if(sat){ahead=side=sway=you.vx=you.vz=0;return 0;}
  const mid=you.yaw-turned/2,S=Math.sin(mid),C=Math.cos(mid),X=you.x+S*df+C*ds,Z=you.z-C*df+S*ds;
  const pit=isBounce(X)?keep(X,Z):null;let [x,z]=pit||within(X,Z);
  // You slide along the desk, the bounce house, the door on the hill and its clock instead of through them.

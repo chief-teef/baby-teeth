@@ -24,6 +24,9 @@ const rooms=async()=>{const p=await up({viewport:{width:640,height:400}});
  // V looks through their own eyes, V again goes back behind them.
  const eyes=await p.evaluate(()=>{const r=bookRoom.room,far=()=>Math.hypot(r.cam.x-r.you.x,r.cam.z-r.you.z);put(1,16);const a=[r.state().eyes,far()];key('keydown','KeyV');step(60);const b=[r.state().eyes,far(),r.cam.y];key('keydown','KeyV');step(60);return [a,b,[r.state().eyes,far()]];});
  assert.ok(!eyes[0][0]&&eyes[0][1]>2.3&&eyes[1][0]&&eyes[1][1]<.15&&Math.abs(eyes[1][2]-1.495)<.06&&!eyes[2][0]&&eyes[2][1]>2.3,'V '+JSON.stringify(eyes));
+ // Through their eyes the picture holds still while you do, however slowly it is drawn: at the mirror it once hopped to and fro with every frame.
+ const calm=await p.evaluate(()=>{const r=bookRoom.room,out={};key('keydown','KeyV');for(const hz of [120,60,30,20]){put(0,.9);step(60,1/hz);const seen=[];for(let i=0;i<40;i++){r.walk(1/hz);seen.push([r.cam.x,r.cam.y,r.cam.z]);}out[hz]=Math.max(...[0,1,2].map(k=>Math.max(...seen.map(c=>c[k]))-Math.min(...seen.map(c=>c[k]))));}key('keydown','KeyV');step(60);return out;});
+ assert.ok(Object.values(calm).every(d=>d<.001),'their eyes hold still at the mirror (metres of shake by pictures a second) '+JSON.stringify(calm));
  // The mirror shows them, whole, from behind and through their own eyes: the glass changes when only they step aside. The camera keeps clear of the chair.
  const mirror=await p.evaluate(()=>{const r=bookRoom.room,y=r.you,c=document.querySelector('.room-view'),gl=c.getContext('webgl2'),shot=()=>{r.draw(1);const d=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,d);return d;},out={};
   for(const eyes of [false,true]){if(r.state().eyes!==eyes)key('keydown','KeyV');put(eyes?0:.9,1.7,eyes?0:-.45,-.05);const was=shot(),at={x:y.x,z:y.z},same=shot();y.x=5;y.z=3.4;const gone=shot();Object.assign(y,at);let n=0,noise=0;

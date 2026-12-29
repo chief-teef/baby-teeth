@@ -2,16 +2,17 @@
 // Everything follows the author's picture: glitched teal and purple walls, a purple floor under a net of neon, a flat teal ceiling.
 import {HALF,TALL,DOOR} from './shaders.js';
 import {UNDER,isBelow,clearBelow} from './below.js';
+import {isBounce,clearBounce} from './bounce.js';
 const f=n=>n.toFixed(4),Z=DOOR.z,IN=HALF+DOOR.deep;
 // Metres. The hall and the room run away from the doorway along x, with the doorway's middle as their middle.
 const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
 // Where you can stand: boxes that overlap where one leads into the next (x from, to, z from, to). Then what is in the way.
 const ZONES=[[-HALF+.7,HALF-.7,.8,Infinity],[HALF-.8,IN+.4,Z-DOOR.half+.3,Z+DOOR.half-.3],[IN+.35,HALL.x1+.45,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x0+.35,ROOM.x1-.35,Z-ROOM.half+.35,Z+ROOM.half-.35],UNDER];
-export const BOX={x:CASTLE.x,z:Z,bx:CASTLE.hx+.3,bz:CASTLE.hz+.3},PIT={x:HOLE.x,z:Z,a:HOLE.a+.2,b:HOLE.b+.2};
+export const BOX={x:CASTLE.x,z:Z,bx:CASTLE.hx+.3,bz:CASTLE.hz+.3},PIT={x:HOLE.x,z:Z,a:HOLE.a+.2,b:HOLE.b+.2},GATE={x:CASTLE.x-1.5,z:Z};
 // The nearest place to x, z where you can stand.
 export function within(x,z){let best=null,least=Infinity;for(const [a,b,c,d] of ZONES){const X=Math.max(a,Math.min(b,x)),Y=Math.max(c,Math.min(d,z)),far=(X-x)**2+(Y-z)**2;if(far<least){least=far;best=[X,Y];}}return best;}
 // Is there room for the camera here? A hand's width from every wall, over the grass, and outside the bounce house.
-export function open(x,y,z){const m=.2,w=Math.abs(z-Z);if(isBelow(x))return clearBelow(x,y,z);if(y<.22)return false;
+export function open(x,y,z){const m=.2,w=Math.abs(z-Z);if(isBounce(x))return clearBounce(x,y,z);if(isBelow(x))return clearBelow(x,y,z);if(y<.22)return false;
  return Math.abs(x)<HALF-m&&z>m&&y<TALL-m&&y>.5||x>HALF-m-.05&&x<IN+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALL.x0+m&&x<HALL.x1+m+.05&&w<HALL.half-m&&y<HALL.h-m||x>ROOM.x0+m&&x<ROOM.x1-m&&w<ROOM.half-m&&y<ROOM.h-m&&!(Math.abs(x-CASTLE.x)<CASTLE.hx+.3&&w<CASTLE.hz+.3&&y<4.8);}
 // The room's floor is blown up too: it sinks a little under your feet (poke: where, how deep) and swells around them, but never at the walls.
 const VERTEX=`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec3 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 poke;out vec3 at,nor;out vec2 q;flat out int kind;
@@ -164,7 +165,7 @@ export function createCastle({gl,program,fill,linked}){const outside=program(...
    const dx=you.x-CASTLE.x,dz=you.z-Z,far=Math.hypot(Math.max(0,Math.abs(dx)-BOX.bx),Math.max(0,Math.abs(dz)-BOX.bz)),touch=far<.03;near+=(Math.max(0,Math.min(1,(2.9-far)/2.1))-near)*(1-Math.exp(-dt*2.2));if(near<.001&&!touch)near=0;
    if(touch){at[0]=CASTLE.x+Math.max(-CASTLE.hx+.2,Math.min(CASTLE.hx-.2,dx));at[1]=Z+Math.max(-CASTLE.hz+.2,Math.min(CASTLE.hz-.2,dz));if(!touched){const l=Math.hypot(dx,dz)||1,k=.35+quick*.3;squash.v-=.42*k;leanX.v-=dx/l*.3*k;leanZ.v-=dz/l*.3*k;}}
    // Your weight, and a little more with each step.
-   const on=isBelow(you.x)?0:Math.max(0,Math.min(1,(you.x-ROOM.x0+.1)/.8)),load=on*(.05+.06*(you.push||0));foot[0]=you.x;foot[1]=you.z;
+   const on=you.x>ROOM.x1?0:Math.max(0,Math.min(1,(you.x-ROOM.x0+.1)/.8)),load=on*(.05+.06*(you.push||0));foot[0]=you.x;foot[1]=you.z;
    touched=touch;if(!touch)quick=Math.hypot(you.vx,you.vz);clock+=dt;for(let i=0;i<4;i++){const h=dt/4;pull(floor,load,130,6,h);pull(dip,touch?1:0,85,5,h);pull(squash,0,150,2.4,h);pull(leanX,0,62,1.7,h);pull(leanZ,0,62,1.7,h);}},
   rim(){gl.bindVertexArray(rim);gl.drawArrays(gl.TRIANGLES,0,18);},
   async paint(quad){await linked(noise);const W=2048,H=1024,map=gl.createTexture(),fb=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,map);gl.texStorage2D(gl.TEXTURE_2D,12,gl.RGBA8,W,H);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);

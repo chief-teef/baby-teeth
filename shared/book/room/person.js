@@ -64,7 +64,7 @@ void main(){
  float shade_=tone.y;
  {vec3 dx=dFdx(at),dy=dFdy(at),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);if(bump!=0.)n=normalize(abs(det)*n-sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2)+n*1e-9);}
  // Outside: the painted sky, the lawn's purple from below, the one sun. In the hall: neon from the floor and both walls.
- float below=step(60.,at.x),inside_=smoothstep(${f(HALF-.9)},${f(HALF+.7)},at.x)*(1.-below),face_=max(0.,dot(n,e)),s=dot(n,SUN);vec3 r=reflect(-e,n);
+ float below=step(60.,at.x)*step(at.x,200.),inside_=smoothstep(${f(HALF-.9)},${f(HALF+.7)},at.x)*(1.-below),face_=max(0.,dot(n,e)),s=dot(n,SUN);vec3 r=reflect(-e,n);
  float sun=smoothstep(-.18*wrap,.62,s)*mix(.35,1.,shade_);if(at.x<${HALF}&&max(abs(at.x-DESK.x)-deskHalf.x,abs(at.z-DESK.y)-deskHalf.y)<1.)sun*=past(at);sun*=wind(foot.xz).y*(1.-below);
  float dim=smoothstep(.12,.85,shade_);vec3 hollow=mix(shadow,vec3(1),dim);
  vec3 day=mix(vec3(.56,.38,.56),vec3(.66,.72,.8),.5+.5*n.y)*.92+vec3(.6,.54,.46)*sun+vec3(.26,.24,.25)*face_*face_;
@@ -140,7 +140,7 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   // One step in time. way: how far you really came. facing: which way to turn, or null to stay. look, nod: where the head turns, from the body.
   step(dt,you,{way=0,facing=null,look=0,nod=0,still=false,snap=false,up=null,air=0}){const vx=you.vx,vz=you.vz,fast=Math.hypot(vx,vz),k=r=>snap?1:1-Math.exp(-dt*r);
    if(facing!==null){const d=angle(facing-s.yaw);s.yaw=angle(s.yaw+d*(still?1:k(11)));}
-   if(still){s.go=s.run=s.look=s.nod=0;s.phase=0;s.push=s.low=0;s.tail=null;s.swing=[0,0,0];pose(you,0,0,true,up);return;}
+   if(still){s.go=s.run=s.look=s.nod=0;s.phase=0;s.push=s.low=0;s.tail=null;s.swing=[0,0,0];pose(you,0,0,true,up,air);return;}
    s.low=snap?0:Math.max(0,s.low-dt*1.1);s.clock+=dt;const going=fast>.15;s.go+=((going?1:0)-s.go)*k(going?16:11);if(s.go<.002)s.go=0;s.run+=(ease(2.6,4.6,fast)-s.run)*k(9);s.look+=(clamp(look,-1.05,1.05)-s.look)*k(6);s.nod+=(clamp(nod,-.45,.5)-s.nod)*k(6);
    // From standing, the first step begins at once with a foot already moving.
    if(s.go===0)s.phase=.02;s.phase=(s.phase+way/gait(fast,up!==null).long)%1;const {down}=gait(fast);s.push=s.go*(1+s.run)*Math.max(0,Math.sin(Math.PI*2*(2*s.phase-.02)))*(down>0?1:0);

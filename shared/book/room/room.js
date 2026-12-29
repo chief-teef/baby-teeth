@@ -37,7 +37,7 @@ const programs=[],together=gl.getExtension('KHR_parallel_shader_compile'),wait=m
 const post=new MessageChannel(),queue=[];post.port1.onmessage=()=>queue.shift()?.();const breath=()=>new Promise(r=>{queue.push(r);post.port2.postMessage(0);});
 async function painted(){const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED)await breath();gl.deleteSync(s);}
 function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;'+COMMON.replace(/vec3 grain\(.*$/s,m=>t===gl.FRAGMENT_SHADER?m:'')+s);gl.compileShader(o);gl.attachShader(p,o);}gl.linkProgram(p);programs.push(p);return p;}
-async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','wide'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));}
+async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));}
 const walls=program(...WALLS),grass=program(...GRASS),wood=program(...WOOD);
 // Everything has one fixed place and faces the long side, where you sit. deskSolid is the wood; things are what is on it.
 let deskSolid=[],things=[],seat={x:0,z:4,y:1.6},LEFT=0,DEEP=1,BACK=0,solidMesh=null,flatMesh=null,bookMesh=null;const TOP=DESK.h;
@@ -61,6 +61,8 @@ function measure(root){const real=deskLayout(root.clientWidth,root.clientHeight)
   const t=TOYS[i.n],deep=t.deep*w,X0=t.half*w,up=t.flat?z:Math.max(BACK+deep+.012,Math.min(F-deep-.012,z+h/2-deep));things.push({n:i.n,toy:t,x,z,up,w,h,a,uv:i.uv,fine:0,reach:Math.hypot(t.half,t.tall+t.deep)});}
  // Where your eyes are when the real page fills the window: over the book, at the height that makes both books the same size.
  {const k=UNIT/real.cam;seat={x:bx+bw/2+(innerWidth/2-c.left-c.width/2)*k,z:bz+bh/2+(innerHeight/2-c.top-c.height/2)*k,y:TOP+innerHeight*k/2/(Math.tan(FOV/2)*(innerWidth<innerHeight?1.15:1))};}
+ // Otis's paw: where the page shows it, and where he stands with it at the desk's edge. In a tall window the desk goes on past the window, so off says how far apart those are.
+ {const k=UNIT/real.cam,q=root.querySelector('.desk-paw').getBoundingClientRect(),page={x:seat.x+(q.left-innerWidth/2)*k,z:seat.z+(q.top-innerHeight/2)*k,w:q.width*k,h:q.height*k},z=Z(plan.paw);paw={R,z,page,off:{x:seat.x+(o.right-innerWidth/2)*k-R,z:page.z+page.h*.55-z}};}
  for(const old of [solidMesh,flatMesh,bookMesh])if(old){gl.deleteBuffer(old.b);gl.deleteVertexArray(old.vao);}
  const blank=n=>mesh(Array(n).fill(0),gl.DYNAMIC_DRAW),count=k=>things.reduce((n,t)=>n+(t[k]?.length||0),0);
  solidMesh=mesh(deskSolid,gl.STATIC_DRAW);flatMesh=blank(count('flat'));bookMesh=blank(count('solid'));lay();shadows();}
@@ -105,7 +107,7 @@ const below=createBelow({gl,program,fill,quad,rnd,you,dark,pit:PIT,beside:()=>({
 const bounce=createBounce({gl,program,you,dark,door:GATE});
 // up: how high the ground is under the person, for the hill and while they fall.
 // shown: how much of them is there; the mirror always shows them whole, so it has its own (whole).
-let up=0,air=0,lifted=0,shown=0,whole=0,w=1,h=1,grainAt=0,clock=0;
+let paw=null,up=0,air=0,lifted=0,shown=0,whole=0,w=1,h=1,grainAt=0,clock=0;
 // What every painter needs to know about this picture.
 function set(p){const u=p.u;gl.useProgram(p);gl.uniform3fv(u.eye,eye);gl.uniform2f(u.size,w,h);gl.uniform1f(u.time,clock);gl.uniform1f(u.grainT,grainAt);gl.uniform3fv(u.R,R);gl.uniform3fv(u.U,U);gl.uniform3fv(u.D,D);gl.uniform2f(u.tanF,tx,ty);gl.uniform2f(u.deskHalf,DESK.w/2,DEEP/2);gl.uniform4f(u.who,you.x,you.z,(part?whole:shown)*(1-air),0);gl.uniform4f(u.pet,pet.x,pet.z,part?pet.thin&&1:pet.thin*(1-pet.air),0);{const c=chair.at;gl.uniform4f(u.perch,c.x,c.z,Math.cos(c.turn),Math.sin(c.turn));}const [a,b]=person.feet;if(u.feet&&b){gl.uniform4f(u.feet,a.x,a.z,b.x,b.z);gl.uniform2f(u.lifts,Math.max(0,1-Math.abs(a.y-a.ground)*5),Math.max(0,1-Math.abs(b.y-b.ground)*5));}}
 // The part of the picture that something flat takes up, given its corners. Too close to tell: all of it.
@@ -119,9 +121,19 @@ function reflect(){const box=extent(GLASS);if(box[2]-box[0]<.004||box[3]-box[1]<
  part=box;only(box);turn();gl.frontFace(gl.CW);view(false,false);turn();gl.frontFace(gl.CCW);only(box);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);part=null;mirror.glass(set);}
 // Otis, who follows you around. He keeps out of the furniture, the walls and the hole.
 const way=createWay({ground:floorAt,free:(x,z)=>open(x,floorAt(x,z)+.55,z)&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
- spots(){const x=DESK.x+DESK.w/2,z=DESK.z+DEEP/2,cx=Math.max(x+.75,DESK.x+CHAIR.x+CHAIR.r+.35);return {perch:{x:x+.06,y:DESK.h-.12,z:DESK.z},floor:{x:x+.6,z:DESK.z+.1},route:[{x:cx,z:z+CHAIR.out},{x:DESK.x+CHAIR.x+.2,z:z+1.3}]};}}),pet=way.state,otis=createOtis({gl,program,ground:floorAt});
+ spots(){const {R,z}=paw,front=DESK.z+DEEP/2,back=DESK.z-DEEP/2-.4,left=DESK.x-DESK.w/2-.4,right=Math.max(R+.75,DESK.x+CHAIR.x+CHAIR.r+.35),route=[{x:right,z:front+CHAIR.out},{x:DESK.x+CHAIR.x+.2,z:front+1.3}];
+  return {spot:{x:R+.32,z:z-.07,yaw:-Math.PI/2},route,nodes:[...route,{x:R+.7,z:z-.07},{x:R+.45,z:back},{x:left,z:back},{x:left,z:front+.4}]};}}),pet=way.state,otis=createOtis({gl,program,ground:floorAt});
 function beside(){way.join({x:you.x,z:you.z,yaw:Math.PI/2});pet.thin=1;otis.step(0,pet,null);}
-function otisToo(){if(!pet.thin||!inView(pet.x,pet.y+.25,pet.z,otis.reach))return;const far=Math.hypot(eye[0]-pet.x,eye[1]-pet.y-.25,eye[2]-pet.z);otis.draw({set},{thin:part?pet.thin:pet.thin*Math.min(1,Math.max(0,far/.3-1.2)),dots:h/(2*ty*Math.max(.3,far)),shade:!part&&Math.abs(pet.x)>HALF&&!isBelow(pet.x)});}
+// How far he and his paw still are from the desk's edge, towards the edge of a tall window: he slides over while neither can be seen.
+const slid=()=>seated?soft(Math.max(0,(rise-.8)/.2)):1-soft(Math.min(1,rise/.2));
+function onPage(){const k=slid()-1,x=paw.off.x*k,z=paw.off.z*k;return {page:{...paw.page,x:paw.page.x+x,z:paw.page.z+z},from:{x:seat.x+x,y:seat.y,z:seat.z+z}};}
+// His pose for now. left, right: where his paws go, for a paw of size k; big: how far it is the page's own, which is larger. He then lies in your eyes' line to where it is drawn.
+function cat(dt){const face=rise<1||seated?[cam.x,cam.y,cam.z]:[you.x,1.5+up,you.z];if(!pet.rear){otis.step(dt,pet,face,still());return;}
+ const k=slid(),x=paw.off.x*k,z=paw.off.z*k,{page,from}=onPage(),tip=page.x+.03*page.w,mid=page.z+page.h*.55;
+ otis.step(dt,{...pet,x:pet.x+x,z:pet.z+z},face,still(),{phi:Math.PI*1.5,big:1-soft(Math.min(1,lifted*1.15)),
+  left(k,big){const y=TOP+.003+.04*k,h=(y-TOP)/(from.y-TOP),X=tip+(from.x-tip)*h,Z=mid+(from.z-mid)*h,a=paw.R-.085+x,b=paw.z+z;return [a+(X-a)*big+.074*k,y,b+(Z-b)*big];},
+  right(k){return [paw.R+.012+x+.066*k,TOP-.02,paw.z+z-.14];}});}
+function otisToo(){const at=otis.state;if(!pet.thin||!inView(at.x,at.y+(pet.rear?.5:.25),at.z,pet.rear?.95:otis.reach))return;const far=Math.hypot(eye[0]-at.x,eye[1]-at.y-.25,eye[2]-at.z);otis.draw({set},{thin:part||pet.rear?pet.thin:pet.thin*Math.min(1,Math.max(0,far/.3-1.2)),dots:h/(2*ty*Math.max(.3,far)),shade:!part&&Math.abs(at.x)>HALF&&!isBelow(at.x),drawn:pet.rear?1-soft(Math.min(1,Math.max(0,(lifted-.06)/.5))):0,...pet.rear&&onPage()});}
 // The person. The mirror shows all of them, also when you look through their eyes or stand so close behind that they fade.
 function body(){otisToo();const much=part?whole:shown;if(much>0&&inView(you.x,.85+up,you.z,1.2))person.draw({set},you,much,!part&&follow.within,h/(2*ty*Math.max(.3,Math.hypot(eye[0]-you.x,eye[1]-1-up,eye[2]-you.z))));}
 const far=t=>Math.hypot(t.x-eye[0],t.up-eye[2]);
@@ -154,6 +166,7 @@ function view(here,past,glass){if(part)here=true;body();
  if(glazed.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,1);gl.enable(gl.CULL_FACE);for(const t of glazed.sort((a,b)=>far(b)-far(a))){settle(toy,t);gl.uniform1f(toy.u.card,t.toy.clear);gl.bindVertexArray(t.toy.glass.vao);for(const s of [gl.FRONT,gl.BACK]){gl.cullFace(s);paint(t.toy.glass);}}gl.disable(gl.CULL_FACE);}
  if(lifted<.3){set(card);gl.uniform1i(card.u.deskT,3);gl.uniform1f(card.u.up,1-soft(lifted/.3));gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(cardMesh);gl.bindBuffer(gl.ARRAY_BUFFER,cardData);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
   for(const t of things){if(!t.toy)continue;const [u,v,w,h]=t.uv.map(n=>n/1024),y=t.h/t.w;settle(card,t);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,0,u,v+h,.5,0,u+w,v+h,-.5,y,u,v,.5,y,u+w,v]),gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
+ if(pet.rear&&!part){const p=onPage();otis.onDesk({set},{dark:otis.state.on*soft(lifted),card:pet.mode==='there'||pet.mode==='stand'?1-soft(Math.min(1,lifted/.14)):0,page:p.page});}
  gl.depthMask(true);gl.disable(gl.BLEND);}}
 const seen=[],glazed=[];
 const hint=()=>hintLine.classList.add('gone');
@@ -188,8 +201,8 @@ async function getUp(){if(busy||!seated||broken)return;busy=true;const mine=++tr
  if(gone(mine))return;if(scene.controller.state!=='closed'){restore();return;}
  scene.toDesk();await wait(20);
  // Usually the desk is already in full view and there is nothing to wait for.
- const moving=[...root.querySelectorAll('.book-camera,.desk-plane,.desk-wood,.front-cover')].flatMap(e=>e.getAnimations()).filter(a=>a.playState==='running'&&a.effect.getTiming().iterations!==Infinity);if(moving.length)await Promise.race([Promise.allSettled(moving.map(a=>a.finished)),wait(700)]);if(gone(mine))return;
- measure(root);Object.assign(cam,deskView());lifted=shown=whole=0;canvas.hidden=false;if(level>first)use(level-1);draw(tick);await painted();if(gone(mine))return;canvas.classList.add('shown');move(false);start();await wait(calm?20:220);if(gone(mine))return;root.style.visibility='hidden';canvas.focus({preventScroll:true});}catch(error){fail(error);}}
+ const moving=[...root.querySelectorAll('.book-camera,.desk-plane,.desk-wood,.front-cover,.paw-arm')].flatMap(e=>e.getAnimations()).filter(a=>a.playState==='running'&&a.effect.getTiming().iterations!==Infinity);if(moving.length)await Promise.race([Promise.allSettled(moving.map(a=>a.finished)),wait(700)]);if(gone(mine))return;
+ measure(root);Object.assign(cam,deskView());lifted=shown=whole=0;way.there();cat(0);canvas.hidden=false;if(level>first)use(level-1);draw(tick);await painted();if(gone(mine))return;canvas.classList.add('shown');move(false);start();await wait(calm?20:220);if(gone(mine))return;root.style.visibility='hidden';canvas.focus({preventScroll:true});}catch(error){fail(error);}}
 function sitDown(){if(busy||seated||broken)return;busy=true;move(true);onChange();}
 // Jump into the hole, or take the door back to the desk: only when asked, and only right beside it.
 function jump(){if(busy||seated||broken||!spot||spot==='hop')return;busy=true;if(spot==='portal')bounce.go(false,still());else below.go(spot,still());spot='';controls.pause();onChange();}
@@ -198,7 +211,7 @@ async function arrived(){const mine=trip;if(!seated){busy=false;onChange();retur
 // What a press would do from here. hop: Space is for bouncing.
 const offer=()=>isBounce(you.x)?'hop':bounce.spot()||below.spot();
 const near=()=>Math.hypot(Math.max(0,Math.abs(you.x-DESK.x)-DESK.w/2),Math.max(0,Math.abs(you.z-DESK.z)-DEEP/2))<1;
-function walk(dt){const sway=go(dt);if(pet.mode!=='desk'){const t=Math.min(.1,dt);way.step(t,you);otis.step(t,pet,[you.x,1.5+up,you.z],still());}return sway;}
+function walk(dt){const sway=go(dt);if(pet.mode!=='desk'){const t=Math.min(.1,dt);way.step(t,you);cat(t);}return sway;}
 function go(dt){
  if(rise<1){rise=Math.min(1,rise+dt/2.3);const a=soft(rise),head=soft(seated?Math.min(1,rise*2.2):Math.max(0,rise*2-1));for(const k of ['x','y','z','yaw'])cam[k]=from[k]+(to[k]-from[k])*a;const look=atDesk(cam);cam.pitch=seated?from.pitch+(look-from.pitch)*head:look+(to.pitch-look)*head;lifted=seated?1-soft(Math.max(0,rise*2-1)):soft(Math.min(1,rise*2));if(seated)chair.slide(rise,DEEP,seat.x-DESK.x);
   // They appear once you are past them, and are gone well before you sit.
@@ -233,7 +246,7 @@ function start(){if(running)return;running=true;last=0;count=sum=bad=past=idle=0
 canvas.addEventListener('webglcontextlost',()=>fail(Error('The room lost its picture')),{signal});
 // Going back to another entry in the browser belongs to the journal, so it is shown at once.
 addEventListener('popstate',()=>{if(busy||!seated)restore();},{signal});
-const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),person.load({got,url:FILES.person,art:FILES.face}),otis.load({got,url:FILES.otis})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
+const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),person.load({got,url:FILES.person,art:FILES.face}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
 gl.activeTexture(gl.TEXTURE4);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);{const n=new Uint8Array(256*256*4);for(let i=0;i<n.length;i+=4){n[i]=rnd()*256;n[i+1]=rnd()*256;n[i+2]=rnd()*256;n[i+3]=(rnd()+rnd())*127.99;}gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,n);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);}
 await castle.paint(quad);await soap.paint(quad);for(const p of programs)await linked(p);if(gl.isContextLost())throw Error('No picture');
 // Try the way up out of sight, and pick the finest picture this device draws in time. It also readies everything, so the first step doesn't stall.
@@ -245,7 +258,9 @@ await castle.paint(quad);await soap.paint(quad);for(const p of programs)await li
  const goal=Math.max(pace,8.3)*.8;let slow=-1;use(0);for(let k=0;k<6;k++){const at=level,c=await cost(),guess=n=>c*LEVELS[n][2]/LEVELS[at][2];if(c<=goal){if(at-1<=slow||guess(at-1)>goal*1.1)break;use(at-1);}else{slow=at;if(at===LEVELS.length-1)break;let n=at+1;while(n<LEVELS.length-1&&guess(n)>goal)n++;use(n);}}
  if(level<=slow&&level<LEVELS.length-1)use(slow+1);
  if(gl.isContextLost())throw Error('No picture');
- first=level;counting=false;way.home();Object.assign(cam,deskView());lifted=shown=whole=0;}
+ // His paw on the desk is drawn once too, halfway out of the page.
+ Object.assign(cam,deskView());way.there();for(const l of [0,.1,.3]){lifted=l;cat(0);draw(0);await painted();}
+ first=level;counting=false;way.home();lifted=shown=whole=0;}
 let later;addEventListener('resize',()=>{clearTimeout(later);later=setTimeout(()=>{if(canvas.hidden||seated||broken)return;try{measure(root);}catch(error){fail(error);}},350);},{signal});
 const state=()=>({eyes:follow.eyes,shown,far:follow.far,seated,busy,rise,lifted,running,near:close,spot,thick,sharp,level,pace});
 const size=()=>({w:DESK.w,d:DEEP});

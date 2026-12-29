@@ -1,8 +1,10 @@
 // Otis, the author's orange cat, after their photos. scripts/room/otis.mjs models him; otis-way.js decides where he goes. Here he is posed, and painted:
 // layers of fur over a soft body, a pale chin, a ringed tail.
 import {BONES,JOINTS as J,PARENT,KIND,EYE,NOSE,SCALE} from './otis-rig.js';
+import {ART} from '../art-version.js';
+import {DESK} from './shaders.js';
 import {GATES,LIGHT,mul,put,rx,ry,rz,add,sub,size,aim} from './person.js';
-const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),v3=a=>`vec3(${a.map(f)})`;
+const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),v2=a=>`vec2(${a.map(f)})`,v3=a=>`vec3(${a.map(f)})`;
 const CAT=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec4 more;
 uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];uniform vec3 foot;uniform float layer;out vec3 at,nor,rest,back;out vec2 q;out float long_;flat out int kind;
 void main(){vec3 p=v*${f(32767/SCALE)};kind=int(more.x*255.+.5);rest=p;back=n.xyz;q=vec2(more.y,more.w);long_=more.z;
@@ -14,7 +16,7 @@ void main(){vec3 p=v*${f(32767/SCALE)};kind=int(more.x*255.+.5);rest=p;back=n.xy
  // He is soft: what would sink into the floor spreads on it.
  at.y=max(at.y,foot.y+.003);
  vec3 r=at-eye;float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.08,d);}`,
-`in vec3 at,nor,rest,back;in vec2 q;in float long_;flat in int kind;out vec4 o;uniform float layer,thin,wide;uniform vec3 foot;uniform vec2 lifts;
+`in vec3 at,nor,rest,back;in vec2 q;in float long_;flat in int kind;out vec4 o;uniform float layer,thin,wide,drawn;uniform vec3 foot,from;uniform vec4 page;uniform sampler2D pawT;uniform vec2 lifts;
 float hash(ivec3 p){p&=255;return texelFetch(grainS,ivec2(p.x+p.z*37,p.y+p.z*91)&255,0).r;}
 float soft_(vec3 p){vec3 i=floor(p),t=p-i;t=t*t*(3.-2.*t);ivec3 c=ivec3(i);const ivec2 k=ivec2(0,1);
  return mix(mix(mix(hash(c),hash(c+k.yxx),t.x),mix(hash(c+k.xyx),hash(c+k.yyx),t.x),t.y),mix(mix(hash(c+k.xxy),hash(c+k.yxy),t.x),mix(hash(c+k.xyy),hash(c+k.yyy),t.x),t.y),t.z);}
@@ -50,6 +52,10 @@ vec3 coat(vec3 p){float m=abs(p.x),n1=soft_(p*vec3(26.,18.,26.)),n2=soft_(p*vec3
  return c*(.83+.34*hair);}
 void main(){float away=0.;${GATES}
  float far=length(at-eye);if(thin<1.&&texelFetch(grainS,ivec2(gl_FragCoord.xy)&255,0).g>=thin)discard;away=eye.x>60.?0.:fogged(far);
+ // While you sit down or get up his arm wears the page's own drawing of it, thrown onto it from where your eyes are when you sit.
+ vec4 pic=vec4(0);if(drawn>0.&&rest.x>.025&&rest.z>.085&&rest.y<.17&&at.y>${f(DESK.h)}-.05){vec3 g=from+(at-from)*(${f(DESK.h)}-from.y)/(at.y-from.y);vec2 t=(g.xz-page.xy)/page.zw;float k=drawn*smoothstep(1.,.6,t.x);
+  // Its outline starts as the drawing's own and grows out to his real one, and the drawing stretches with it.
+  vec2 c=${v2([.62,.55])},u=c+(t-c)/(1.+1.4*(1.-drawn));if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)pic=texture(pawT,u*${v2([118/260,88/112])});if(t.x<.75&&pic.a<.5)discard;pic.a*=k;}
  vec3 n=normalize(nor),e=normalize(eye-at),shadow=vec3(.84,.68,.60),base,glow=vec3(0);float shade_=q.x,wrap=1.1,gloss=0.,hard=30.;
  if(kind==${KIND.fur}){
   if(layer>0.){if(long_<.14)discard;float s=soft_(rest*wide),t=soft_(rest*wide*2.1+9.);if(s*.7+t*.3<mix(.22,.74,layer))discard;}
@@ -67,64 +73,80 @@ ${LIGHT}
  // Light catches in the soft edge of his fur.
  if(kind==${KIND.fur})c+=rim*(base+.12)*mix(vec3(.55,.42,.30)*(.35+.65*sun),vec3(.42,.16,.4),inside_)*shade_*(.4+.6*layer);
  c+=mix(vec3(0),spill(at),(1.-inside_)*(1.-below))*.5+glow*.8;c=mix(c,grade(c),.8);
- o=vec4(grain(mix(c,gloom(away),away),mix(.03,.075,smoothstep(.0,.6,dot(c,vec3(.33))))),1);}`];
+ o=vec4(grain(mix(c,gloom(away),away),mix(.03,.075,smoothstep(.0,.6,dot(c,vec3(.33))))),1);o.rgb=mix(o.rgb,pic.rgb,pic.a);}`];
+// The page's drawing of his paw and its shadow, lying on the desk where the page has them.
+const PAGE=['layout(location=0) in vec2 v;uniform vec3 R,U,D;uniform vec4 page,uv4;uniform vec2 tanF;uniform float wide;out vec2 q;void main(){vec2 k=v*.5+.5;q=uv4.xy+uv4.zw*k;vec3 r=vec3(page.x+page.z*k.x,'+f(DESK.h)+'+wide,page.y+page.w*k.y)-eye;float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.08,d);}','in vec2 q;out vec4 o;uniform sampler2D pawT;uniform float card;void main(){o=texture(pawT,q)*card;}'];
 // The dark patch under him, on floors that aren't grass.
-const SPOT=['layout(location=0) in vec2 v;uniform vec3 R,U,D,foot;uniform vec2 tanF,turn_;out vec2 q;out vec3 at;void main(){q=v;vec2 p=v*vec2(.24,.4);at=foot+vec3(p.x*turn_.x+p.y*turn_.y,.012,-p.x*turn_.y+p.y*turn_.x);vec3 r=at-eye;float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.082,d);}',`in vec2 q;in vec3 at;out vec4 o;uniform float thin;void main(){float away=0.;${GATES}float a=1.-smoothstep(.15,1.,length(q));o=vec4(vec3(.05,.01,.07)*a*a,a*a)*.5*thin;}`];
+const SPOT=['layout(location=0) in vec2 v;uniform vec3 R,U,D,foot;uniform vec2 tanF,turn_;uniform float wide;out vec2 q;out vec3 at;void main(){q=v;vec2 p=v*vec2(.24,.4)*wide;at=foot+vec3(p.x*turn_.x+p.y*turn_.y,.012,-p.x*turn_.y+p.y*turn_.x);vec3 r=at-eye;float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.082,d);}',`in vec2 q;in vec3 at;out vec4 o;uniform float thin,lie;void main(){float away=0.;${GATES}if(lie>0.&&any(greaterThan(abs(at.xz-DESK),deskHalf+.012)))discard;float a=1.-smoothstep(.15,1.,length(q));o=vec4(vec3(.05,.01,.07)*a*a,a*a)*.5*thin;}`];
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x);},angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),len=(a,b)=>size(sub(J[a],J[b]));
 const ARM=[len('armL','foreL'),len('foreL','handL')],HIND=[len('thighL','shinL'),len('shinL','footL')],PAW=.155,SHELLS=11,REACH=.55;
 // When each foot comes down, as a part of the round: walking, trotting, running. Left hind, left fore, right hind, right fore.
 const BEAT=[[0,.25,.5,.75],[0,.5,.5,1],[0,.45,.12,.57]];
 // How far one round takes him, and for how much of it a foot is down.
 const gait=v=>({long:.34+.2*v,down:mix(.64,.3,clamp(v/2.6))});
-export function createOtis({gl,program,ground}){const paint=program(...CAT),spot=program(...SPOT),M=new Float32Array(BONES.length*12);let mesh=null,flat=null;
- const s={phase:0,go:0,clock:0,look:0,nod:0,blink:0,next:2,flick:0,vy:0,was:null,bend:0,yaw:0,low:0,x:0,y:0,z:0,feet:[]};
+export function createOtis({gl,program,ground}){const paint=program(...CAT),spot=program(...SPOT),sheet=program(...PAGE),M=new Float32Array(BONES.length*12);let mesh=null,flat=null;
+ const s={phase:0,go:0,clock:0,look:0,nod:0,blink:0,next:2,flick:0,vy:0,was:null,bend:0,yaw:0,low:0,x:0,y:0,z:0,feet:[],paw:[0,0,0],on:0};
  // The two halves of a leg from hip to ankle, bending towards ax.
  function limb(hip,want,[A,B],ax){let to=sub(want,hip);const l0=size(to),l=clamp(l0,Math.abs(A-B)+.012,(A+B)*.995),d=to.map(n=>n/(l0||1)),bend=Math.acos(clamp((A*A+l*l-B*B)/(2*A*l),-1,1)),dd=ax[0]*d[0]+ax[1]*d[1]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax)||1;return {knee:add(hip,d.map((n,j)=>(n*Math.cos(bend)+ax[j]/la*Math.sin(bend))*A)),ankle:add(hip,d.map(n=>n*l))};}
- function pose(w,still){const phi=Math.PI-w.yaw,C=Math.cos(phi),S=Math.sin(phi),v=w.speed,{long,down}=gait(v),go=still?0:s.go*(1-w.air),sit=ease(0,1,w.sit),t=s.clock,air=w.air,run=ease(2.6,4.4,v)*go,k=v<1.6?ease(.7,1.6,v):1+ease(2.8,4.2,v),B={},a=Math.min(.125,down*long/2);
+ // desk: where his paw goes (room.js, reach). As the page takes over, the paw grows to the size it is drawn there.
+ function pose(w,still,desk){const stood=desk?w.rear||0:0,up=ease(0,.85,stood),on=ease(.4,1,stood),big=desk?desk.big*on:0,grow=1+.12*up,K={handL:1+.72*big,foreL:1+.95*big,armL:1+.45*big};
+  const phi=Math.PI-w.yaw,C=Math.cos(phi),S=Math.sin(phi),v=w.speed,{long,down}=gait(v),go=still?0:s.go*(1-w.air),sit=ease(0,1,w.sit),t=s.clock,air=w.air,run=ease(2.6,4.4,v)*go,k=v<1.6?ease(.7,1.6,v):1+ease(2.8,4.2,v),B={},a=Math.min(.125,down*long/2);
   const high=(x,z)=>air?0:clamp(ground(w.x+x*C+z*S,w.z-x*S+z*C)-w.y,-.22,.22),wave=2*Math.PI*s.phase;
   const feet=['L','R'].flatMap((side,i)=>['hind','fore'].map((which,j)=>{const g=i?-1:1,n=i*2+j,at=mix(BEAT[Math.floor(Math.min(1,k))][n],BEAT[Math.min(2,Math.floor(Math.min(1,k))+1)][n],k-Math.floor(Math.min(1,k))),p=((s.phase+at)%1+1)%1,hold=p<down;let off,lift=0,tip=0;
    if(hold){const u=p/down;off=a*(1-2*u);tip=.5*ease(.6,1,u);}else{const u=(p-down)/(1-down);off=-a+2*a*ease(0,1,u);lift=Math.sin(Math.PI*u)*mix(.032,.07,run);tip=mix(.9,-.25,ease(.1,.9,u));}
    const x0=j?.064:.07,z0=j?PAW:J.toeL[2],x=g*mix(mix(x0,x0*.72,go),j?.042:.108,sit),z=mix(z0,j?.13:.075,sit)+off*go+air*(j?.09:-.1),y=high(x,z)+lift*go+air*(j?.06:.04);
    return {g,side,j,hold:hold||!go,tip:tip*go+air*(j?.5:.9),at:[x,y,z]};}));
   const mean=j=>(feet[j].at[1]*(feet[j].hold?1:.0)+feet[j+2].at[1]*(feet[j+2].hold?1:.0))/Math.max(1,feet[j].hold+feet[j+2].hold),rear=mean(0),fore=mean(1),slope=clamp(Math.atan2(fore-rear,.32),-.6,.6)*(1-air)+clamp(s.vy*.28,-.75,.75)*air;
+  // Up at the desk: the hind feet step in, the front ones leave the floor.
+  if(stood)for(const o of feet){const [x,y,z]=o.at,u=ease(o.g>0?0:.15,o.g>0?.55:.7,stood);o.tip*=1-up;o.at=o.j?[mix(x,o.g*.05,up),mix(y,.52,up),mix(z,.27,up)]:[mix(x,o.g*.062,up),y+.035*Math.sin(Math.PI*u),mix(z,-.03,u)];}
   // Body: the shoulders carry it; behind them it follows, and when he sits it comes down.
   const gallop=run*Math.sin(wave+.6),breath=(1-go)*Math.sin(t*1.7)*.012,roll=go*(1-run)*.05*Math.sin(wave),sway=go*(1-run)*.05*Math.cos(wave);
-  const pc=-(slope+sit*.55+gallop*.16+breath),ps=-(slope+sit*.98+breath*.5-gallop*.02),ph=-(slope+sit*1.02-gallop*.22),turn=s.bend;
+  const lean=1-up,pc=-1.12*up-lean*(slope+sit*.55+gallop*.16+breath),ps=-1.16*up-lean*(slope+sit*.98+breath*.5-gallop*.02),ph=-1.08*up-lean*(slope+sit*1.02-gallop*.22),turn=s.bend;
   const place=(n,m,from)=>{const o=B[from];B[n]={m,at:add(o.at,put(o.m,sub(J[n],J[from])))};};
-  B.chest={m:mul(ry(-sway*.6+turn*.5),mul(rz(roll),rx(pc))),at:[0,mix(J.chest[1],.272,sit)+(air?0:fore)-go*.006+go*.005*Math.cos(wave*2)+run*.022*Math.sin(wave+2.2)-go*(1-run)*.004,mix(J.chest[2],.105,sit)]};
-  const ms=mul(ry(sway*.2),rx(ps)),mh=mul(ry(sway-turn*.6),mul(rz(-roll),rx(ph))),sp=sub(B.chest.at,put(ms,sub(J.chest,J.spine).map(n=>n*(1-.2*sit))));B.spine={m:ms,at:sp};B.hips={m:mh,at:sub(sp,put(mh,sub(J.spine,J.hips).map(n=>n*(1-.2*sit))))};
-  const look=s.look,nod=s.nod;place('neck',mul(ry(look*.45+turn*.5),rx(-(slope*.5+sit*.12+nod*.35)+go*.12-run*.05)),'chest');place('head',mul(ry(look+turn*.6),mul(rx(-(slope*.25+nod)+go*.04+.012*Math.sin(t*1.7)*(1-go)),rz(s.tilt||0))),'neck');
+  const tall=(y,z,p)=>[p[0],mix(p[1],y+breath*.3,up),mix(p[2],z,up)],spread=1-.2*sit+.3*up;
+  B.chest={m:mul(ry(-sway*.6+turn*.5),mul(rz(roll),rx(pc))),at:tall(.665,.147,[0,mix(J.chest[1],.272,sit)+(air?0:fore)-go*.006+go*.005*Math.cos(wave*2)+run*.022*Math.sin(wave+2.2)-go*(1-run)*.004,mix(J.chest[2],.105,sit)])};
+  const ms=mul(ry(sway*.2),rx(ps)),mh=mul(ry(sway-turn*.6),mul(rz(-roll),rx(ph))),sp=sub(B.chest.at,put(ms,sub(J.chest,J.spine).map(n=>n*spread)));B.spine={m:ms,at:sp};B.hips={m:mh,at:sub(sp,put(mh,sub(J.spine,J.hips).map(n=>n*spread)))};
+  const look=s.look,nod=s.nod;place('neck',mul(ry(look*.45+turn*.5),rx(-(slope*.5+sit*.12+nod*.35+up*.5)+go*.12-run*.05)),'chest');place('head',mul(ry(look+turn*.6),mul(rx(-(slope*.25+nod)+go*.04+.012*Math.sin(t*1.7)*(1-go)),rz(s.tilt||0))),'neck');
   for(const [i,g] of [['L',1],['R',-1]])place('ear'+i,mul(B.head.m,mul(ry(g*(.12*run+(s.ear===g?s.flick*.5:0))),rx(-.35*run-.2*air))),'head');
   // Tail: up when he walks with you, streaming when he runs, laid round his feet when he sits.
-  const UP=[.55,1.,1.25,1.32,1.2,.75],OUT=[.25,.3,.24,.14,.06,.04],LIE=[-.25,-.05,.02,.02,.02,.05],REST=[-.15,-.2,-.05,.2,.4,.5],ROUND=[.25,.75,1.35,1.95,2.45,2.85];
-  for(let i=0;i<6;i++){const e=mix(mix(mix(REST[i],UP[i],s.go),OUT[i],Math.max(run,air)),LIE[i],sit)-slope*(1-sit)*.5,yaw=mix(.05*i*Math.sin(t*(1.4+2*go)-i*.55)+(i>2?.12*(1-go)*Math.sin(t*.9):0),ROUND[i]+(i>3?.22*Math.sin(t*1.1-i)*Math.max(0,Math.sin(t*.37)):0),sit);place('tail'+i,mul(ry(yaw+(i?0:turn*-.4)),rx(e+(i>3?sit*.12*Math.max(0,Math.sin(t*1.1)):0))),i?'tail'+(i-1):'hips');}
+  const UP=[.55,1.,1.25,1.32,1.2,.75],OUT=[.25,.3,.24,.14,.06,.04],DOWN=[-1.15,-1.25,-1.1,-.6,-.15,.1],LIE=[-.25,-.05,.02,.02,.02,.05],REST=[-.15,-.2,-.05,.2,.4,.5],ROUND=[.25,.75,1.35,1.95,2.45,2.85];
+  for(let i=0;i<6;i++){const e=mix(mix(mix(REST[i],UP[i],s.go),OUT[i],Math.max(run,air)),LIE[i],sit)*lean+DOWN[i]*up-slope*(1-sit)*.5*lean,yaw=mix(.05*i*Math.sin(t*(1.4+2*go)-i*.55)+(i>2?.12*(1-go)*Math.sin(t*.9):0),ROUND[i]+(i>3?.22*Math.sin(t*1.1-i)*Math.max(0,Math.sin(t*.37)):0),sit);place('tail'+i,mul(ry(yaw+(i?0:turn*-.4)),rx(e+(i>3?sit*.12*Math.max(0,Math.sin(t*1.1)):0))),i?'tail'+(i-1):'hips');}
   s.feet=[];
-  for(const o of feet){const {side,g,j}=o,T=rx(o.tip);if(j){const hip=add(B.chest.at,put(B.chest.m,sub(J['arm'+side],J.chest))),paw=[g*J.handL[0],0,PAW],want=add(add(o.at,[0,.0,0]),put(T,sub(J['hand'+side],[paw[0],0,PAW+.02])).map((n,i)=>i===2?n+.02:n)),{knee,ankle}=limb(hip,want,ARM,[g*.12,.0,-1]);
+  for(const o of feet){const {side,g,j}=o;let T=rx(o.tip);if(j){const hip=add(B.chest.at,put(B.chest.m,sub(J['arm'+side],J.chest))),paw=[g*J.handL[0],0,PAW];let want=add(add(o.at,[0,.0,0]),put(T,sub(J['hand'+side],[paw[0],0,PAW+.02])).map((n,i)=>i===2?n+.02:n)),k=g>0?[K.armL,K.foreL]:[1,1];
+    // The left paw lies on the desk; the right one holds on to its edge.
+    if(on){const p=g>0?desk.left(grow*K.handL,big):desk.right(grow),q=put(ry(-phi),sub(p,[w.x,w.y,w.z])).map(n=>n/grow);want=want.map((n,i)=>mix(n,q[i],on)+(i===1?.05*Math.sin(Math.PI*on):0));T=mul(ry(-(phi-desk.phi)*on),rx(mix(.9*up,g>0?0:.25,on)));if(g>0)s.paw=p;}
+    const {knee,ankle}=limb(hip,want,[ARM[0]*k[0],ARM[1]*k[1]],[g*(.12+.5*up),-.3*up,-1]);
     B['arm'+side]={m:aim(sub(J['fore'+side],J['arm'+side]),sub(knee,hip)),at:hip};B['fore'+side]={m:aim(sub(J['hand'+side],J['fore'+side]),sub(ankle,knee)),at:knee};B['hand'+side]={m:T,at:ankle};s.feet.push(ankle);}
    else{const hip=add(B.hips.at,put(B.hips.m,sub(J['thigh'+side],J.hips))),toe=add(o.at,[0,J.toeL[1]+Math.max(0,o.tip)*.012,0]),flat=mul(ry(g*.25*sit),rx(o.tip*.55-1.12*sit)),want=add(toe,put(flat,sub(J['foot'+side],J['toe'+side]))),{knee,ankle}=limb(hip,want,HIND,[g*(.1+.35*sit),.35*sit,1]);
     B['thigh'+side]={m:aim(sub(J['shin'+side],J['thigh'+side]),sub(knee,hip)),at:hip};B['shin'+side]={m:aim(sub(J['foot'+side],J['shin'+side]),sub(ankle,knee)),at:knee};B['foot'+side]={m:flat,at:ankle};B['toe'+side]={m:mul(ry(g*.25*sit),rx(Math.max(0,o.tip)*.4)),at:add(ankle,put(flat,sub(J['toe'+side],J['foot'+side])))};s.feet.push(ankle);}}
-  const Y=ry(phi);BONES.forEach((n,i)=>{const {m,at}=B[n],r=mul(Y,m),o=sub(add([w.x,w.y,w.z],put(Y,at)),put(r,J[n]));for(let j=0;j<3;j++){M[i*12+j*4]=r[j*3];M[i*12+j*4+1]=r[j*3+1];M[i*12+j*4+2]=r[j*3+2];M[i*12+j*4+3]=o[j];}});
-  s.head=add([w.x,w.y,w.z],put(Y,B.head.at));s.low=air?-9:w.y+Math.min(0,...feet.map(o=>o.at[1]-(o.hold?0:.03)));Object.assign(s,{x:w.x,y:w.y,z:w.z,yaw:w.yaw,sit});}
+  const Y=ry(phi);BONES.forEach((n,i)=>{const {m,at}=B[n],z=grow*(K[n]||1),r=mul(Y,m).map(v=>v*z),o=sub(add([w.x,w.y,w.z],put(Y,at).map(v=>v*grow)),put(r,J[n]));for(let j=0;j<3;j++){M[i*12+j*4]=r[j*3];M[i*12+j*4+1]=r[j*3+1];M[i*12+j*4+2]=r[j*3+2];M[i*12+j*4+3]=o[j];}});
+  s.head=add([w.x,w.y,w.z],put(Y,B.head.at).map(v=>v*grow));s.on=on;s.low=air?-9:w.y+Math.min(0,...feet.map(o=>o.at[1]-(o.hold?0:.03)));Object.assign(s,{x:w.x,y:w.y,z:w.z,yaw:w.yaw,sit});}
  return {state:s,
-  async load({got,url}){const packed=await got(url),raw=await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),u=new Uint8Array(raw),long=new DataView(raw).getUint32(0,true),{n,t,parts}=JSON.parse(new TextDecoder().decode(u.subarray(4,4+long)));let o=4+long;
+  async load({got,url,base='/'}){const [drawing,shadow]=await Promise.all(['paw','paw-shadow'].map(async n=>createImageBitmap(await (await got(base+'book/'+n+'.png?v='+ART)).blob(),{premultiplyAlpha:'premultiply'})));gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,260,112);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,drawing);gl.texSubImage2D(gl.TEXTURE_2D,0,118,0,gl.RGBA,gl.UNSIGNED_BYTE,shadow);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+   const packed=await got(url),raw=await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),u=new Uint8Array(raw),long=new DataView(raw).getUint32(0,true),{n,t,parts}=JSON.parse(new TextDecoder().decode(u.subarray(4,4+long)));let o=4+long;
    const take=(count,wide,bytes)=>{const out=bytes===2?new Uint16Array(count*wide):new Uint8Array(count*wide);for(let k=0;k<wide;k++){let was=0;for(let i=0;i<count;i++){was=was+u[o+i]+(bytes===2?u[o+count+i]<<8:0)&(bytes===2?65535:255);out[i*wide+k]=was;}o+=count*bytes;}return out;};
    const pos=take(n,3,2),rest=[take(n,4,1),take(n,4,1),take(n,4,1),take(n,4,1)],ix=take(t,3,2),B=24,all=new ArrayBuffer(n*B),a=new Uint16Array(all),b=new Uint8Array(all);for(let i=0;i<n;i++){a.set(pos.subarray(i*3,i*3+3),i*12);rest.forEach((d,j)=>b.set(d.subarray(i*4,i*4+4),i*B+8+j*4));}
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,all,gl.STATIC_DRAW);for(let i=0;i<5;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.SHORT,true,B,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,B,8);gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,B,12);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,B,16);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,B,20);
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);gl.bindVertexArray(null);
    flat=gl.createVertexArray();gl.bindVertexArray(flat);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);mesh={vao,parts};},
   // One step in time. w: his way (otis-way.js). face: where your face is, for him to look at.
-  step(dt,w,face,still=false){const k=r=>1-Math.exp(-dt*r),d=angle(w.yaw-s.yaw);s.vy+=((dt?clamp((w.y-s.y)/dt,-6,6):0)-s.vy)*k(14);s.bend+=(clamp(dt&&!still?-d/dt*.09:0,-.45,.45)-s.bend)*k(7);
+  step(dt,w,face,still=false,desk=null){const k=r=>1-Math.exp(-dt*r),d=angle(w.yaw-s.yaw);s.vy+=((dt?clamp((w.y-s.y)/dt,-6,6):0)-s.vy)*k(14);s.bend+=(clamp(dt&&!still?-d/dt*.09:0,-.45,.45)-s.bend)*k(7);
    if(!still)s.clock+=dt;s.go+=((w.speed>.08?1:0)-s.go)*k(10);if(s.go<.003)s.go=0;if(!s.go)s.phase=.1;s.phase=(s.phase+w.way/gait(w.speed).long)%1;
    // He looks up at you when he stops, and glances now and then on the way.
    const h=s.head||[w.x,w.y+.35,w.z],to=face?sub(face,h):[0,0,1],rel=face?angle(w.yaw-Math.atan2(to[0],-to[2])):0,see=(1-s.go*.8)*(Math.abs(rel)<2?1:0);s.look+=(clamp(rel,-1.05,1.05)*see-s.look)*k(4);s.nod+=(clamp(Math.atan2(to[1],Math.hypot(to[0],to[2])),-.3,.4)*see-s.nod)*k(4);
    // Slow blinks, and an ear that turns.
    s.next-=dt;if(s.next<0){s.next=2.5+Math.random()*4;s.slow=Math.random()<.35?1.1:.22;s.shut=s.slow;s.ear=Math.random()<.5?1:-1;s.flickT=.35;}if(s.shut>0){s.shut=Math.max(0,s.shut-dt);s.blink=still?0:Math.sin(Math.PI*s.shut/s.slow)**.6;}else s.blink=0;s.flickT=Math.max(0,(s.flickT||0)-dt);s.flick=still?0:Math.sin(Math.PI*s.flickT/.35);
-   pose(w,still);},
+   if(desk&&w.rear)s.go=0;pose(w,still,desk);},
   reach:REACH,
   // thin: how much of him is there. dots: how many on the screen to a metre of him. shade: whether the floor needs a dark patch from us.
-  draw({set},{thin=1,dots=300,shade=false}={}){if(!mesh||thin<=0)return;const m=mesh.parts[dots<300?2:dots<520?1:0];set(paint);gl.uniform4fv(paint.u.bones,M);gl.uniform3f(paint.u.foot,s.x,s.low,s.z);gl.uniform1f(paint.u.thin,thin);gl.uniform2f(paint.u.lifts,s.blink,0);gl.uniform1f(paint.u.wide,clamp(dots*.42,120,380));gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
+  draw({set},{thin=1,dots=300,shade=false,drawn=0,page=null,from=null}={}){if(!mesh||thin<=0)return;const m=mesh.parts[dots<300?2:dots<520?1:0];set(paint);gl.uniform4fv(paint.u.bones,M);gl.uniform3f(paint.u.foot,s.x,s.low,s.z);gl.uniform1f(paint.u.thin,thin);gl.uniform2f(paint.u.lifts,s.blink,0);gl.uniform1f(paint.u.wide,clamp(dots*.42,120,380));gl.uniform1i(paint.u.pawT,15);gl.uniform1f(paint.u.drawn,drawn);if(drawn){gl.uniform4f(paint.u.page,page.x,page.z,page.w,page.h);gl.uniform3f(paint.u.from,from.x,from.y,from.z);}gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
    const go=(a,b)=>gl.drawElements(gl.TRIANGLES,(b-a)*3,gl.UNSIGNED_SHORT,a*6),many=dots<90?2:dots<200?4:dots<300?5:dots<520?7:SHELLS;
    // The tips first: what they cover is then not painted again underneath.
    for(let i=many;i>0;i--){gl.uniform1f(paint.u.layer,i/many);go(m[0],m[1]);}gl.uniform1f(paint.u.layer,0);go(m[0],m[3]);gl.disable(gl.CULL_FACE);
-   if(shade){set(spot);gl.uniform3f(spot.u.foot,s.x,s.y,s.z);gl.uniform2f(spot.u.turn_,Math.cos(Math.PI-s.yaw),Math.sin(Math.PI-s.yaw));gl.uniform1f(spot.u.thin,thin);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flat);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);gl.disable(gl.BLEND);}}
+   if(shade){set(spot);gl.uniform3f(spot.u.foot,s.x,s.y,s.z);gl.uniform2f(spot.u.turn_,Math.cos(Math.PI-s.yaw),Math.sin(Math.PI-s.yaw));gl.uniform1f(spot.u.thin,thin);gl.uniform1f(spot.u.wide,1);gl.uniform1f(spot.u.lie,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flat);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);gl.disable(gl.BLEND);}},
+  // On the desk, blended over what lies there: the dark under his paw (dark), and the page's drawing of it (card).
+  onDesk({set},{dark=0,card=0,page}){if(!mesh)return;gl.bindVertexArray(flat);gl.enable(gl.DEPTH_TEST);
+   if(dark>0){set(spot);gl.uniform3f(spot.u.foot,s.paw[0]-.02,DESK.h-.009,s.paw[2]);gl.uniform2f(spot.u.turn_,0,1);gl.uniform1f(spot.u.thin,dark);gl.uniform1f(spot.u.wide,.24);gl.uniform1f(spot.u.lie,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+   if(card>0){set(sheet);gl.uniform1i(sheet.u.pawT,15);gl.uniform1f(sheet.u.card,card);// The shadow stays under his arm; the drawing goes over everything.
+    for(const [w,h,uv,up] of [[1.18,1.24,[118/260,0,142/260,1],.002],[1,1,[0,0,118/260,88/112],0]]){if(!up)gl.disable(gl.DEPTH_TEST);gl.uniform1f(sheet.u.wide,up);gl.uniform4f(sheet.u.page,page.x,page.z,page.w*w,page.h*h);gl.uniform4f(sheet.u.uv4,...uv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}gl.enable(gl.DEPTH_TEST);}}
  };}

@@ -1,26 +1,44 @@
-// How Otis the cat gets about: down from the desk when you get up, at your side wherever you walk, and back when you sit.
+// How Otis the cat gets about: he stands at the desk with a paw on it, drops down when you get up, stays at your side wherever you walk, and runs back when you sit.
 // Only movement, no drawing. He walks where your side has been, so he never needs to look for a way round anything.
-const SIDE=.6,GAP=.12,CRUMB=.1,NEAR=.2,FAST=6.4,LEAP=.75,SIT=1.8,WAIT=.75;
+const SIDE=.6,GAP=.12,CRUMB=.1,NEAR=.2,FAST=6.4,LEAP=.75,SIT=1.8;
+// Seconds: how long he stays standing at the desk after you get up, dropping to the floor, the run back at most, rising to the desk again. The last two end before you do.
+const STAY=1.15,DROP=.6,RUN=1.2,RISE=.58,LONGEST=4.5;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
-// spots(): perch, where he comes over the desk's edge {x,y,z}, floor, where he lands {x,z}, and route, the way from there round the chair [{x,z}].
+// spots(): spot, where he stands at the desk {x,z,yaw}, route, the way from there round the chair [{x,z}], and nodes, corners he can go round by.
+// rear: 0 on all fours, 1 up at the desk with his paw on it. Modes: desk (you sit, nothing is drawn), stand, drop, follow, home, rise, there.
 // ground(x,z): how high the ground is; free(x,z): can he stand there.
 export function createWay({spots,ground=()=>0,free=()=>true}){
- const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,sit:0,thin:0,mode:'desk'};let trail=[],hop=0,long=.5,from=null,to=null,quiet=0,was=null,side=1;
- const leap=(a,b,mode,wait)=>{from=a;to=b;long=.42+.16*Math.hypot(a.x-b.x,a.z-b.z);hop=-wait/long;Object.assign(s,a,{mode,speed:0,yaw:Math.atan2(b.x-a.x,a.z-b.z)});trail=[];};
+ const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,sit:0,thin:0,rear:0,mode:'desk'};let trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1;
+ const swing=(yaw,k)=>{s.yaw=turn(s.yaw+turn(yaw-s.yaw)*k);};
+ // The shortest way from a to b by the corners, clear of everything he can't walk through.
+ function road(a,b,nodes){const P=[a,...nodes,b],cost=P.map((_,i)=>i?1e9:0),by=[],done=new Set(),d=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
+  const clear=(p,q)=>{const n=Math.ceil(d(p,q)/.06);for(let i=1;i<n;i++){const c={x:p.x+(q.x-p.x)*i/n,z:p.z+(q.z-p.z)*i/n};if(d(c,a)>.3&&!free(c.x,c.z))return false;}return true;};
+  for(;;){let i=-1;P.forEach((_,k)=>{if(!done.has(k)&&cost[k]<1e9&&(i<0||cost[k]<cost[i]))i=k;});if(i<0)return [nodes[0]||a,b];if(i===P.length-1)break;done.add(i);P.forEach((q,k)=>{const c=cost[i]+d(P[i],q);if(!done.has(k)&&c<cost[k]&&clear(P[i],q)){cost[k]=c;by[k]=i;}});}
+  const out=[];for(let k=P.length-1;k!==undefined;k=by[k])out.unshift(P[k]);return out;}
  const face=(dx,dz,dt)=>{s.yaw=turn(s.yaw+turn(Math.atan2(dx,-dz)-s.yaw)*(1-Math.exp(-dt*9)));};
  // The place at your side; the other side when a wall is there, and right behind you where it is narrow.
  function beside(you){const at=(a,d)=>({x:you.x+Math.sin(you.yaw+a)*d,z:you.z-Math.cos(you.yaw+a)*d}),ok=a=>{const p=at(a,SIDE),q=at(a,SIDE*.5);return free(p.x,p.z)&&free(q.x,q.z)?p:null;};
   let p=ok(side*1.35);if(p)return p;p=ok(-side*1.35);if(p){side=-side;return p;}p=ok(Math.PI);return p||{x:you.x,z:you.z};}
- function join(you){const p=beside(you);Object.assign(s,{...p,y:ground(p.x,p.z),yaw:you.yaw,speed:0,way:0,air:0,sit:0,thin:0,mode:'follow'});trail=[];quiet=0;was={x:you.x,z:you.z};}
- function home(){Object.assign(s,{speed:0,way:0,air:0,sit:0,thin:0,mode:'desk'});trail=[];was=null;}
- return {state:s,join,home,
-  up(still=false){const {perch,floor,route}=spots();s.sit=0;side=1;if(still)Object.assign(s,{...floor,y:ground(floor.x,floor.z),air:0,thin:1,mode:'follow'});else{leap({...perch},{...floor,y:ground(floor.x,floor.z)},'down',WAIT);s.thin=0;}trail=route.map(p=>({...p}));was=null;quiet=0;},
-  // Sitting down: from beside the desk he jumps back up; from anywhere else he is simply there again.
-  back(still=false){const {perch}=spots();if(s.mode==='desk')return;if(still||s.x<perch.x-.1||Math.hypot(s.x-perch.x,s.z-perch.z)>1.8)s.mode='gone';else leap({x:s.x,y:s.y,z:s.z},{...perch},'up',0);},
+ function join(you){const p=beside(you);Object.assign(s,{...p,y:ground(p.x,p.z),yaw:you.yaw,speed:0,way:0,air:0,sit:0,thin:0,rear:0,mode:'follow'});trail=[];quiet=0;was={x:you.x,z:you.z};}
+ function home(){Object.assign(s,{speed:0,way:0,air:0,sit:0,thin:0,rear:0,mode:'desk'});trail=[];was=null;}
+ // At the desk, his paw on it.
+ function there(mode='there'){const {spot}=spots();Object.assign(s,{...spot,y:ground(spot.x,spot.z),speed:0,way:0,air:0,sit:0,thin:1,rear:1,mode});trail=[];was=null;time=0;}
+ return {state:s,join,home,there,
+  up(still=false){there('stand');side=1;quiet=0;if(still)Object.assign(s,{rear:0,mode:'follow'});trail=spots().route.map(p=>({...p}));},
+  // Sitting down: he runs back round the desk and rises to it. From very far off he is first seen on the last stretch.
+  back(still=false){if(still||s.mode==='desk'){there();return;}if(s.rear){s.mode='rise';time=s.rear*RISE;return;}const {spot,nodes}=spots(),far=Math.hypot(s.x-spot.x,s.z-spot.z);
+   if(far>LONGEST*1.6||Math.abs(s.y-ground(spot.x,spot.z))>.5){const n=nodes[1]||nodes[0]||spot;Object.assign(s,{x:n.x,z:n.z,y:ground(n.x,n.z),thin:0});}
+   path=road({x:s.x,z:s.z},spot,nodes);let l=0;for(let i=1;i<path.length;i++)l+=path[i].l=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);
+   while(l>LONGEST){const a=path[0],b=path[1],k=Math.min(1,(l-LONGEST)/b.l);l-=k*b.l;s.thin=0;if(k===1)path.shift();else{path[0]={x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k};b.l*=1-k;break;}}
+   path.long=l;path.gone=0;long=clamp(l/2.4,.25,RUN);time=0;trail=[];s.mode='home';},
   // you: {x,z,yaw}, yaw the way you look, so that he stays in the picture.
-  step(dt,you){dt=Math.min(.1,dt);s.way=0;if(s.mode==='desk')return s;if(s.mode==='gone'){s.speed=0;s.thin=Math.max(0,s.thin-dt*3);if(!s.thin)home();return s;}
-   if(s.mode!=='follow'){hop=Math.min(1,hop+dt/long);if(hop<0)return s;s.thin=s.mode==='up'?clamp((1-hop)*4):clamp(hop*5);const h=hop;s.x=from.x+(to.x-from.x)*h;s.z=from.z+(to.z-from.z)*h;s.y=from.y+(to.y-from.y)*h+.2*4*h*(1-h);s.air=Math.sin(Math.PI*h)**.7;s.sit=Math.max(0,s.sit-dt*6);
-    if(hop===1){s.air=0;if(s.mode==='up')home();else{s.mode='follow';s.y=to.y;}}return s;}
+  step(dt,you){dt=Math.min(.1,dt);s.way=0;if(s.mode==='desk')return s;if(s.mode==='there')return s;
+   if(s.mode==='stand'){time+=dt;if(time>STAY){s.mode='drop';time=0;}return s;}
+   if(s.mode==='drop'){time+=dt;s.rear=clamp(1-time/DROP);if(!s.rear)s.mode='follow';return s;}
+   if(s.mode==='rise'){time+=dt;s.speed=0;s.sit=0;s.thin=Math.min(1,s.thin+dt*5);s.rear=clamp(time/RISE);swing(spots().spot.yaw,s.rear===1?1:1-Math.exp(-dt*12));if(s.rear===1)there();return s;}
+   if(s.mode==='home'){time=Math.min(1,time+dt/long);s.sit=Math.max(0,s.sit-dt*6);s.thin=Math.min(1,s.thin+dt*5);const at=time*time*(3-2*time)*path.long;let left=at,i=1;while(i<path.length-1&&left>path[i].l)left-=path[i++].l;const a=path[i-1],b=path[i],k=clamp(left/(b.l||1));
+    s.x=a.x+(b.x-a.x)*k;s.z=a.z+(b.z-a.z)*k;s.y=ground(s.x,s.z);s.way=at-path.gone;path.gone=at;s.speed=dt?s.way/dt:0;if(path.long-at<.3)swing(spots().spot.yaw,1-Math.exp(-dt*12));else face(b.x-a.x,b.z-a.z,dt*1.5);
+    if(time===1){s.mode='rise';time=0;s.speed=0;}return s;}
    // The hole, the doors and the spiral take you somewhere else at once: he comes along.
    if(was&&Math.hypot(you.x-was.x,you.z-was.z)>LEAP){join(you);return s;}
    s.thin=Math.min(1,s.thin+dt*2.5);const fast=was&&dt?Math.hypot(you.x-was.x,you.z-was.z)/dt:0;was={x:you.x,z:you.z};

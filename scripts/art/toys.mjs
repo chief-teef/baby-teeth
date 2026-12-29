@@ -1,4 +1,5 @@
 import {opal} from './opal.mjs';
+import {teethJar} from './teeth.mjs';
 import {paint,random,ramp,strand} from './fur.mjs';
 // Original desk toys, modelled and lit like props.mjs. One unit is 4 art pixels; boxes match `base` in sizes.js.
 import {renderSolid,box,cylinder,sphere,capsule,ellipsoid,torus,extrude,union,blend,cut,intersect,turn,noise} from './render.mjs';
@@ -108,4 +109,4 @@ const tulip=()=>draw('tulip',16,34,{tilt:8,outline:'#2c1a22',parts:[
  {shape:ellipsoid(8,25,0,4.6,.9,4.2),ramp:BARK.slice(0,4),bump:p=>.3*noise(p[0]*3,p[2]*3,2)},
  {gloss:.25,shine:18,shape:intersect(cylinder(8,29,0,4.9,4.4,.4),p=>Math.hypot(p[0]-8,p[2])-(4.9-(p[1]-25)*.17)),ramp:PORCELAIN,paint:p=>Math.abs(p[1]-30-.5*Math.sin(p[0]*2.2))<.35?PORCELAIN.slice(0,4):null},
  {gloss:.25,shape:cut(cylinder(8,25.9,0,5.6,1.25,.4),cylinder(8,24,0,4.5,1.4,.2)),ramp:PORCELAIN.slice(1)}]});
-export const toyArt=async()=>[await jester(),narwhal(),egg(),bear('bear',24,30,1,CHOCOLATE,COCOA,LILAC.slice(0,5),ICE.slice(1)),bear('cub',16,20,.655,LATTE,CREAM.slice(2),MINT.slice(0,5),ROSY.slice(1),1.08),opal(tulip(),{keep:0,lift:.45,turns:4.6,tint:.8,seed:7,where:(x,y,L,a)=>y>24&&a>-.02})];
+export const toyArt=async()=>[await jester(),narwhal(),egg(),bear('bear',24,30,1,CHOCOLATE,COCOA,LILAC.slice(0,5),ICE.slice(1)),bear('cub',16,20,.655,LATTE,CREAM.slice(2),MINT.slice(0,5),ROSY.slice(1),1.08),opal(tulip(),{keep:0,lift:.45,turns:4.6,tint:.8,seed:7,where:(x,y,L,a)=>y>24&&a>-.02}),teethJar()];

@@ -1,7 +1,7 @@
 import {PROPS,worldSize} from './sizes.js';
 // The desk is laid out in book units (see sizes.js) and scaled once, so every object keeps its true size beside the book.
 // This is the far view: the whole desk with room between things. bookView moves the camera in to read.
-export const TOYS=['cat','jester','narwhal','egg','bear','cub','tulip'];
+export const TOYS=['cat','jester','narwhal','egg','bear','cub','tulip','teeth'];
 const BOOK_W=1912,BOOK_H=1280,RAIL=72,WIDE=[3900,2330],TALL=[2400,4300];
 export function deskLayout(width,height){
  const tall=width/height<.95,kinds=Object.keys(PROPS),world=Object.fromEntries(kinds.map(k=>[k,worldSize(k)])),at={},[dw,dh]=tall?TALL:WIDE;let book,paw;
@@ -14,14 +14,14 @@ export function deskLayout(width,height){
   [['jester',60],['tulip',460],['bear',800],['cub',1260],['cat',1620]].forEach(([k,x])=>stand(k,l+x,g*.5+660));
   at.jar=[l+110,g+800];at.grinder=[l+720,g+1040];at.narwhal=[l+1240,g+800];at.hotrod=[l+1890,g+840];at.muscle=[l+1500,g+1290];paw=g+1270;
   book={x:(W-BOOK_W)/2,y:g*1.6+1570};const low=book.y+BOOK_H+g*.6;
-  at.lighter=[l+130,low+150];at.geekbar=[l+500,low+130];at.pipe=[l+990,low+220];at.mp3=[l+1800,low+120];at.ashtray=[l+480,low+840];at.egg=[l+1480,low+970];
+  at.lighter=[l+130,low+150];at.geekbar=[l+500,low+130];at.pipe=[l+990,low+220];at.mp3=[l+1800,low+120];at.ashtray=[l+530,low+840];at.teeth=[l+40,low+760];at.egg=[l+1480,low+970];
  }else{
   const l=sx*.22,r=W-994-sx*.22,g=sy*.4;
   book={x:(W-BOOK_W)/2,y:300+g};const low=book.y+BOOK_H;
   stand('jester',l+90,g+620);stand('tulip',l+580,g+620);stand('bear',l+80,g+1200);stand('cub',l+560,g+1200);
   at.jar=[l+90,low-250];at.grinder=[l+610,low-130];at.hotrod=[l+140,low+500];at.narwhal=[l+640,low+365];
   at.pipe=[book.x+330,low+270];at.cat=[book.x+1070,low+200];
-  at.geekbar=[r+170,g+120];at.lighter=[r+610,g+140];at.egg=[r+30,g+840];at.mp3=[r+500,g+700];at.muscle=[r+80,low+40];at.ashtray=[r-330,low+290];paw=low+400;
+  at.geekbar=[r+170,g+120];at.lighter=[r+610,g+140];at.egg=[r+30,g+790];at.mp3=[r+500,g+700];at.muscle=[r+560,low-40];at.ashtray=[r-330,low+310];at.teeth=[r+40,low-320];paw=low+400;
  }
  const sizes={},positions={};for(const k of kinds){const [w,h]=sizes[k]=world[k].map(v=>v*cam);positions[k]={x:Math.max(2,Math.min(width-w-2,at[k][0]*cam)),y:Math.max(2,Math.min(height-h-4,at[k][1]*cam))};}
  return {scale:cam*2,cam,compact:sizes.mp3[0]<125,positions,sizes,book:{x:book.x*cam,y:book.y*cam},frame:{x:book.x*cam,y:book.y*cam,width:BOOK_W*cam,height:BOOK_H*cam},paw:paw*cam};

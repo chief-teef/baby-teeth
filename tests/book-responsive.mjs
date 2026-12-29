@@ -46,5 +46,5 @@ try{
  const lighter=await page.locator('.desk-lighter').boundingBox(),pipe=await page.locator('.desk-pipe').boundingBox(),propScale=lighter.width/56;
  assert.ok(Math.abs(lighter.x+28*propScale-(pipe.x+pipe.width*.82))<2,'Scaled lighter reaches the pipe horizontally');
  assert.ok(Math.abs(lighter.y+4*propScale-(pipe.y+pipe.height*.35))<2,'Scaled lighter reaches the pipe vertically');
- assert.deepEqual(errors,[]);console.log('PASS separated book, sixteen true-to-scale props that can all be grabbed and reachable controls across ten desktop/tablet/phone/short viewports, plus resize. Chromium only.');
+ assert.deepEqual(errors,[]);console.log('PASS separated book, seventeen true-to-scale props that can all be grabbed and reachable controls across ten desktop/tablet/phone/short viewports, plus resize. Chromium only.');
 }finally{await browser.close();}

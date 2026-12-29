@@ -1372,6 +1372,49 @@
     "sha256": "3333384d86bedc11217518e6bf5a8f7510165e804f9460b9c15e3aaa95873899"
   },
   {
+    "file": "teeth.png",
+    "logicalSize": [
+      112,
+      144
+    ],
+    "sourcePixelSize": [
+      112,
+      144
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "teeth",
+    "license": "CC0-1.0",
+    "source": "Original procedural artwork; scripts/art",
+    "sha256": "1476c8ce46ca0c417146341731721e8172cfccaf7b50296bfca89c3ad47fa8a0"
+  },
+  {
+    "file": "teeth-shadow.png",
+    "logicalSize": null,
+    "sourcePixelSize": [
+      164,
+      196
+    ],
+    "pivot": [
+      0,
+      0
+    ],
+    "attachmentPoint": [
+      0,
+      0
+    ],
+    "layer": "teeth-shadow",
+    "license": "CC0-1.0",
+    "source": "Cast shadow of teeth",
+    "sha256": "835ea275d65370ee686f3acce6b44021cdf5b3c847d7e7da33ba28f8fc503b93"
+  },
+  {
     "file": "lighter-shadow.png",
     "logicalSize": null,
     "sourcePixelSize": [

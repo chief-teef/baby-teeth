@@ -17,6 +17,7 @@ export const PROPS={
  bear:{base:[96,120],cm:7.5,tall:6,mass:1,grip:6},
  cub:{base:[64,80],cm:5,tall:4,mass:.5,grip:5},
  tulip:{base:[64,136],cm:5,tall:7,mass:1.3,grip:6},
+ teeth:{base:[112,144],cm:8.75,tall:10,mass:4,grip:7},
  muscle:{base:[96,40],cm:7.4,tall:2.4,mass:.9,grip:3,roll:true},
  hotrod:{base:[96,40],cm:7.4,tall:2.4,mass:.9,grip:3,roll:true},
  ashtray:{base:[240,117],cm:17,tall:4,mass:7,grip:8},

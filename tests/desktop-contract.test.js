@@ -59,7 +59,7 @@ test('desk toys: figurine and paw sprites ship, and each one stands clear of the
  const {deskLayout,TOYS}=await import('../shared/book/camera.js');
  const manifest=JSON.parse(readFileSync('public/book/manifest.json','utf8')).map(a=>a.file);
  for(const name of [...TOYS,'paw'])assert.ok(manifest.includes(`${name}.png`)&&manifest.includes(`${name}-shadow.png`),name);
- assert.deepEqual(TOYS,['cat','jester','narwhal','egg','bear','cub','tulip']);
+ assert.deepEqual(TOYS,['cat','jester','narwhal','egg','bear','cub','tulip','teeth']);
  // Nothing on the far desk starts out covering anything else, least of all the open book.
  for(const [w,h] of [[1920,1080],[1440,900],[1280,720],[1024,768],[390,844],[320,568],[844,390]]){const {positions,sizes,frame}=deskLayout(w,h),boxes=[...Object.keys(positions).map(k=>[k,positions[k].x,positions[k].y,...sizes[k]]),['book',frame.x,frame.y,frame.width,frame.height]];for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const [a,x,y,aw,ah]=boxes[i],[b,u,v,bw,bh]=boxes[j];assert.ok(x+aw<=u||u+bw<=x||y+ah<=v||v+bh<=y,`${w}x${h}: ${a} is clear of ${b}`);}}
 });

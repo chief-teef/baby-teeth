@@ -31,7 +31,7 @@ const programs=[],together=gl.getExtension('KHR_parallel_shader_compile'),wait=m
 const post=new MessageChannel(),queue=[];post.port1.onmessage=()=>queue.shift()?.();const breath=()=>new Promise(r=>{queue.push(r);post.port2.postMessage(0);});
 async function painted(){const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED)await breath();gl.deleteSync(s);}
 function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;'+COMMON.replace(/vec3 grain\(.*$/s,m=>t===gl.FRAGMENT_SHADER?m:'')+s);gl.compileShader(o);gl.attachShader(p,o);}gl.linkProgram(p);programs.push(p);return p;}
-async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));}
+async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));}
 const walls=program(...WALLS),grass=program(...GRASS),wood=program(...WOOD);
 // Everything has one fixed place and faces the long side, where you sit. deskSolid is the wood; things are what is on it.
 let deskSolid=[],things=[],seat={x:0,z:4,y:1.6},LEFT=0,DEEP=1,BACK=0,solidMesh=null,flatMesh=null,bookMesh=null;const TOP=DESK.h;
@@ -41,7 +41,7 @@ function box(out,[a,b,c],[A,B,C],uv,lit,top){const s=(w,h)=>uv||boards(w,h),k=uv
 // Read the real desk off the page: where each thing was left, how it is turned, and where the closed book lies.
 // A tall window has its own arrangement, which would lie sideways on a wide desk; there the room uses the wide one, lined up on the book.
 function measure(root){const real=deskLayout(root.clientWidth,root.clientHeight),wide=root.clientWidth/root.clientHeight>=.95,W=wide?root.clientWidth:1440,H=wide?root.clientHeight:900,plan=wide?real:deskLayout(W,H),{cam,sizes}=plan,m=UNIT/cam,o=root.getBoundingClientRect(),lip=.012;
- DESK.w=W*m;DEEP=H*m;LEFT=DESK.x-DESK.w/2;BACK=DESK.z-DEEP/2;deskSolid=[];things=[];
+ DESK.w=W*m;DEEP=H*m;chair.slide(0,DEEP);LEFT=DESK.x-DESK.w/2;BACK=DESK.z-DEEP/2;deskSolid=[];things=[];
  const X=px=>LEFT+px*m,Z=px=>BACK+px*m,R=LEFT+DESK.w,F=BACK+DEEP,inset=.05,leg=.075,w=DESK.w+lip*2,d=DEEP+lip*2;
  box(deskSolid,[LEFT-lip,TOP-.045,BACK-lip],[R+lip,TOP,F+lip],null,1,[.5-w/2/TILE,.5-d/TILE,w/TILE,d/(TILE/2)]);box(deskSolid,[LEFT+inset,TOP-.16,BACK+inset],[R-inset,TOP-.045,F-inset],null,.82);
  for(const x of [LEFT+inset,R-inset-leg])for(const z of [BACK+inset,F-inset-leg])box(deskSolid,[x,0,z],[x+leg,TOP-.045,z+leg],null,.9);
@@ -100,7 +100,7 @@ const below=createBelow({gl,program,fill,quad,rnd,you,dark,pit:PIT,beside:()=>({
 // shown: how much of them is there; the mirror always shows them whole, so it has its own (whole).
 let up=0,air=0,lifted=0,shown=0,whole=0,w=1,h=1,grainAt=0,clock=0;
 // What every painter needs to know about this picture.
-function set(p){const u=p.u;gl.useProgram(p);gl.uniform3fv(u.eye,eye);gl.uniform2f(u.size,w,h);gl.uniform1f(u.time,clock);gl.uniform1f(u.grainT,grainAt);gl.uniform3fv(u.R,R);gl.uniform3fv(u.U,U);gl.uniform3fv(u.D,D);gl.uniform2f(u.tanF,tx,ty);gl.uniform2f(u.deskHalf,DESK.w/2,DEEP/2);gl.uniform4f(u.who,you.x,you.z,(part?whole:shown)*(1-air),0);const [a,b]=person.feet;if(u.feet&&b){gl.uniform4f(u.feet,a.x,a.z,b.x,b.z);gl.uniform2f(u.lifts,Math.max(0,1-Math.abs(a.y-a.ground)*5),Math.max(0,1-Math.abs(b.y-b.ground)*5));}}
+function set(p){const u=p.u;gl.useProgram(p);gl.uniform3fv(u.eye,eye);gl.uniform2f(u.size,w,h);gl.uniform1f(u.time,clock);gl.uniform1f(u.grainT,grainAt);gl.uniform3fv(u.R,R);gl.uniform3fv(u.U,U);gl.uniform3fv(u.D,D);gl.uniform2f(u.tanF,tx,ty);gl.uniform2f(u.deskHalf,DESK.w/2,DEEP/2);gl.uniform4f(u.who,you.x,you.z,(part?whole:shown)*(1-air),0);{const c=chair.at;gl.uniform4f(u.perch,c.x,c.z,Math.cos(c.turn),Math.sin(c.turn));}const [a,b]=person.feet;if(u.feet&&b){gl.uniform4f(u.feet,a.x,a.z,b.x,b.z);gl.uniform2f(u.lifts,Math.max(0,1-Math.abs(a.y-a.ground)*5),Math.max(0,1-Math.abs(b.y-b.ground)*5));}}
 // The part of the picture that something flat takes up, given its corners. Too close to tell: all of it.
 function extent(corners){let a=1,b=1,c=-1,d=-1;for(const p of corners){const r=[p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]],f=r[0]*D[0]+r[1]*D[1]+r[2]*D[2];if(f<.12)return ALL;const u=(r[0]*R[0]+r[2]*R[2])/f/tx,v=(r[0]*U[0]+r[1]*U[1]+r[2]*U[2])/f/ty;a=Math.min(a,u);c=Math.max(c,u);b=Math.min(b,v);d=Math.max(d,v);}return [Math.max(a,-1),Math.max(b,-1),Math.min(c,1),Math.min(d,1)];}
 function only([a,b,c,d]){
@@ -128,7 +128,7 @@ function view(here,past,glass){const door=inView(HALF,DOOR.h/2,DOOR.z,1.95);if(p
   // The size of one of its squares in picture points decides how finely it is drawn; a little slack keeps it from flickering between two. While they fill out you can't look closely.
   if(part){seen.push(t);if(t.toy.glass&&lifted>0)glazed.push(t);continue;}
   const px=t.w*t.toy.body.edge*h/(2*ty)/Math.max(.1,Math.hypot(t.x-eye[0],TOP-eye[1],t.up-eye[2]));while(t.fine<2&&px*2**(t.fine+1)<most)t.fine++;while(t.fine&&px*2**t.fine>most*1.2)t.fine--;seen.push(t);if(t.toy.glass&&lifted>0)glazed.push(t);}
- if(here&&inView(DESK.x+CHAIR.x,CHAIR.h/2,DESK.z+DEEP/2+CHAIR.out,.8))chair.draw(set,{near:Math.hypot(eye[0]-DESK.x-CHAIR.x,eye[1]-.8,eye[2]-DESK.z-DEEP/2-CHAIR.out),thick,part});
+ if(here&&inView(chair.at.x,CHAIR.h/2,chair.at.z,.8))chair.draw(set,{near:Math.hypot(eye[0]-chair.at.x,eye[1]-.8,eye[2]-chair.at.z),thick,part});
  if(desk){set(wood);gl.uniform1i(wood.u.deskT,3);gl.uniform1i(wood.u.woodT,4);gl.uniform1f(wood.u.up,lifted);gl.uniform1f(wood.u.flat_,.02+.98*lifted);gl.bindVertexArray(solidMesh.vao);gl.drawArrays(gl.TRIANGLES,0,solidMesh.n);gl.bindVertexArray(bookMesh.vao);gl.drawArrays(gl.TRIANGLES,0,bookMesh.n);}
  if(seen.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,0);gl.enable(gl.CULL_FACE);for(const t of seen){settle(toy,t);gl.bindVertexArray(t.toy.body.vao);paint(t.toy.body,part?2:t.fine);}gl.disable(gl.CULL_FACE);}
  if(glass)mirror.frame(set);
@@ -165,7 +165,7 @@ function carried(dt){const {x,z}=you,done=below.step(dt),how=below.way();dt=Math
  if(how.there||follow.eyes)follow.place(dt,leap||quiet,up);else if(!quiet)follow.watch(dt,up);return false;}
 const gone=mine=>mine!==trip;
 // Shows the journal again at once, whatever was going on up here.
-function restore(){trip++;below.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}
+function restore(){trip++;chair.slide(0,DEEP);below.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}
 function fail(error){if(broken)return;broken=true;restore();onBreak(error);}
 async function getUp(){if(busy||!seated||broken)return;busy=true;const mine=++trip;root.inert=true;onChange();try{
  if(scene.controller.state!=='closed'){await scene.close();for(let i=0;i<30&&scene.controller.state!=='closed'&&!gone(mine);i++)await wait(60);}
@@ -181,7 +181,7 @@ async function arrived(){const mine=trip;if(!seated){busy=false;onChange();retur
  root.style.visibility='';await wait(30);if(gone(mine))return;canvas.classList.remove('shown');await wait(calm?20:320);if(!gone(mine))restore();}
 const near=()=>Math.hypot(Math.max(0,Math.abs(you.x-DESK.x)-DESK.w/2),Math.max(0,Math.abs(you.z-DESK.z)-DEEP/2))<1;
 function walk(dt){
- if(rise<1){rise=Math.min(1,rise+dt/2.3);const a=soft(rise),head=soft(seated?Math.min(1,rise*2.2):Math.max(0,rise*2-1));for(const k of ['x','y','z','yaw'])cam[k]=from[k]+(to[k]-from[k])*a;const look=atDesk(cam);cam.pitch=seated?from.pitch+(look-from.pitch)*head:look+(to.pitch-look)*head;lifted=seated?1-soft(Math.max(0,rise*2-1)):soft(Math.min(1,rise*2));
+ if(rise<1){rise=Math.min(1,rise+dt/2.3);const a=soft(rise),head=soft(seated?Math.min(1,rise*2.2):Math.max(0,rise*2-1));for(const k of ['x','y','z','yaw'])cam[k]=from[k]+(to[k]-from[k])*a;const look=atDesk(cam);cam.pitch=seated?from.pitch+(look-from.pitch)*head:look+(to.pitch-look)*head;lifted=seated?1-soft(Math.max(0,rise*2-1)):soft(Math.min(1,rise*2));if(seated)chair.slide(rise,DEEP,seat.x-DESK.x);
   // They appear once you are past them, and are gone well before you sit.
   shown=(seated?1-soft(Math.min(1,rise*3.3)):cam.z>you.z?1:0)*(follow.within&&!seated?0:Math.min(soft(Math.min(1,Math.max(0,Math.hypot(cam.x-you.x,cam.z-you.z)/.7-.7))),seated?shown||0:1));
   // In the mirror they stand there before you look up, and are gone once you look down.
@@ -230,4 +230,4 @@ let later;addEventListener('resize',()=>{clearTimeout(later);later=setTimeout(()
 const state=()=>({eyes:follow.eyes,shown,far:follow.far,seated,busy,rise,lifted,running,near:close,spot,thick,sharp,level,pace});
 const size=()=>({w:DESK.w,d:DEEP});
 const list=()=>things.map(t=>({n:t.n,x:t.x,z:t.up??t.z,w:t.w,h:t.h,a:t.a}));
-return {getUp,sitDown,jump,state,size,list,you,cam,person:person.state,look(){follow.toggle();return follow.eyes;},walk,draw,castle:castle.moves,below:below.moves,ground,hold(on){hold=on;}};}
+return {getUp,sitDown,jump,state,size,list,you,cam,person:person.state,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,castle:castle.moves,below:below.moves,ground,hold(on){hold=on;}};}

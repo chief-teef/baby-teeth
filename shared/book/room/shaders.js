@@ -11,9 +11,7 @@ export const DOOR={z:11,half:1.2,h:2.9,deep:.25};
 // One light: high on the left, a little behind the desk, where the painted sky is brightest. SLOPE is how far a shadow falls for each meter of height.
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
 const f=n=>n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,v2=a=>`vec2(${a.map(f)})`,RUN=Math.hypot(...SLOPE);
-// A direction on the floor as the chair sees it.
-const seen=(x,z)=>{const c=Math.cos(CHAIR.turn),s=Math.sin(CHAIR.turn);return [x*c-z*s,x*s+z*c];};
-export const COMMON=`uniform vec3 eye;uniform vec2 size;uniform float time,grainT;uniform highp sampler2D grainS;uniform sampler2D lawnS,windS;uniform vec2 deskHalf;uniform vec4 who;
+export const COMMON=`uniform vec3 eye;uniform vec2 size;uniform float time,grainT;uniform highp sampler2D grainS;uniform sampler2D lawnS,windS;uniform vec2 deskHalf;uniform vec4 who,perch;
 const vec3 SUN=${v3(SUN)};const vec2 SLOPE=${v2(SLOPE)},DESK=${v2([DESK.x,DESK.z])};
 // The room stays bright around you; further on the light gives out, to a murky teal and then a dim slate, never black.
 float fogged(float d){return 1.-exp(-max(0.,d-9.)/27.);}vec3 gloom(float f){return mix(vec3(.38,.48,.49),vec3(.225,.235,.3),smoothstep(.45,.97,f));}
@@ -22,11 +20,10 @@ vec3 grassHaze(vec3 c,float d){float f=fogged(d);return mix(mix(c,vec3(.29,.12,.
 vec3 grade(vec3 c){c=min(c,1.);return mix(c,c*c*(3.-2.*c),.28);}
 // x: gust, y: how much light the drifting shade lets through. Both ride the same wind.
 vec2 wind(vec2 p){vec2 w=textureLod(windS,vec2(p.x-time*1.75,p.y+time*.35)/${f(WIND)},0.).rg;return vec2(w.x,mix(.3,1.,smoothstep(.3,.56,w.y)));}
-// The chair's middle, a direction as the chair sees it (z is where it faces), and how much light gets past its seat and its back to a point.
-vec2 chairAt(){return DESK+vec2(${f(CHAIR.x)},deskHalf.y+${f(CHAIR.out)});}
-vec2 seated(vec2 d){return vec2(d.x*${f(Math.cos(CHAIR.turn))}-d.y*${f(Math.sin(CHAIR.turn))},d.x*${f(Math.sin(CHAIR.turn))}+d.y*${f(Math.cos(CHAIR.turn))});}
-const vec2 LEAN=${v2(seen(SUN[0],SUN[2]))};
-float perched(vec3 p){vec2 q=seated(p.xz-chairAt());float h=${f(CHAIR.seat-.09)}-p.y,t=(${f(CHAIR.back-.03)}-q.y)/LEAN.y,a=0.,b=0.;
+// perch: where the chair is right now and the cosine and sine of its turn (chair.js moves it). The chair's middle, a direction as the chair sees it (z is where it faces), and how much light gets past its seat and its back to a point.
+vec2 chairAt(){return perch.xy;}
+vec2 seated(vec2 d){return vec2(d.x*perch.z-d.y*perch.w,d.x*perch.w+d.y*perch.z);}
+float perched(vec3 p){vec2 q=seated(p.xz-chairAt()),LEAN=seated(SUN.xz);if(abs(LEAN.y)<.02)LEAN.y=.02;float h=${f(CHAIR.seat-.09)}-p.y,t=(${f(CHAIR.back-.03)}-q.y)/LEAN.y,a=0.,b=0.;
  if(h>0.){vec2 s=vec2(.02+.16*h),k=smoothstep(-s,s,vec2(.37,.3)-abs(q+LEAN*h/SUN.y));a=k.x*k.y;}
  if(t>.12){vec2 s=vec2(.02+.1*t),k=smoothstep(-s,s,vec2(.31,.4)-abs(vec2(q.x+LEAN.x*t,p.y+SUN.y*t-.84)));b=k.x*k.y*smoothstep(.12,.24,t);}
  return 1.-.92*max(a,b);}

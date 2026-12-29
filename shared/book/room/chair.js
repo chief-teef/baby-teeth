@@ -1,12 +1,13 @@
 // The chair at the desk, after the author's own: a big pink fleece chair in fat stitched pads, two deep at the back and the arms, on a chrome star with wheels.
-// Its place, turn and size are CHAIR in shaders.js, which also throws its shadow (perched) and keeps the grass low under it.
+// Its resting place, turn and size are CHAIR in shaders.js, which also throws its shadow (perched) and keeps the grass low under it.
+// As you sit down it rolls in front of the desk and swivels around to slide in under you (slide below).
 // Built as the chair sees itself: x to its left, y up, z the way it faces.
-import {CHAIR} from './shaders.js';
+import {CHAIR,DESK} from './shaders.js';
 const TAU=Math.PI*2,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},f=n=>n.toFixed(4);
-const C=Math.cos(CHAIR.turn),S=Math.sin(CHAIR.turn);
 // Its shade is worked out at the corners, since the fleece covers every spot many times. The fleece is drawn as a stack of thin skins, each a little further out and with more holes than the one below. pile: how far out, 0 to 1.
-const PROGRAM=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec2 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform float pile;out vec3 at,side,own,flat_;out vec2 q;out float far,lamp;
-vec3 out_(vec3 p){return vec3(p.x*${f(C)}+p.z*${f(S)},p.y,p.z*${f(C)}-p.x*${f(S)});}
+const PROGRAM=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec2 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform float pile;uniform vec2 star;out vec3 at,side,own,flat_;out vec2 q;out float far,lamp;
+// The seat swivels on its post; the star with the wheels below turns by itself (star).
+vec3 out_(vec3 p){vec2 t=v.y<.215?star:perch.zw;return vec3(p.x*t.x+p.z*t.y,p.y,p.z*t.x-p.x*t.y);}
 void main(){own=v;flat_=abs(n);q=a;at=out_(v+n*(a.y<.5?pile*.026*(1.-.55*a.x):0.));at.xz+=chairAt();lamp=past(at);side=out_(n);vec3 r=at-eye;float z=dot(r,D);far=length(r);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`,
 `in vec3 at,side,own,flat_;in vec2 q;in float far,lamp;out vec4 o;uniform float pile,skins;uniform sampler2D fleeceT;
 // The curls of the fleece: height, and the light on them.
@@ -85,8 +86,14 @@ for(let k=0;k<5;k++){const a=k*TAU/5+.3,c=Math.cos(a),s=Math.sin(a),go=(r,y,...w
  tube([[hub[0]-x*.02,.066,hub[2]-z*.02,1e-4],[hub[0]-x*.02,.066,hub[2]-z*.02,.02,.008],[hub[0]+x*.02,.066,hub[2]+z*.02,.02,.008],[hub[0]+x*.02,.066,hub[2]+z*.02,1e-4]],BLACK,even(10));}
 const vao=gl.createVertexArray(),n=idx.length;gl.bindVertexArray(vao);fill(pts);[[3,0],[3,12],[2,24]].forEach(([size,at],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,32,at);});
 gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW);gl.bindVertexArray(null);pts=idx=null;
-return {tris:n/3,
+// at: where it is now. slide(k): how far you are in sitting down, 0 to 1; 0 is its resting place. middle: where you sit along the desk.
+const at={x:0,z:0,turn:0,star:0};
+return {tris:n/3,at,
+ slide(k,deep,middle=0){const go=smooth(.03,.56,k),spin=smooth(.05,.64,k);
+  // It swings out a little on the way, so nothing of it touches the desk while it turns, and comes in once it faces the desk.
+  at.x=DESK.x+mix(CHAIR.x,middle,go);at.z=DESK.z+deep/2+mix(CHAIR.out,.4,smooth(.45,.75,k))+.2*Math.sin(Math.PI*smooth(.03,.75,k));
+  at.turn=mix(CHAIR.turn,Math.PI,spin);at.star=CHAIR.turn+1.1*go;},
  // near: how far off you are. The fleece gets its skins only up close; in the mirror and from afar one is enough.
- draw(set,{near,thick,part}){set(p);gl.uniform1i(p.u.fleeceT,12);gl.bindVertexArray(vao);const skins=part||near>6?1:Math.max(3,Math.round((near<2?14:near<3.2?9:6)*Math.min(1,thick+.1)));gl.uniform1f(p.u.skins,skins);
+ draw(set,{near,thick,part}){set(p);gl.uniform1i(p.u.fleeceT,12);gl.uniform2f(p.u.star,Math.cos(at.star),Math.sin(at.star));gl.bindVertexArray(vao);const skins=part||near>6?1:Math.max(3,Math.round((near<2?14:near<3.2?9:6)*Math.min(1,thick+.1)));gl.uniform1f(p.u.skins,skins);
   // The outermost first: what it covers is not painted again.
   for(let i=skins-1;i>0;i--){gl.uniform1f(p.u.pile,i/(skins-1));gl.drawElements(gl.TRIANGLES,pads,gl.UNSIGNED_INT,0);}gl.uniform1f(p.u.pile,skins>1?0:.45);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,0);}};}

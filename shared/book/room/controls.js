@@ -1,6 +1,7 @@
 // Everything that moves you once you are up: keys, the mouse, touch, walking and bumping into the desk.
 import {DESK} from './shaders.js';
 import {within,BOX,PIT} from './castle.js';
+import {SOLID} from './below.js';
 // Metres and radians per second, how quickly each settles (per second), and radians per point of mouse or finger.
 const WALK=2.5,RUN=4.8,TURN=1.9,START=25,STOP=35,MOUSE=.0024,FINGER=.005;
 // seated(): are you at the desk; depth(): how deep the desk is; sitDown and hint are called from here.
@@ -46,6 +47,8 @@ const ease=(v,want,rate,dt)=>{const k=Math.exp(-dt*rate);return [want+(v-want)*k
 return {
  reset(){release();ahead=side=spin=lookX=lookY=sway=you.vx=you.vz=0;},
  release,
+ // Stops you and lets go of the keys, but keeps the mouse: for when something else moves you for a moment.
+ pause(){live=false;letGo();keys.clear();ahead=side=spin=lookX=lookY=sway=you.vx=you.vz=0;},
  // One step in time. Returns how much your head sways, 0 to 1.
  step(dt){live=true;dt=Math.min(.1,dt);
  const f=on('KeyW','ArrowUp')-on('KeyS','ArrowDown'),s=on('KeyD')-on('KeyA'),turn=on('ArrowRight','KeyE')-on('ArrowLeft','KeyQ'),v=(on('ShiftLeft','ShiftRight')?RUN:WALK)/(Math.hypot(f,s)||1),rate=f||s?START:STOP;
@@ -53,8 +56,8 @@ return {
  you.yaw+=lookX+turned;you.pitch=Math.max(-1.1,Math.min(1.1,you.pitch+lookY));lookX=lookY=0;
  const mid=you.yaw-turned/2,S=Math.sin(mid),C=Math.cos(mid),X=you.x+S*df+C*ds,Z=you.z-C*df+S*ds;
  let [x,z]=within(X,Z);
- // You slide along the desk and the bounce house instead of through them.
- for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},BOX]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
+ // You slide along the desk, the bounce house, the door on the hill and its clock instead of through them.
+ for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},BOX,...SOLID]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
  const hitX=x!==X,hitZ=z!==Z;
  // The hole in the floor stops you at its rim, and you slide around it.
  let rx=0,rz=0;{const a=(x-PIT.x)/PIT.a,b=(z-PIT.z)/PIT.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=PIT.x+(l?a/k:-1)*PIT.a;z=PIT.z+b/k*PIT.b;rx=(l?a:-1)/PIT.a;rz=b/PIT.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}

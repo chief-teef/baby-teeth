@@ -11,7 +11,7 @@ void main(){vec2 root=a.xy;
  vec4 m=textureLod(lawnS,root/${LAWN}.,0.);vec2 w=wind(root);
  // Nothing grows wild in the doorway.
  float wild=exp(-rim*1.9)*(root.x>0.?smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.)):1.),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.8,dist);
- float push=smoothstep(.3,.85,w.x),blow=.08+.66*push+.08*sin(time*1.17+root.x*.9+root.y*.5)+(.03+.07*push)*sin(time*(3.+b.w*2.4)+b.w*40.);
+ float push=smoothstep(.3,.85,w.x),blow=.16+.6*push+.13*sin(root.x*1.05+root.y*.45-time*1.9+2.*m.r)+(.05+.06*push)*sin(time*(3.+b.w*2.4)+b.w*40.);
  vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*1.1*exp(-dist*dist*2.6);float bend=min(length(lean),1.45),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
  vec3 p=vec3(root.x,0,root.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t;vec3 side=normalize(R+.55*vec3(cos(a.w*3.),0,sin(a.w*3.)));p+=side*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);
  vec3 r=p-eye;float z=dot(r,D),far=length(r);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);

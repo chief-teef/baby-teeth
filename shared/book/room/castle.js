@@ -1,11 +1,12 @@
 // The first room off the endless one: a doorway in the right-hand wall, a hall, and the bounce house behind a hole in the floor.
 // Everything follows the author's picture: glitched teal and purple walls, a purple floor under a net of neon, a flat teal ceiling.
 import {HALF,DOOR} from './shaders.js';
+import {UNDER,isBelow} from './below.js';
 const f=n=>n.toFixed(4),Z=DOOR.z,IN=HALF+DOOR.deep;
 // Metres. The hall and the room run away from the doorway along x, with the doorway's middle as their middle.
 const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
 // Where you can stand: boxes that overlap where one leads into the next (x from, to, z from, to). Then what is in the way.
-const ZONES=[[-HALF+.7,HALF-.7,.8,Infinity],[HALF-.8,IN+.4,Z-DOOR.half+.3,Z+DOOR.half-.3],[IN+.35,HALL.x1+.45,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x0+.35,ROOM.x1-.35,Z-ROOM.half+.35,Z+ROOM.half-.35]];
+const ZONES=[[-HALF+.7,HALF-.7,.8,Infinity],[HALF-.8,IN+.4,Z-DOOR.half+.3,Z+DOOR.half-.3],[IN+.35,HALL.x1+.45,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x0+.35,ROOM.x1-.35,Z-ROOM.half+.35,Z+ROOM.half-.35],UNDER];
 export const BOX={x:CASTLE.x,z:Z,bx:CASTLE.hx+.3,bz:CASTLE.hz+.3},PIT={x:HOLE.x,z:Z,a:HOLE.a+.2,b:HOLE.b+.2};
 // The nearest place to x, z where you can stand.
 export function within(x,z){let best=null,least=Infinity;for(const [a,b,c,d] of ZONES){const X=Math.max(a,Math.min(b,x)),Y=Math.max(c,Math.min(d,z)),far=(X-x)**2+(Y-z)**2;if(far<least){least=far;best=[X,Y];}}return best;}
@@ -72,10 +73,11 @@ void main(){${THROUGH.replaceAll('at.x','pos.x').replaceAll('at-eye','pos-eye')}
  else if(kind==1){vec2 m=q;c=mix(vec3(.2,.34,.63),vec3(.24,.42,.68),smoothstep(-.9,.9,m.x));c=mix(c,vec3(.13,.28,.5),smoothstep(1.55,1.95,m.y));c=mix(c,vec3(.36,.38,.66),blob(m,vec2(-.62,1.1),vec2(.3,.75))*.7);
   c=mix(c,vec3(.6,.58,.66),blob(m,vec2(-.42,1.42),vec2(.36,.17))*.8);c=mix(c,vec3(.5,.66,.68),blob(m,vec2(.4,1.42),vec2(.36,.17))*.85);c=mix(c,vec3(.8,.78,.74),blob(m,vec2(-.74,.48),vec2(.15,.27))*.95);c=mix(c,vec3(.78,.64,.72),blob(m,vec2(.74,.45),vec2(.16,.25))*.9);
   float u=abs(q.x);sewn=min(min(abs(u-${f(SEAMS[0])}),abs(u-${f(SEAMS[1])})),abs(1.-u));if(!front)sewn=min(sewn,abs(u-${f(INNER)}));sewn*=1.7;along=at.y;
-  // The door is a spiral with pieces of it knocked out of place. It only faces the hall.
+  // The door is a spiral with pieces of it knocked out of place. It only faces the hall. It turns like a drain: the lines run inwards,
+  // a brighter ring is swallowed every few seconds, the edge wavers, and other pieces get knocked loose.
   if(front){vec2 d=vec2(at.z-${f(Z)},at.y-1.38);float r=length(d),w=max(fwidth(d.x),fwidth(d.y))+1e-4,out_=d.y>0.?r:max(abs(d.x),r*.86),inside=1.-smoothstep(.72-w,.72+w,out_);flatter=1.-smoothstep(.72,.8,out_);c*=1.-.35*(1.-smoothstep(.7,.95,out_));
-   if(inside>0.){vec2 cell=floor(d*vec2(17.,34.));vec4 z=texelFetch(grainS,ivec2(cell+floor(time*1.6)*0.+vec2(90.,120.))&255,0);float torn=step(.78,z.r)*step(.1,r),a=atan(d.y,d.x)/6.28318,t=r/.092-a-time*.05+torn*(z.g-.5)*.9,fw=max(length(vec2(dFdx(r),dFdy(r)))/.092+.16*w/max(r,.02),.001),l=abs(fract(t)-.5)*2.,line=smoothstep(.56-fw,.56+fw,l);
-    line=mix(line,.42,smoothstep(.6,1.6,fw));vec3 lit=mix(vec3(.83,.76,.88),vec3(.86,.5,.86),step(.62,z.b)*.75);vec3 dark=mix(vec3(.23,.27,.58),vec3(.34,.24,.6),z.a);c=mix(c,mix(dark,lit,line),inside);}}
+   if(inside>0.){vec2 cell=floor(d*vec2(17.,34.));vec4 z=texelFetch(grainS,ivec2(cell+floor(time*2.)*vec2(37.,61.)+vec2(90.,120.))&255,0);float torn=step(.78,z.r)*step(.1,r),a=atan(d.y,d.x)/6.28318,sway=.16*sin(a*18.85+time*1.7)*smoothstep(.05,.5,r)+.3*sin(time*.9-r*5.),t=r/.092-a+time*.75+sway+torn*(z.g-.5)*.9,fw=max(length(vec2(dFdx(r),dFdy(r)))/.092+.16*w/max(r,.02),.001),l=abs(fract(t)-.5)*2.,line=smoothstep(.56-fw,.56+fw,l);
+    line=mix(line,.42,smoothstep(.6,1.6,fw));vec3 lit=mix(vec3(.83,.76,.88),vec3(.86,.5,.86),step(.62,z.b)*.75);vec3 dark=mix(vec3(.23,.27,.58),vec3(.34,.24,.6),z.a);float wave=pow(.5+.5*sin(r*7.+time*2.1),6.);vec3 swirl=mix(dark,lit,line);swirl=mix(swirl,swirl*vec3(1.2,.95,1.3)+vec3(.12,.0,.16),wave);swirl*=mix(.4,1.,smoothstep(.0,.3,r+.04*sin(time*1.3)));c=mix(c,swirl,inside);}}
   c*=1.-.45*exp(-max(at.y-.86,0.)*5.);c*=1.-.5*exp(-max(2.44-at.y,0.)*6.)*(1.-flatter);}
  else if(kind==2){c=mix(vec3(.13,.42,.8),vec3(.24,.68,.97),smoothstep(-.05,.75,1.-abs(k+.15)*1.6));c=mix(c,vec3(.45,.8,.98),smoothstep(.75,1.,1.-abs(k+.3)*2.)*.5);c*=1.-.5*exp(-max(at.y-.84,0.)*4.);c=mix(c,vec3(.12,.3,.55),smoothstep(2.35,2.62,at.y)*.6);sewn=abs(fract(at.y/.535)-.5)*.535;along=q.x*1.1;}
  else if(kind==6){c=mix(vec3(.12,.36,.66),vec3(.22,.6,.88),smoothstep(-.8,.7,n.y+.4*face));c*=1.-.3*smoothstep(.45,1.,q.y)-.25*smoothstep(-.3,-1.,q.y);sewn=abs(fract(q.x)-.5)*.85;along=q.y*.35;}
@@ -97,7 +99,7 @@ void main(){${THROUGH.replaceAll('at.x','pos.x').replaceAll('at-eye','pos-eye')}
  // The room's neon on it: pink from the floor, blue from one wall, violet from the other. The spiral gives light of its own.
  vec3 own=c;c*=.86;float low=exp(-max(at.y,0.)*.55);c+=vec3(1.,.06,.8)*(.5-.5*b.y)*(.12+.75*low)*.42+vec3(.02,.7,1.)*pow(max(0.,b.z),1.5)*.3+vec3(.55,.1,1.)*pow(max(0.,-b.z),1.5)*.36;c+=(vec3(1.,.1,.85)*pow(max(0.,-r.y),3.)+vec3(.1,.85,1.)*smoothstep(.8,.97,abs(r.z)))*.28*(1.-flatter);
  if(kind==0)c=mix(c,max(c,dye*1.1),smoothstep(.55,.85,dye.r)*.9);else if(kind>2&&kind<6)c=mix(c,own*1.08,.45);
- if(front&&kind==1){float d=length(vec2(at.z-${f(Z)},max(at.y-1.38,0.)));c+=vec3(.85,.25,1.)*exp(-max(d-.72,0.)*4.5)*.34*(1.-flatter);c=mix(c,own*own*1.55+vec3(.1,.0,.16),flatter);}
+ if(front&&kind==1){float d=length(vec2(at.z-${f(Z)},max(at.y-1.38,0.)));c+=vec3(.85,.25,1.)*exp(-max(d-.72,0.)*(4.5-.9*sin(time*2.1)))*(.38+.1*sin(time*2.1))*(1.-flatter);c=mix(c,own*own*1.55+vec3(.1,.0,.16),flatter);}
  c=mix(c,gloom(away),away);o=vec4(grain(c,.04),1);}`];
 // The walls' noise, painted once by the graphics chip: thin streaks, specks, and blocks of wrong color in drifts. 16 m by 6.6 m, joins up sideways.
 const GLITCH=['layout(location=0) in vec2 v;void main(){gl_Position=vec4(v,0,1);}',`out vec4 o;
@@ -157,7 +159,7 @@ export function createCastle({gl,program,fill,linked}){const outside=program(...
    const dx=you.x-CASTLE.x,dz=you.z-Z,far=Math.hypot(Math.max(0,Math.abs(dx)-BOX.bx),Math.max(0,Math.abs(dz)-BOX.bz)),touch=far<.03;near+=(Math.max(0,Math.min(1,(2.9-far)/2.1))-near)*(1-Math.exp(-dt*2.2));if(near<.001&&!touch)near=0;
    if(touch){at[0]=CASTLE.x+Math.max(-CASTLE.hx+.2,Math.min(CASTLE.hx-.2,dx));at[1]=Z+Math.max(-CASTLE.hz+.2,Math.min(CASTLE.hz-.2,dz));if(!touched){const l=Math.hypot(dx,dz)||1,k=.35+quick*.3;squash.v-=.42*k;leanX.v-=dx/l*.3*k;leanZ.v-=dz/l*.3*k;}}
    // Your weight, and a little more with each step.
-   const on=Math.max(0,Math.min(1,(you.x-ROOM.x0+.1)/.8)),load=on*(.05+.06*Math.max(0,-Math.sin(you.step*7))*Math.min(1,Math.hypot(you.vx,you.vz)/2.5));foot[0]=you.x;foot[1]=you.z;
+   const on=isBelow(you.x)?0:Math.max(0,Math.min(1,(you.x-ROOM.x0+.1)/.8)),load=on*(.05+.06*Math.max(0,-Math.sin(you.step*7))*Math.min(1,Math.hypot(you.vx,you.vz)/2.5));foot[0]=you.x;foot[1]=you.z;
    touched=touch;if(!touch)quick=Math.hypot(you.vx,you.vz);clock+=dt;for(let i=0;i<4;i++){const h=dt/4;pull(floor,load,130,6,h);pull(dip,touch?1:0,85,5,h);pull(squash,0,150,2.4,h);pull(leanX,0,62,1.7,h);pull(leanZ,0,62,1.7,h);}},
   rim(){gl.bindVertexArray(rim);gl.drawArrays(gl.TRIANGLES,0,18);},
   async paint(quad){await linked(noise);const W=2048,H=1024,map=gl.createTexture(),fb=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,map);gl.texStorage2D(gl.TEXTURE_2D,12,gl.RGBA8,W,H);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);

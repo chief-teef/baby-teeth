@@ -1,5 +1,5 @@
 // The second room off the endless one, across from the bounce house: a tiled hall and room after the author's picture, with a glittering floor,
-// a path of glowing stars to the door marked EXIT, fish lying on the floor, bubbles in the air, and one special fish floating in the biggest bubble.
+// a path of glowing stars from the hallway to the door marked EXIT, fish lying on the floor, bubbles in the air, and one special fish floating in the biggest bubble.
 // Everything lies at negative x. The fish are the author's own drawings (fish.webp, scripts/room/fish.mjs). Nobody can go through the exit yet.
 import {HALF,DOOR} from './shaders.js';
 import {IN,HALL,ROOM,EXIT,END} from './exit.js';
@@ -10,7 +10,9 @@ export const isSoap=x=>x<-HALF;
 export const SOAPZONES=[[-IN-.4,-HALF+.8,Z-DOOR.half+.3,Z+DOOR.half-.3],[HALL.x1-.45,-IN-.35,Z-HALL.half+.35,Z+HALL.half-.35],[ROOM.x1+.35,ROOM.x0-.35,Z-ROOM.half+.35,END-.35]];
 export function clearSoap(x,y,z){const m=.2,w=Math.abs(z-Z);if(y<.22||y<GIRL.h+.1&&Math.hypot(x-GIRL.x,z-GIRL.z)<GIRL.r)return false;return x>-IN-m-.05&&w<DOOR.half-m&&y<DOOR.h-m||x<HALL.x0-m&&x>HALL.x1-m-.05&&w<HALL.half-m&&y<HALL.h-m||x<ROOM.x0-m&&x>ROOM.x1+m&&w<ROOM.half-m&&y<ROOM.h-m;}
 // Where each fish is in fish.webp (left, top, width, height), and how thick it is for its length.
-const FISH={herring:[8,8,616,234,.085],long:[8,330,687,139,.05],short:[8,560,403,181,.1],disc:[440,540,526,425,.12],girl:[8,1030,423,403,.24]};
+const FISH={herring:[8,8,616,234,.085],long:[8,330,687,139,.05],short:[8,560,403,181,.1],disc:[440,540,526,425,.12],girl:[8,1030,423,403,.24],tail:[712,8,300,360,.035]};
+// The special fish's tail grows out of the end of its body: where its corner is on the body's drawing. Both hang from the middle of the two together (SHIFT).
+const TAIL=[468,26],SHIFT=.2;
 // kind, x, z, length, turn. All of them lie clear of the way to the exit.
 const LYING=[['herring',-17.6,Z-1.75,0.92,.35],['long',-18.7,Z+2.7,0.73,-.5],['short',-20.6,Z-.95,0.47,1.9],['long',-22.4,Z-3.1,0.83,2.7],['herring',-25.3,Z+.7,0.83,-2.2],['short',-16.7,Z+3.9,0.50,.9],['short',-19.4,Z-3.9,0.45,-.7],['long',-26.1,Z-2.1,0.68,1.2],['short',-21.4,Z+4.1,0.52,3.4],['herring',-24.2,Z-4.2,0.87,.1],['short',-26.4,Z+3.6,0.42,-1.2],['long',-12.4,Z-.95,0.59,.25]];
 const VIEW='uniform vec3 R,U,D;uniform vec2 tanF;vec4 seen(vec3 p){vec3 r=p-eye;float z=dot(r,D);return vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}';
@@ -63,17 +65,17 @@ float star(vec2 p,float r,float rf){const vec2 a=vec2(.809016994,-.587785252),b=
 void main(){${THROUGH}
  if(k.x<.5){float a=exp(-dot(q,q)*3.2)*.5*(1.-smoothstep(.8,1.,length(q)));o=vec4(vec3(.24,.27,.60)*a,a)*(1.-away);return;}
  // The light runs along the path towards the exit.
- float beat=.8+.2*sin(time*1.5-k.z*16.)+.08*sin(time*.7+k.z*90.);
- if(k.x<1.5){float a=exp(-dot(q,q)*3.4)*(1.-smoothstep(.75,1.,length(q)))*.62*beat;o=vec4(vec3(.97,.97,1.)*a,a)*(1.-away);return;}
- vec3 c=k.y<.5?vec3(1.,.72,.45):k.y<1.5?vec3(1.,.22,.92):k.y<2.5?vec3(.62,.42,1.):k.y<3.5?vec3(1.,.88,.08):k.y<4.5?vec3(.45,.8,1.):vec3(1.,.38,.66);
- vec2 p=q*2.1;p+=.045*sin(p.yx*4.+k.z*50.);float d=star(p,1.,k.x>3.5?.52:.46),aa=fwidth(d)+1e-4,glow=exp(-max(d,0.)*3.6)*(1.-smoothstep(.85,1.,length(q))),fill,line;
- if(k.x<2.5){line=1.-smoothstep(.045,.06+aa,abs(d+.03));fill=.42;}// an outline, its color inside
+ float beat=.84+.2*sin(time*1.5-k.z*16.)+.08*sin(time*.7+k.z*90.);
+ vec3 c=k.y<.5?vec3(1.,.66,.36):k.y<1.5?vec3(1.,.2,.92):k.y<2.5?vec3(.60,.38,1.):k.y<3.5?vec3(1.,.86,.10):k.y<4.5?vec3(.40,.78,1.):vec3(1.,.34,.66);
+ if(k.x<1.5){float a=exp(-dot(q,q)*3.)*(1.-smoothstep(.7,1.,length(q)))*.8*beat;o=vec4(mix(c,vec3(1.),.72)*a,a*.8)*(1.-away);return;}
+ vec2 p=q*3.3;p+=.045*sin(p.yx*4.+k.z*50.);float d=star(p,1.,k.x>3.5?.52:.46),aa=fwidth(d)+1e-4,glow=(exp(-max(d,0.)*4.2)*.75+exp(-max(d,0.)*1.5)*.5)*(1.-smoothstep(.55,1.,length(q))),fill,line;
+ if(k.x<2.5){line=1.-smoothstep(.045,.06+aa,abs(d+.03));fill=.55;}// an outline, its color inside
  else if(k.x<3.5){line=(1.-smoothstep(-.02,aa,d))*smoothstep(.0,aa+.03,star(p,.36,.5));fill=.9;}// white, with a small star left open
  else{line=1.-smoothstep(-.02,aa,d);fill=1.;}
- float a=min(1.,glow*.8*beat);vec3 l=c*a;float in_=(1.-smoothstep(0.,aa,d))*fill*.7;l=mix(l,mix(c,vec3(1),.35),in_);a=mix(a,1.,in_);l=mix(l,vec3(1.),line*(.86+.14*beat));a=mix(a,1.,line*(.86+.14*beat));o=vec4(l,a)*(1.-away);}`];
+ float a=min(1.,glow*beat);vec3 l=mix(c,vec3(1.),.22*a)*a;a*=.82;float in_=(1.-smoothstep(0.,aa,d))*fill*.7;l=mix(l,mix(c,vec3(1),.35),in_);a=mix(a,1.,in_);l=mix(l,vec3(1.),line*(.86+.14*beat));a=mix(a,1.,line*(.86+.14*beat));o=vec4(l,a)*(1.-away);}`];
 // A fish. foot: its middle, turn_: which way it lies, wide: its length, lie: 0 on the floor, 1 swimming in its bubble. v: along it, down it, thickness (minus: its far side).
 const SCALES=[`layout(location=0) in vec3 v;layout(location=1) in vec2 a;${VIEW}uniform sampler2D fishT;uniform vec3 foot;uniform float turn_,wide,lie;out vec3 at;out vec2 q;flat out float side,thick;
-void main(){q=a;side=sign(v.z);thick=abs(v.z);float C=cos(turn_),S=sin(turn_),h=max(0.,textureLod(fishT,a,0.).a-.25)*1.333*v.z;vec3 p;if(lie<.5)p=vec3(v.x*C-v.y*S,h,v.x*S+v.y*C)*wide+vec3(0,.006,0);else{float w=lie<1.5?v.x+.5:0.,tail=sin(time*1.15-w*2.6)*.09*w*w;p=vec3(v.x,-v.y,(lie<1.5?h:h*mix(.42,1.,smoothstep(-.52,-.12,v.x)))+tail)*wide;p=vec3(p.x*C-p.z*S,p.y,p.x*S+p.z*C);}at=p+foot;gl_Position=seen(at);}`,
+void main(){q=a;side=sign(v.z);thick=abs(v.z);float C=cos(turn_),S=sin(turn_),h=max(0.,textureLod(fishT,a,0.).a-.25)*1.333*v.z;vec3 p;if(lie<.5)p=vec3(v.x*C-v.y*S,h,v.x*S+v.y*C)*wide+vec3(0,.006,0);else{float w=lie<1.5?max(0.,v.x+.7):0.,tail=sin(time*1.5-w*2.6)*.085*w*w;p=vec3(v.x,-v.y,(lie<1.5?h:h*mix(.42,1.,smoothstep(-.52,-.12,v.x)))+tail)*wide;p=vec3(p.x*C-p.z*S,p.y,p.x*S+p.z*C);}at=p+foot;gl_Position=seen(at);}`,
 `in vec3 at;in vec2 q;flat in float side,thick;out vec4 o;uniform sampler2D fishT;uniform float turn_,lie;
 void main(){${THROUGH}
  vec4 t=texture(fishT,q);float a=t.a,w=fwidth(a)+1e-4,cover=clamp((a-.125)/w+.5,0.,1.);if(cover<.02)discard;const vec2 E=5./vec2(1024,1480);
@@ -85,7 +87,7 @@ void main(){${THROUGH}
  if(lie<.5)c*=.72+.28*smoothstep(.0,.03,at.y);c=mix(c,gloom(away),away);o=vec4(grain(c,.05),cover);}`];
 // Bubbles are drawn as discs that face you. spot: middle and size; look: which one it is, and how much of it is there.
 const SOAP=[`layout(location=0) in vec2 v;layout(location=1) in vec4 spot;layout(location=2) in vec2 look;${VIEW}out vec3 at;out vec2 q;flat out vec2 k;flat out float dot_;
-void main(){q=v*1.12;k=look;vec3 f=spot.xyz-eye;float d=length(f);f/=max(d,1e-4);vec3 x=normalize(cross(f,vec3(0,1,0))+vec3(1e-5,0,0)),y=cross(x,f);dot_=d*tanF.y*2./size.y/spot.w;at=spot.xyz+(x*q.x+y*q.y)*spot.w;gl_Position=seen(at);}`,
+void main(){q=v*1.12;k=look;vec3 f=spot.xyz-eye;float d=length(f);f/=max(d,1e-4);vec3 x=normalize(cross(f,vec3(0,1,0))+vec3(1e-5,0,0)),y=cross(x,f);dot_=d*tanF.y*2./size.y/spot.w;float w=.022*sin(time*2.1+look.x*9.)+.012*sin(time*3.7+look.x*23.),l=look.x*5.+time*.2,cl=cos(l),sl=sin(l);vec2 b=q*mat2(cl,-sl,sl,cl);b*=vec2(1.+w,1.-w);b=b*mat2(cl,sl,-sl,cl);at=spot.xyz+(x*b.x+y*b.y)*spot.w;gl_Position=seen(at);}`,
 `in vec3 at;in vec2 q;flat in vec2 k;flat in float dot_;out vec4 o;uniform sampler2D soapS;
 vec3 film(float t){return .76+.27*cos(6.2832*(t+vec3(.0,.36,.66)));}
 void main(){float r=length(q);if(r>1.12)discard;${THROUGH}
@@ -121,18 +123,22 @@ function shell(){const d=[],quad=(kind,n,p,q=[[0,0],[0,0],[0,0],[0,0]])=>{for(co
 let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},A=(a,b)=>a+(b-a)*rnd();
 // The path: from the end of the hall in a slow bend to the exit.
 const PATH=[[ROOM.x0-.1,Z],[ROOM.x0-3.6,Z-.9],[EXIT.x+1.2,Z+.2],[EXIT.x,END-.25]],way=t=>{const u=1-t,k=[u*u*u,3*u*u*t,3*u*t*t,t*t*t];return [0,1].map(i=>PATH.reduce((s,p,j)=>s+p[i]*k[j],0));};
+// The path before that: from the endless hallway through the doorway and down the hall. Its light runs on into the room's (their places along the path meet at 0).
+function hall(d){const from=-HALF-.12,to=ROOM.x0+.05,long=from-to,pace=t=>-(1-t)*long/13.5,sway=x=>Z+.28*Math.sin((x-to)*.75);
+ for(let i=0;i<11;i++){const t=(i+.6)/11,x=from-t*long;d.push(x,sway(x),A(.95,1.2),A(.95,1.2),1,i%6,pace(t),0);}
+ const put=[];for(let i=0,tries=0;i<84&&tries<5000;tries++){const t=rnd(),X=from-t*long,wide=X>-IN-.3?.75:.98,Y=sway(X)+(rnd()+rnd()-1)*wide,big=i<18,r=big?A(.14,.23):i<48?A(.075,.125):A(.035,.06),kind=big?(i%4?2:3):i<48?(i%3?3:2):4;if(Math.abs(Y-Z)>(X>-IN-.3?DOOR.half:HALL.half)-.12-r||X>from-r||put.some(p=>Math.hypot(p[0]-X,p[1]-Y)<(p[2]+r)*1.12))continue;put.push([X,Y,r]);d.push(X,Y,r*3.3,r*3.3,kind,kind===4?(i%2?0:4):[1,0,3,2,4,1,5,2][i%8],pace(t),A(0,6.28));i++;}}
 function marks(){const d=[];for(const [n,x,z,l,a] of LYING){const F=FISH[n],h=l*F[3]/F[2];d.push(x+.02,z+.03,l*.62,h*.85,0,0,0,a);}
  d.push(GIRL.x-.03,GIRL.z+.03,.52,.36,0,0,0,0,GIRL.x,GIRL.z,.27,.2,0,0,0,0);
- for(let i=0;i<15;i++){const t=(i+.5)/15,[x,z]=way(t);d.push(x+A(-.2,.2),z+A(-.2,.2),A(.95,1.35),A(.95,1.35),1,0,t,0);}
- const put=[];for(let i=0,tries=0;i<120&&tries<6000;tries++){const t=rnd(),[x,z]=way(t),X=x+(rnd()+rnd()-1)*1.1,Y=z+(rnd()+rnd()-1)*.8,big=i<24,r=big?A(.16,.27):i<66?A(.08,.13):A(.035,.06),kind=big?(i%4?2:3):i<66?(i%3?3:2):4;if(Y>END-.3||X>ROOM.x0-.1||put.some(p=>Math.hypot(p[0]-X,p[1]-Y)<(p[2]+r)*1.12))continue;put.push([X,Y,r]);d.push(X,Y,r*2.1,r*2.1,kind,kind===4?(i%2?0:4):[1,0,3,2,4,1,5,2][i%8],t,A(0,6.28));i++;}
+ for(let i=0;i<15;i++){const t=(i+.5)/15,[x,z]=way(t);d.push(x+A(-.2,.2),z+A(-.2,.2),A(1.05,1.5),A(1.05,1.5),1,i%6,t,0);}
+ const put=[];for(let i=0,tries=0;i<120&&tries<6000;tries++){const t=rnd(),[x,z]=way(t),X=x+(rnd()+rnd()-1)*1.1,Y=z+(rnd()+rnd()-1)*.8,big=i<24,r=big?A(.16,.27):i<66?A(.08,.13):A(.035,.06),kind=big?(i%4?2:3):i<66?(i%3?3:2):4;if(Y>END-.3||X>ROOM.x0-.1||put.some(p=>Math.hypot(p[0]-X,p[1]-Y)<(p[2]+r)*1.12))continue;put.push([X,Y,r]);d.push(X,Y,r*3.3,r*3.3,kind,kind===4?(i%2?0:4):[1,0,3,2,4,1,5,2][i%8],t,A(0,6.28));i++;} hall(d);
  return d;}
 // A net over the drawing, one for each side that can be seen. Its outermost points are pulled in onto the outline, so the two sides meet without a gap. alpha(x, y): the drawing's thickness there.
-function fish(n,alpha){const [x,y,w,h,thick]=FISH[n],I=n==='girl'?72:44,J=n==='girl'?64:n==='disc'?36:18,d=[],e=4,at=(i,j)=>[x-e+i/I*(w+e*2),y-e+j/J*(h+e*2)],inside=(X,Y)=>alpha(X,Y)>.2,net=[];
+function fish(n,alpha){const [x,y,w,h,thick]=FISH[n],I=n==='girl'?72:44,J=n==='girl'?64:n==='disc'||n==='tail'?36:18,d=[],e=4,at=(i,j)=>[x-e+i/I*(w+e*2),y-e+j/J*(h+e*2)],inside=(X,Y)=>alpha(X,Y)>.2,net=[];
  for(let j=0;j<=J;j++)for(let i=0;i<=I;i++){const p=at(i,j);if(inside(...p)){net.push(p);continue;}let X=0,Y=0,c=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const q=at(i+a,j+b);if(inside(...q)){X+=q[0];Y+=q[1];c++;}}if(!c||!inside(X/c,Y/c)){net.push(c?p:null);continue;}let o=p,q=[X/c,Y/c];for(let k=0;k<9;k++){const m=[(o[0]+q[0])/2,(o[1]+q[1])/2];if(inside(...m))q=m;else o=m;}net.push(o);}
- for(const s of n==='disc'||n==='girl'?[1,-1]:[1])for(let j=0;j<J;j++)for(let i=0;i<I;i++){const a=j*(I+1)+i;for(const t of [[a,a+1,a+I+2],[a,a+I+2,a+I+1]])if(t.every(k=>net[k]))for(const k of t){const [X,Y]=net[k];d.push((X-x)/w-.5,((Y-y)/h-.5)*h/w,s*thick,X/1024,Y/1480);}}return d;}
+ for(const s of n==='disc'||n==='girl'||n==='tail'?[1,-1]:[1])for(let j=0;j<J;j++)for(let i=0;i<I;i++){const a=j*(I+1)+i;for(const t of [[a,a+1,a+I+2],[a,a+I+2,a+I+1]])if(t.every(k=>net[k]))for(const k of t){const [X,Y]=net[k],[,,W,H]=FISH.disc;if(n==='tail')d.push((X-x+TAIL[0])/W-.5-SHIFT,(Y-y+TAIL[1]-H/2)/W,s*thick,X/1024,Y/1480);else d.push((X-x)/w-.5-(n==='disc'?SHIFT:0),((Y-y)/h-.5)*h/w,s*thick,X/1024,Y/1480);}}return d;}
 // How each bubble goes: [size, how it moves, then its own numbers]. The first is the special one.
 const SPECIAL=.72,BUBBLES=(()=>{const l=[{r:SPECIAL,how:0,x:-20.6,y:1.5,z:Z-1.7,a:.7,b:.14,c:.6}];const sizes=[.44,.4,.36,.33,.3,.28,.27,.25,.23,.21,.19,.17,.15,.13,...Array.from({length:22},()=>A(.03,.1))];
- sizes.forEach((r,i)=>l.push(i%2?{r,how:1,x:A(ROOM.x1+1,ROOM.x0-1),z:A(Z-ROOM.half+1,END-1),a:A(.25,.8),b:0,c:A(.25,.8),long:A(38,80)}:{r,how:0,x:A(ROOM.x1+1.2,ROOM.x0-1.2),y:A(.9,3.5),z:A(Z-ROOM.half+1.2,END-1.2),a:A(.4,1.2),b:A(.15,.45),c:A(.4,1.2)}));
+ sizes.forEach((r,i)=>l.push(i%2?{r,how:1,x:A(ROOM.x1+1,ROOM.x0-1),z:A(Z-ROOM.half+1,END-1),a:A(.25,.8),b:0,c:A(.25,.8),long:A(22,46)}:{r,how:0,x:A(ROOM.x1+1.2,ROOM.x0-1.2),y:A(.9,3.5),z:A(Z-ROOM.half+1.2,END-1.2),a:A(.4,1.2),b:A(.15,.45),c:A(.4,1.2)}));
  for(let i=0;i<10;i++)l.push({r:i<3?A(.16,.24):A(.03,.1),how:0,hall:true,x:A(HALL.x1+.5,HALL.x0-.8),y:A(.9,2.7),z:Z+A(-1,1),a:A(.4,1),b:A(.12,.35),c:A(.1,.35)});
  for(let i=0;i<5;i++)l.push({r:[.2,.12,.07,.16,.05][i],how:2,x:EXIT.x+A(-.25,.25),y:A(.7,1.8),z:END,a:A(-.8,1.2),b:A(.2,1.1),c:A(3,4.6),long:A(24,34)});
  return l.map((b,i)=>({...b,p:A(0,6.28),s:A(.75,1.2),at:[0,0,0],size:0,id:i*.618%7}));})();
@@ -145,8 +151,10 @@ export function createBubble({gl,program,fill,linked}){const vao=(d,parts,stride
  const rim=gl.createVertexArray();gl.bindVertexArray(rim);{const a=.5,x=-HALF,D=DOOR.half,T=DOOR.h,d=[];for(const [z0,z1,y0,y1] of [[-D-a,-D,-.05,T+a],[D,D+a,-.05,T+a],[-D,D,T,T+a]])for(const [z,y] of [[z0,y0],[z1,y0],[z1,y1],[z0,y0],[z1,y1],[z0,y1]])d.push(x,y,Z+z);fill(d);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);}
  // Where every bubble is at a time. They make way for you, and stay clear of the walls.
  let when=-1;function drift(t,you){if(t===when)return;when=t;for(const b of BUBBLES){const s=b.s,p=b.p;let x=b.x,y=b.y,z=b.z,k=1;
-   if(b.how===0){x+=b.a*(Math.sin(t*.061*s+p)+.35*Math.sin(t*.17*s+p*3));y+=b.b*(Math.sin(t*.13*s+p*2)+.4*Math.sin(t*.31*s+p));z+=b.c*(Math.cos(t*.053*s+p*1.7)+.35*Math.sin(t*.15*s+p*2));}
-   else{const u=((t/b.long+p)%1+1)%1;k=ease(u/.08)*ease((1-u)/.05);if(b.how===1){x+=b.a*Math.sin(t*.11*s+p);z+=b.c*Math.cos(t*.09*s+p*2);y=.15+b.r+(ROOM.h-b.r*2-.4)*u;}else{const o=u*u*(3-2*u)*.6+u*.4;x+=b.a*o+.12*Math.sin(t*.4+p);y+=b.b*o+.08*Math.sin(t*.5*s+p);z=END+EXIT.deep-b.r-.03-b.c*o;}}
+   if(b.how===0){x+=b.a*(Math.sin(t*.19*s+p)+.35*Math.sin(t*.43*s+p*3));y+=b.b*(Math.sin(t*.27*s+p*2)+.4*Math.sin(t*.62*s+p));z+=b.c*(Math.cos(t*.17*s+p*1.7)+.35*Math.sin(t*.39*s+p*2));}
+   else{const u=((t/b.long+p)%1+1)%1;k=ease(u/.08)*ease((1-u)/.05);if(b.how===1){x+=b.a*(Math.sin(t*.24*s+p)+.25*Math.sin(t*.66*s+p*3));z+=b.c*(Math.cos(t*.2*s+p*2)+.25*Math.sin(t*.58*s+p));y=.15+b.r+(ROOM.h-b.r*2-.4)*u;}else{const o=u*u*(3-2*u)*.6+u*.4;x+=b.a*o+.12*Math.sin(t*.4+p);y+=b.b*o+.08*Math.sin(t*.5*s+p);z=END+EXIT.deep-b.r-.03-b.c*o;}}
+   // The air in the room moves too, and carries neighbors along together.
+   if(b.how!==2){const g=b.hall?.1:.22;x+=g*Math.sin(t*.31+z*.7+y*.5);y+=g*.4*Math.sin(t*.37+x*.6);z+=g*Math.cos(t*.27+x*.5);}
    b.size=b.r*k;const r=b.r;for(const o of [you,GIRL]){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz)||1e-3,room_=r+.42,tall=ease((y-r<1.85?1:0)*(2.1+r-y)/.4);if(d<room_*1.35){const push=(room_*1.35-d)**2/(room_*1.35)*.9*tall+Math.max(0,room_-d)*tall*.3;x+=dx/d*push;z+=dz/d*push;}}
    const m=r+.06,W=b.hall?HALL.half:ROOM.half,far=b.hall?[HALL.x1-.5,HALL.x0+0]:[ROOM.x1,ROOM.x0];if(b.how!==2){z=Math.max(Z-W+m,Math.min(Z+W-m,z));y=Math.max(m,Math.min((b.hall?HALL.h:ROOM.h)-m,y));}else y=Math.min(EXIT.h-r-.05,y+(z<END-.3?0:0));x=Math.max(far[0]+m,Math.min(far[1]-m,x));b.at[0]=x;b.at[1]=y;b.at[2]=z;}
   big.forEach((b,i)=>{const r=b.size*(1.1+b.at[1]*.16);shade.set([b.at[0],b.at[2],r,r,0,0,0,0],i*8);});gl.bindBuffer(gl.ARRAY_BUFFER,under.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,shade);}
@@ -164,13 +172,13 @@ export function createBubble({gl,program,fill,linked}){const vao=(d,parts,stride
   draw({set,inView,you,t}){drift(t,you);
    set(scales);gl.uniform1i(scales.u.fishT,14);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);
    for(const [n,x,z,l,a] of LYING)if(inView(x,.05,z,l*.55)){const m=kinds[n];gl.uniform3f(scales.u.foot,x,0,z);gl.uniform1f(scales.u.turn_,a);gl.uniform1f(scales.u.wide,l);gl.uniform1f(scales.u.lie,0);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
-   {const b=BUBBLES[0],m=kinds.disc;if(inView(...b.at,b.r)){gl.uniform3f(scales.u.foot,b.at[0]+.03*Math.sin(t*.5),b.at[1]+.03*Math.sin(t*.8),b.at[2]);gl.uniform1f(scales.u.turn_,.5*Math.sin(t*.09)-1.45);gl.uniform1f(scales.u.wide,b.r*1.24);gl.uniform1f(scales.u.lie,1);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}}
+   {const b=BUBBLES[0];if(inView(...b.at,b.r)){gl.uniform3f(scales.u.foot,b.at[0]+.03*Math.sin(t*.5),b.at[1]+.03*Math.sin(t*.8),b.at[2]);gl.uniform1f(scales.u.turn_,.5*Math.sin(t*.09)-1.45);gl.uniform1f(scales.u.wide,b.r*1.1);gl.uniform1f(scales.u.lie,1);for(const m of [kinds.disc,kinds.tail]){gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}}}
    // Her head moves with her body: the same slow sway as in girl.js.
    const near=inView(GIRL.x,1,GIRL.z,1.1);if(near){const m=kinds.girl;const [hx,hz]=place(HEAD.x+.006*Math.sin(t*.55)+.003*Math.sin(t*.23+1),.007*Math.sin(t*.41));gl.uniform3f(scales.u.foot,hx,HEAD.y+.004*Math.sin(t*1.25-.5),hz);gl.uniform1f(scales.u.turn_,Math.PI+GIRL.turn+.035*Math.sin(t*.31));gl.uniform1f(scales.u.wide,HEAD.long);gl.uniform1f(scales.u.lie,2);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
    gl.colorMask(true,true,true,true);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
    if(near){gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);set(girl);art(girl);gl.uniform1i(girl.u.fishT,14);gl.bindVertexArray(her.vao);for(const line of [0,1]){gl.uniform1f(girl.u.line,line);gl.drawArrays(gl.TRIANGLES,WATER,her.n-WATER);}gl.colorMask(true,true,true,true);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);}
    set(outside);art(outside);gl.uniform1i(outside.u.sideT,1);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);
-   if(inView((ROOM.x0+ROOM.x1)/2,0,Z,8)){blend(true);set(mark);quads(flat,LYING.length+2);quads(under,big.length);gl.bindVertexArray(flat.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,flat.n);blend(false);}},
+   if(inView((ROOM.x0+ROOM.x1)/2,0,Z,8)||inView((HALL.x0+HALL.x1)/2,0,Z,4.8)){blend(true);set(mark);quads(flat,LYING.length+2);quads(under,big.length);gl.bindVertexArray(flat.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,flat.n);blend(false);}},
   // The bubbles, farthest first, over everything else, with the girl's water suit at its own place among them. One that comes right up to your eyes is let through unseen.
   air({set,inView,eye,t}){const near=b=>Math.hypot(b.at[0]-eye[0],b.at[1]-eye[1],b.at[2]-eye[2]),show=BUBBLES.filter(b=>b.size>.004&&inView(...b.at,b.size*1.12)).map(b=>[near(b),b]).sort((a,b)=>b[0]-a[0]),suit=inView(GIRL.x,1.15,GIRL.z,.45),away=Math.hypot(GIRL.x-eye[0],1.15-eye[1],GIRL.z-eye[2]);if(!show.length&&!suit)return;
    show.forEach(([d,b],i)=>list.set([...b.at,b.size,b.id,ease((d-b.size*1.05)/(b.size*.7+.25))],i*6));gl.bindBuffer(gl.ARRAY_BUFFER,air.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,list);blend(true);

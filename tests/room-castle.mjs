@@ -24,6 +24,6 @@ try{const p=await browser.newPage({viewport:{width:640,height:400}});p.setDefaul
  assert.ok(Math.abs(r.hall)<.001&&Math.abs(r.stand-.05)<.005&&r.steps[1]-r.steps[0]>.02&&r.steps[1]<.16&&r.steps[0]>-.05,'the floor gives gently');
  assert.equal(r.bad.length,0,'never inside anything');assert.ok(r.deepest>28,'the random walk reached the room');
  // Sitting down from the far room starts at the doorway and ends at the journal.
- const s=await p.evaluate(()=>{const r=bookRoom.room,x=r.you.x,busy=r.state().busy;for(let i=0;i<300;i++)r.walk(.01);return {x,busy,seated:r.state().seated};});assert.ok(s.busy&&s.seated&&s.x<5.4,JSON.stringify(s));await p.waitForFunction(()=>!bookRoom.room.state().busy&&document.querySelector('.room-view').hidden&&document.querySelector('[data-book]').style.visibility==='');
+ const s=await p.evaluate(()=>{const r=bookRoom.room,x=r.cam.x,busy=r.state().busy;for(let i=0;i<300;i++)r.walk(.01);return {x,busy,seated:r.state().seated};});assert.ok(s.busy&&s.seated&&s.x<5.4,JSON.stringify(s));await p.waitForFunction(()=>!bookRoom.room.state().busy&&document.querySelector('.room-view').hidden&&document.querySelector('[data-book]').style.visibility==='');
  assert.deepEqual(errors,[]);console.log('castle room: all fine');}finally{await browser.close();await site?.close?.();site?.server?.close?.();}
 process.exit(0);

@@ -40,7 +40,7 @@ listen(canvas,'pointermove',e=>{if(!live)return;shift(e);
  // The mouse turns your head the way it goes; a finger pulls the room along with it.
  const k=e.pointerType==='mouse'?MOUSE:-FINGER;lookX+=(e.clientX-grab.x)*k;lookY-=(e.clientY-grab.y)*k;grab.x=e.clientX;grab.y=e.clientY;});
 listen(canvas,'pointerup pointercancel lostpointercapture',e=>{if(grab?.id===e.pointerId)letGo();});
-for(const b of pad.querySelectorAll('button')){listen(b,'pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.k);});listen(b,'pointerup pointercancel lostpointercapture',()=>keys.delete(b.dataset.k));listen(b,'contextmenu',e=>e.preventDefault());}
+for(const b of pad.querySelectorAll('[data-k]')){listen(b,'pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.k);});listen(b,'pointerup pointercancel lostpointercapture',()=>keys.delete(b.dataset.k));listen(b,'contextmenu',e=>e.preventDefault());}
 function release(){live=false;letGo();keys.clear();unlock();}
 // From speed v towards the wanted one: the new speed and the way covered, the same however the time is cut into frames.
 const ease=(v,want,rate,dt)=>{const k=Math.exp(-dt*rate);return [want+(v-want)*k,want*dt+(v-want)*(1-k)/rate];};

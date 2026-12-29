@@ -15,9 +15,11 @@ const GROUND=`float hill(vec2 p){float r=length(p-vec2(${f(DX)},${f(Z)})),far=ma
 vec3 turfs(vec2 p,float up,float one){vec4 m=textureLod(lawnS,p/21.,one),k=textureLod(lawnS,p/7.+.3,one);float g=smoothstep(.36,.62,m.r*.65+k.g*.35),r=length(p-vec2(${f(DX)},${f(Z)}));vec3 c=mix(vec3(.19,.215,.2),vec3(.1,.5,.13),g*.9)*(.55+.9*k.b);
  c=mix(c*.2,c*1.25,up);c+=vec3(.05,.07,.2)*up*exp(-r*.16);c*=mix(1.,.5,smoothstep(5.,14.,r));return c*mix(1.,.25,smoothstep(13.,20.,r));}`;
 const stepTop=Array.from({length:STEPS.n},(_,i)=>hill(STEPS.x-i*STEPS.deep,STEPS.z+STEPS.shift*i)+.04),stepAt=(x,z)=>{const i=Math.floor((STEPS.x-x)/STEPS.deep);return i>=0&&i<STEPS.n&&Math.abs(z-STEPS.z-STEPS.shift*i)<STEPS.half+.1?i:-1;};
-const ground=(x,z)=>{const i=stepAt(x,z);return i<0?hill(x,z):Math.max(hill(x,z),stepTop[i]+sunk[i]);};
+export const ground=(x,z)=>{const i=stepAt(x,z);return i<0?hill(x,z):Math.max(hill(x,z),stepTop[i]+sunk[i]);};
 // How far each step has given way under you, for your feet and for the picture.
 const sunk=new Float32Array(STEPS.n);
+// Is there room for the camera here? Over the tips of the grass, and outside the door and the clock.
+export const clearBelow=(x,y,z)=>y>ground(x,z)+.38&&!(Math.abs(x-DX)<.3&&Math.abs(z-Z)<GATE.half+.25&&y<TOP+GATE.h+.25)&&!(Math.hypot(x-CLOCK.x,z-CLOCK.z)<.55&&y<TOP+1.1);
 const HX=DX+GATE.thick/2,HZ=Z+GATE.half,TILT=-.16;
 const PLACE=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in float a;uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 puff,poke;uniform float sink[${STEPS.n}];out vec3 at,pos,nor;flat out int kind;
 void main(){at=v;nor=n;kind=int(a+.5);vec3 p=v;if(kind>9){p.y+=sink[kind-10];kind=2;}
@@ -25,16 +27,18 @@ void main(){at=v;nor=n;kind=int(a+.5);vec3 p=v;if(kind>9){p.y+=sink[kind-10];kin
  if(kind>4&&kind<8){float h=max(0.,v.y-puff.w+${f(CLOCK.r+.05)});p.xz+=vec2(poke.y,poke.x)*h;p.y-=.5*dot(poke.xy,poke.xy)*h+poke.x*(v.z-${f(CLOCK.z)});p.z+=poke.z*max(0.,h-${f(CLOCK.r*2.2)});}
  if(kind==3){float t=puff.x*1.8,C=cos(t),S=-sin(t);vec2 r=v.xz-vec2(${f(HX)},${f(HZ)});p.xz=vec2(${f(HX)},${f(HZ)})+vec2(r.x*C+r.y*S,r.y*C-r.x*S);nor.xz=vec2(n.x*C+n.z*S,n.z*C-n.x*S);}
  pos=p;vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`,
-`in vec3 at,pos,nor;flat in int kind;out vec4 o;uniform vec4 puff;uniform sampler2D sideT;${GROUND}
+`in vec3 at,pos,nor;flat in int kind;out vec4 o;uniform vec4 puff,feet;uniform vec2 lifts;uniform sampler2D sideT;${GROUND}
+// Where the person stands and where each boot touches, the ground is darker.
+float trod(){vec2 a=at.xz-feet.xy,b=at.xz-feet.zw,w=at.xz-who.xy;return 1.-who.z*min(.85,.42*exp(-dot(w,w)*7.)+.7*lifts.x*exp(-dot(a,a)*60.)+.7*lifts.y*exp(-dot(b,b)*60.));}
 float box(vec2 p,vec2 c,vec2 s){vec2 d=abs(p-c)-s;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 float cover(float d){float a=fwidth(d)+1e-4;return 1.-smoothstep(-a,a,d);}
 void main(){float side=at.z-${f(Z)},base=${f(TOP)},y=at.y-base;vec3 c,n=normalize(nor),e=normalize(eye-pos);
  // The sky's blue from above and behind the door, a little pink from the right.
  vec3 sky=vec3(.72,.72,.86)+vec3(.1,.12,.3)*n.y+vec3(.22,.05,.12)*max(0.,n.z);
- if(kind==1){float far=length(pos-eye);c=turfs(at.xz,mix(.06,.4,smoothstep(3.,14.,far)),min(4.,far*.12));}
+ if(kind==1){float far=length(pos-eye);c=turfs(at.xz,mix(.06,.4,smoothstep(3.,14.,far)),min(4.,far*.12))*trod();}
  else if(kind==2){bool top=n.y>.5;vec4 m=textureLod(lawnS,at.xz*.11+at.y*.07,0.),k=textureLod(lawnS,at.xz*.43+.2+at.y*.3,0.);float vein=1.-smoothstep(.0,.09,abs(m.r+.35*k.g-.67));
   c=top?mix(vec3(.72,.2,.62),vec3(.93,.5,.84),k.r*.75+.3*vein):mix(vec3(.4,.05,.4),vec3(.56,.1,.52),k.r);c=mix(c,vec3(1.,.68,.93),vein*(top?.4:.12));
-  float i=(${f(STEPS.x)}-at.x)/${f(STEPS.deep)},u=top?fract(i):1.;if(top){c=mix(c,vec3(1.,.72,.95),smoothstep(.93,.985,u)*.75);c*=.72+.28*smoothstep(0.,.3,u);}else c*=n.x<-.5?1.:.6;}
+  float i=(${f(STEPS.x)}-at.x)/${f(STEPS.deep)},u=top?fract(i):1.;if(top){c=mix(c,vec3(1.,.72,.95),smoothstep(.93,.985,u)*.75);c*=.72+.28*smoothstep(0.,.3,u);c*=trod();}else c*=n.x<-.5?1.:.6;}
  // The door: white and peach, smoked dark towards its edges, six panes that hold the colors of the sky.
  else if(kind==3){vec2 p=vec2(side,y);bool flat_=abs(n.x)>.5||abs(nor.x)+abs(nor.z)>.5&&abs(abs(at.x-${f(DX+GATE.thick/2)})-${f(GATE.thick/2)})<.0005;vec4 m=textureLod(lawnS,p*.13+.4,0.);c=mix(vec3(.93,.87,.86),vec3(.99,.84,.77),smoothstep(.45,.7,m.r));
   float edge=min(min(side+${f(GATE.half)},(${f(GATE.half)}-side)*2.2),min(y*1.5,(${f(GATE.h)}-y)*1.4))+(m.g-.5)*.08;c*=mix(vec3(.3,.29,.3),vec3(1),smoothstep(-.05,.27,edge));c=mix(c,vec3(1.,.74,.5),smoothstep(.09,.0,abs(side-.45))*.5*smoothstep(.2,.8,y));
@@ -78,11 +82,12 @@ void main(){vec2 g=a.xy+span,away=g-eye.xz;float dist=length(away),t=v.y,u=(${f(
   // There is always a breeze: long waves roll over the hill, gusts ride on top, and every blade flutters a little by itself.
   wave=sin(dot(g,vec2(.35,.95))*1.15-time*2.1+2.*m.r)*.6+sin(dot(g,vec2(-.3,.8))*2.3-time*3.1)*.4,blow=.24+.5*push+(.15+.1*push)*wave+(.05+.07*push)*sin(time*(3.+b.w*2.6)+b.w*40.);
  vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.25,.9)*blow+normalize(away+1e-4)*1.2*exp(-dist*dist*2.6);
+ vec2 by=g-who.xy;lean+=normalize(by+1e-4)*1.3*who.z*exp(-dot(by,by)*9.);
  // Where you just were it is still getting up again.
  vec2 wake=g-poke.xy;lean+=normalize(wake+1e-4)*poke.z*exp(-dot(wake,wake)*3.);float bend=min(length(lean),1.4),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
  vec3 p=vec3(g.x,hill(g)-.01,g.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t+normalize(R+.5*vec3(cos(a.w*3.),0,sin(a.w*3.)))*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);
  vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);
- float one=1.-smoothstep(6.,18.,dist);col=turfs(g,t*(.45+.55*t),0.)*(1.+(b.y*1.5+step(.9,b.w)*.7*t)*one);}`,'in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}'];
+ float one=1.-smoothstep(6.,18.,dist);col=turfs(g,t*(.45+.55*t),0.)*(1.-.5*who.z*exp(-dot(by,by)*7.)*(1.-t*.5))*(1.+(b.y*1.5+step(.9,b.w)*.7*t)*one);}`,'in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}'];
 const CY=hill(CLOCK.x,CLOCK.z)+CLOCK.r+.05;
 function build(){const d=[],tri=(k,p,n)=>{for(let i=0;i<3;i++)d.push(...p[i],...n[i],k);},quad=(k,p,n)=>{const N=Array.isArray(n[0])?n:[n,n,n,n];for(const [a,b,c] of [[0,1,2],[0,2,3]])tri(k,[p[a],p[b],p[c]],[N[a],N[b],N[c]]);};
  const box=(k,a,b,y0,y1,c,e)=>{for(const [x,s] of [[a,-1],[b,1]])quad(k,[[x,y0,c],[x,y0,e],[x,y1,e],[x,y1,c]],[s,0,0]);for(const [z,s] of [[c,-1],[e,1]])quad(k,[[a,y0,z],[b,y0,z],[b,y1,z],[a,y1,z]],[0,0,s]);for(const [y,s] of [[y0,-1],[y1,1]])quad(k,[[a,y,c],[b,y,c],[b,y,e],[a,y,e]],[0,s,0]);};
@@ -102,7 +107,7 @@ function build(){const d=[],tri=(k,p,n)=>{for(let i=0;i<3;i++)d.push(...p[i],...
 function land(){const d=[],N=72,W=44,g=(i,j)=>{const x=DX+(i/N-.5)*W,z=Z+(j/N-.5)*W;return [x,hill(x,z),z];};for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=[g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1)];for(const k of [0,1,2,0,2,3])d.push(...q[k],0,1,0,1);}return d;}
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},mix=(a,b,k)=>a+(b-a)*k;
 // dark: the sheet over the picture that covers the change of place. beside(): where you stand once you are back at the desk.
-export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside}){const place=program(...PLACE),sky=program(...SKY),blades=program(...BLADES);
+export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}){const place=program(...PLACE),sky=program(...SKY),blades=program(...BLADES);
  const mesh=d=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);fill(d);for(const [i,n,at] of [[0,3,0],[1,3,12],[2,1,24]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,28,at);}return {vao,n:d.length/7};},things=mesh(build()),floor=mesh(land());
  // Two lawns, in tiles that hop along with you: fine blades close by, broader ones out to the edge of the hill.
  const lite=matchMedia('(pointer:coarse)').matches?.45:1,lawn=(count,W,n,wide,lo,hi,seg,from)=>{const each=count*lite/(n*n)|0,d=[],tiles=[],s=[],A=(a,b)=>a+(b-a)*rnd(),c=W/n;for(let i=0;i<seg;i++)s.push(-1,i/seg,1,i/seg);s.push(0,1);
@@ -115,7 +120,7 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside}){cons
  let trip=null,open=0;const shade=n=>{dark.style.opacity=n;dark.hidden=!n;};
  // The short way round to a direction.
  const turn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k,stand=()=>EYE+ground(you.x,you.z);
- const down=()=>{Object.assign(you,{x:LAND.x,z:LAND.z,yaw:Math.PI/2-.06,pitch:.21});you.y=stand();},home=()=>{open=0;calmDown();Object.assign(you,beside());};
+ const down=()=>{Object.assign(you,{x:LAND.x,z:LAND.z,yaw:Math.PI/2-.06+aside(),pitch:.21});you.y=stand();},home=()=>{open=0;calmDown();Object.assign(you,beside());};
  // Each returns true once you have arrived. t: seconds since you pressed.
  const ways={
   hole(t,from){const A=.55,B=1.35,C=2.1,END=A+B+C+.5;
@@ -142,10 +147,14 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside}){cons
     // A loose latch: gusts push the door a crack open, and it knocks shut again.
     pull(door,0,34,1.5,h);door.v+=gust*(.55+.45*Math.sin(clock*5.3))*1.5*h;if(door.x<0){door.x=0;door.v=Math.abs(door.v)*.35;if(door.v<.02)door.v=0;}if(door.x>.16){door.x=.16;door.v=0;}
     pull(lean,gust*.012,70,2.2,h);pull(nod,0,85,2.4,h);pull(bells,0,900,5,h);
-    steps.forEach((s,k)=>{pull(s,k===on?-.05-.03*Math.max(0,-Math.sin(you.step*7))*Math.min(1,Math.hypot(you.vx,you.vz)/2.5):0,120,6,h);sunk[k]=s.x;});}},
+    steps.forEach((s,k)=>{pull(s,k===on?-.05-.03*Math.min(1,you.push||0):0,120,6,h);sunk[k]=s.x;});}},
   // Keeps your feet on the hill and the steps.
-  climb(dt){if(isBelow(you.x))you.y+=(stand()-you.y)*(1-Math.exp(-dt*11));},
+  // While you walk, the steps count as one even slope (taken over the depth of one step), or you would be thrown up at every edge.
+  climb(dt){if(!isBelow(you.x))return;const go=Math.min(1,Math.hypot(you.vx,you.vz)),at=ground(you.x,you.z);let even=at;if(go){even=0;for(let i=0;i<=8;i++)even+=ground(you.x+(i/8-.5)*STEPS.deep,you.z)*(i%8?1:.5)/8;}you.y+=(EYE+at+(even-at)*go-you.y)*(1-Math.exp(-dt*11));},
   going:()=>!!trip,
+  // How the person moves meanwhile. air: 1 while nothing is under their feet; there: they have changed place; face: where they turn to.
+  way(){if(!trip)return null;const {way,from,still,t}=trip;if(way==='door')return {air:0,there:t>=(still?.25:1.45),face:null};const s=t-1.9;
+   return {air:still?0:s<0?ease(t/.22):1-ease((s-1.92)/.18),there:t>=(still?.25:1.9),face:Math.atan2(pit.x-from.x,from.z-pit.z)};},
   go(way,still){dark.className='room-dark '+way;trip={way,still,t:0,from:{...you}};},
   step(dt){const {way,from,still}=trip;trip.t+=dt;const arrive=way==='hole'?down:home,done=still?calmly(trip.t,arrive):ways[way](trip.t,from);if(!done)return false;arrive();shade(0);trip=null;return true;},
   stop(){trip=null;open=0;calmDown();shade(0);},

@@ -1,7 +1,7 @@
 // The first room off the endless one: a doorway in the right-hand wall, a hall, and the bounce house behind a hole in the floor.
 // Everything follows the author's picture: glitched teal and purple walls, a purple floor under a net of neon, a flat teal ceiling.
-import {HALF,DOOR} from './shaders.js';
-import {UNDER,isBelow} from './below.js';
+import {HALF,TALL,DOOR} from './shaders.js';
+import {UNDER,isBelow,clearBelow} from './below.js';
 const f=n=>n.toFixed(4),Z=DOOR.z,IN=HALF+DOOR.deep;
 // Metres. The hall and the room run away from the doorway along x, with the doorway's middle as their middle.
 const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
@@ -10,12 +10,15 @@ const ZONES=[[-HALF+.7,HALF-.7,.8,Infinity],[HALF-.8,IN+.4,Z-DOOR.half+.3,Z+DOOR
 export const BOX={x:CASTLE.x,z:Z,bx:CASTLE.hx+.3,bz:CASTLE.hz+.3},PIT={x:HOLE.x,z:Z,a:HOLE.a+.2,b:HOLE.b+.2};
 // The nearest place to x, z where you can stand.
 export function within(x,z){let best=null,least=Infinity;for(const [a,b,c,d] of ZONES){const X=Math.max(a,Math.min(b,x)),Y=Math.max(c,Math.min(d,z)),far=(X-x)**2+(Y-z)**2;if(far<least){least=far;best=[X,Y];}}return best;}
+// Is there room for the camera here? A hand's width from every wall, over the grass, and outside the bounce house.
+export function open(x,y,z){const m=.2,w=Math.abs(z-Z);if(isBelow(x))return clearBelow(x,y,z);if(y<.22)return false;
+ return Math.abs(x)<HALF-m&&z>m&&y<TALL-m&&y>.5||x>HALF-m-.05&&x<IN+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALL.x0+m&&x<HALL.x1+m+.05&&w<HALL.half-m&&y<HALL.h-m||x>ROOM.x0+m&&x<ROOM.x1-m&&w<ROOM.half-m&&y<ROOM.h-m&&!(Math.abs(x-CASTLE.x)<CASTLE.hx+.3&&w<CASTLE.hz+.3&&y<4.8);}
 // The room's floor is blown up too: it sinks a little under your feet (poke: where, how deep) and swells around them, but never at the walls.
 const VERTEX=`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec3 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 poke;out vec3 at,nor;out vec2 q;flat out int kind;
 void main(){at=v;nor=n;q=a.yz;kind=int(a.x+.5);vec3 p=v;if(v.y>-.001&&(kind==1||kind==4)&&v.x>${f(ROOM.x0+.01)}){float d=length(v.xz-poke.xy);p.y+=poke.z*(.3*exp(-(d-1.25)*(d-1.25)*4.)-exp(-d*d*1.7))*smoothstep(0.,.6,min(min(v.x-${f(ROOM.x0)},${f(ROOM.x1)}-v.x),${f(ROOM.half)}-abs(v.z-${f(Z)})));}vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`;
 // Seen from the endless room, only what shows through the doorway counts, and it sinks into the same distance.
 const THROUGH=`float away=0.;if(eye.x<${f(HALF)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(at.x>${f(HALF+.001)}&&(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)}))discard;away=fogged(length(g-eye));}`;
-const SHELL=[VERTEX,`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform vec4 poke;uniform sampler2D sideT,glitchS;
+const SHELL=[VERTEX,`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform vec4 poke,feet;uniform vec2 lifts;uniform sampler2D sideT,glitchS;
 vec3 neon(vec4 n){vec3 c=mix(vec3(1,.03,.93),vec3(.03,.85,.97),smoothstep(.46,.54,n.r));c=mix(c,vec3(.2,.3,.96),smoothstep(.62,.7,n.a));return mix(c,vec3(.97,.9,.96),smoothstep(.6,.67,n.g));}
 // A neon tube at distance d: white-hot inside, its color around it, and a wide soft light on whatever is near. beat runs slowly along it.
 float beat(float along){return .86+.14*sin(along*1.3-time*1.9)+.1*sin(along*.37+time*.8);}
@@ -42,7 +45,7 @@ void main(){${THROUGH}
   c=mix(c,mix(vec3(.75,.36,.68),vec3(.66,.5,.6),soft.a),exp(-max(ring-.4,0.)*.75)*smoothstep(.15,.65,soft.g+.35*u*(1.-u)));
   float d1=abs(a-k),d2=abs(b),aa=max(fwidth(a),1e-4),ab=max(fwidth(g.y),1e-4);vec3 A=neon(n),B=neon(n2);float wa=wire(d1,aa),wb=wire(d2,ab);
   A*=beat(g.y*1.4+k*2.);B*=beat(g.x*1.4+m*2.);c*=.62;if(!hall){float d=length(at.xz-poke.xy);c*=1.-poke.z*4.*exp(-d*d*2.2)+poke.z*3.*exp(-(d-1.1)*(d-1.1)*6.);}c+=A*exp(-d1*16.)*.62+B*exp(-d2*16.)*.62+mix(A,vec3(.75,.2,.95),.65)*exp(-d1*4.6)*.27+mix(B,vec3(.75,.2,.95),.65)*exp(-d2*4.6)*.27;c=mix(c,B*1.15+.12,wb);c=mix(c,A*1.15+.12,wa);c+=vec3(.6)*max(wa*(1.-smoothstep(0.,.024,d1)),wb*(1.-smoothstep(0.,.024,d2)));
-  c*=1.-.6*exp(-max(ring-.12,0.)*4.5);if(at.x>${f(IN)})c=tube(c,lamp(at.x,side<0.?1.:2.),W-abs(side),.028);if(!hall){c=tube(c,lamp(at.z,3.),${f(ROOM.x1)}-at.x,.028);vec2 o=(at.xz-vec2(${f(HOLE.x)},${f(Z)}))/vec2(${f(HOLE.a)},${f(HOLE.b)});float l=length(o);c=tube(c,mix(vec3(1,.04,.85),vec3(.1,.9,1),smoothstep(-.6,.6,o.y+.3*sin(time*.6)))*beat(o.y*2.),(l-1.)*l/max(.01,length(o/vec2(${f(HOLE.a)},${f(HOLE.b)}))),.03);}}
+  c*=1.-.6*exp(-max(ring-.12,0.)*4.5);{vec2 a=at.xz-feet.xy,b=at.xz-feet.zw,w=at.xz-who.xy;c*=1.-who.z*min(.85,.42*exp(-dot(w,w)*7.)+.7*lifts.x*exp(-dot(a,a)*60.)+.7*lifts.y*exp(-dot(b,b)*60.));}if(at.x>${f(IN)})c=tube(c,lamp(at.x,side<0.?1.:2.),W-abs(side),.028);if(!hall){c=tube(c,lamp(at.z,3.),${f(ROOM.x1)}-at.x,.028);vec2 o=(at.xz-vec2(${f(HOLE.x)},${f(Z)}))/vec2(${f(HOLE.a)},${f(HOLE.b)});float l=length(o);c=tube(c,mix(vec3(1,.04,.85),vec3(.1,.9,1),smoothstep(-.6,.6,o.y+.3*sin(time*.6)))*beat(o.y*2.),(l-1.)*l/max(.01,length(o/vec2(${f(HOLE.a)},${f(HOLE.b)}))),.03);}}
  else if(kind==2){float m=textureLod(lawnS,at.xz/60.,0.).r;c=mix(vec3(.05,.27,.37),vec3(0.,.38,.45),smoothstep(.2,1.,abs(side)/W+(m-.5)));c=mix(c,vec3(.08,.4,.33),smoothstep(.75,1.2,abs(side)/W)*(1.-s)*.7);c*=.58;c=tube(c,lamp(at.x,side<0.?5.:6.),W-abs(side),.028);if(!hall)c=tube(c,lamp(at.z,7.),${f(ROOM.x1)}-at.x,.028);}
  else if(kind==3){float into=at.x-${f(HALF)};c=texture(sideT,vec2(at.z/26.+.43+sign(side)*into/26.,(5.-y)/5.)).rgb*(nor.y<-.5?.6:.74)*mix(vec3(1),vec3(.86,.62,.88),exp(-y*1.5));c+=vec3(.3,.04,.32)*smoothstep(0.,.25,into)*.5;}
  // Down the hole: torn color hanging from the rim, then purple, then nothing much.
@@ -154,12 +157,14 @@ export function createCastle({gl,program,fill,linked}){const outside=program(...
  const rim=gl.createVertexArray();gl.bindVertexArray(rim);{const a=.5,x=HALF,D=DOOR.half,T=DOOR.h,d=[];for(const [z0,z1,y0,y1] of [[-D-a,-D,-.05,T+a],[D,D+a,-.05,T+a],[-D,D,T,T+a]])for(const [z,y] of [[z0,y0],[z1,y0],[z1,y1],[z0,y0],[z1,y1],[z0,y1]])d.push(x,y,Z+z);fill(d);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);}
  // How it moves: it breathes when you are near, gives where you touch it, and swings itself to rest again.
  let near=0,clock=0,touched=false,quick=0;const spring=()=>({x:0,v:0}),floor=spring(),foot=[0,0],dip=spring(),squash=spring(),leanX=spring(),leanZ=spring(),at=[CASTLE.x-3,Z],pull=(s,to,k,drag,dt)=>{s.v+=((to-s.x)*k-s.v*drag)*dt;s.x+=s.v*dt;};
- return {sink:()=>floor.x,moves:()=>({floor:floor.x,near,dip:dip.x,squash:squash.x,lean:[leanX.x,leanZ.x]}),
+ return {sink:()=>floor.x,
+  // How high the floor is anywhere: the same swelling and sinking as in VERTEX.
+  floorAt(x,z){if(x<=ROOM.x0+.01)return 0;const d=Math.hypot(x-foot[0],z-foot[1]),e=Math.max(0,Math.min(1,Math.min(x-ROOM.x0,ROOM.x1-x,ROOM.half-Math.abs(z-Z))/.6));return floor.x*(.3*Math.exp(-(d-1.25)*(d-1.25)*4)-Math.exp(-d*d*1.7))*e*e*(3-2*e);},moves:()=>({floor:floor.x,near,dip:dip.x,squash:squash.x,lean:[leanX.x,leanZ.x]}),
   step(dt,you,still){if(still){near=0;for(const s of [floor,dip,squash,leanX,leanZ])s.x=s.v=0;return;}
    const dx=you.x-CASTLE.x,dz=you.z-Z,far=Math.hypot(Math.max(0,Math.abs(dx)-BOX.bx),Math.max(0,Math.abs(dz)-BOX.bz)),touch=far<.03;near+=(Math.max(0,Math.min(1,(2.9-far)/2.1))-near)*(1-Math.exp(-dt*2.2));if(near<.001&&!touch)near=0;
    if(touch){at[0]=CASTLE.x+Math.max(-CASTLE.hx+.2,Math.min(CASTLE.hx-.2,dx));at[1]=Z+Math.max(-CASTLE.hz+.2,Math.min(CASTLE.hz-.2,dz));if(!touched){const l=Math.hypot(dx,dz)||1,k=.35+quick*.3;squash.v-=.42*k;leanX.v-=dx/l*.3*k;leanZ.v-=dz/l*.3*k;}}
    // Your weight, and a little more with each step.
-   const on=isBelow(you.x)?0:Math.max(0,Math.min(1,(you.x-ROOM.x0+.1)/.8)),load=on*(.05+.06*Math.max(0,-Math.sin(you.step*7))*Math.min(1,Math.hypot(you.vx,you.vz)/2.5));foot[0]=you.x;foot[1]=you.z;
+   const on=isBelow(you.x)?0:Math.max(0,Math.min(1,(you.x-ROOM.x0+.1)/.8)),load=on*(.05+.06*(you.push||0));foot[0]=you.x;foot[1]=you.z;
    touched=touch;if(!touch)quick=Math.hypot(you.vx,you.vz);clock+=dt;for(let i=0;i<4;i++){const h=dt/4;pull(floor,load,130,6,h);pull(dip,touch?1:0,85,5,h);pull(squash,0,150,2.4,h);pull(leanX,0,62,1.7,h);pull(leanZ,0,62,1.7,h);}},
   rim(){gl.bindVertexArray(rim);gl.drawArrays(gl.TRIANGLES,0,18);},
   async paint(quad){await linked(noise);const W=2048,H=1024,map=gl.createTexture(),fb=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,map);gl.texStorage2D(gl.TEXTURE_2D,12,gl.RGBA8,W,H);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);

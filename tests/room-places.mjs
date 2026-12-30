@@ -3,7 +3,7 @@
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {HALF,DOOR,BATHZ,COMMON} from '../shared/book/room/shaders.js';import {IN,HALL,ROOM as SOAPROOM,TABLE,DARK,EXIT,END} from '../shared/book/room/exit.js';
 import {BATH,HALLWAY,TUB} from '../shared/book/room/bath-way.js';import {DJ} from '../shared/book/room/dj-rig.js';import {HALL as NEONHALL,ROOM as NEON} from '../shared/book/room/castle.js';
-import {BUNNY} from '../shared/book/room/bunny.js';import {LAND} from '../shared/book/room/below.js';import {MIDDLE} from '../shared/book/room/bounce.js';
+import {COUCH} from '../shared/book/room/couch-rig.js';import {BUNNY} from '../shared/book/room/bunny.js';import {LAND} from '../shared/book/room/below.js';import {MIDDLE} from '../shared/book/room/bounce.js';
 export const N=0,E=Math.PI/2,S=Math.PI,W=-Math.PI/2,Z=DOOR.z;
 // name, where the person stands (x, z), where they look (yaw, pitch). Add a line for every new room or big thing. The camera is 2.7 m behind them.
 export const PLACES=[
@@ -31,11 +31,12 @@ export const PLACES=[
  ['hill below',LAND.x,LAND.z,E,0],
  ['hill below, away from the door',LAND.x,LAND.z,W,0],
  // New ones go last: bubbles and cats move on between places, so one put in the middle changes what the later ones count.
- ['life-size bunny, close',BUNNY.x-1.6,BUNNY.z-.3,E,0]];
+ ['life-size bunny, close',BUNNY.x-1.6,BUNNY.z-.3,E,0],
+ ['torn couch, close',COUCH.x+2,COUCH.z,W,0]];
 // Doorways between two rooms, other than those to the endless room: the two rooms, and the corners of the opening.
 export const BETWEEN=[['bubble','dark',[-.1,EXIT.h+.2].flatMap(y=>[-1,1].map(s=>[EXIT.x+s*(EXIT.half+.2),y,END]))]];
 // The room (its id in rooms.js) each file with a painter in it belongs to. Its painters may only work while that room can be seen. A new room's files go here too.
-export const OWN={open:['grass','dj','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],hill:['below']};
+export const OWN={open:['grass','dj','couch','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],hill:['below']};
 // Painters that work in more than one room, or for all of them.
 export const SHARED=['bake','beams','chair','glow','kinds','mirror','otis','person','shaders','specks'];
 // A shader belongs to the file that holds its lines, so new ones name themselves.

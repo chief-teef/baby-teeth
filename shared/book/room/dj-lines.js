@@ -3,6 +3,8 @@
 export const LINES=[
  'Hey! Do you have a vape?',
  'What are you thinking about?',
+ 'Do you like this?',
  'This is all a distraction',
  'Are you having a good time?',
+ 'Does this sound good?',
 ];

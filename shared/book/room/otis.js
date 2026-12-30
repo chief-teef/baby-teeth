@@ -3,7 +3,7 @@
 import {BONES,JOINTS as J,PARENT,KIND,EYE,NOSE,SCALE} from './otis-rig.js';
 import {ART} from '../art-version.js';
 import {DESK} from './shaders.js';
-import {GATES,LIGHT,mul,put,rx,ry,rz,add,sub,size,aim} from './person.js';
+import {GATES,LIGHT,mul,put,rx,ry,rz,add,sub,size,aim,spring,stride} from './person.js';
 import {LAMPS,shineStars} from './lamps.js';
 import {SOFT3,UNITS,samplers} from './bake.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),v2=a=>`vec2(${a.map(f)})`,v3=a=>`vec3(${a.map(f)})`;
@@ -83,38 +83,39 @@ const SPOT=['layout(location=0) in vec2 v;uniform vec3 R,U,D,foot;uniform vec2 t
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x);},angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),len=(a,b)=>size(sub(J[a],J[b]));
 const ARM=[len('armL','foreL'),len('foreL','handL')],HIND=[len('thighL','shinL'),len('shinL','footL')],PAW=.155,SHELLS=11,REACH=.55;
 // When each foot comes down, as a part of the round: walking, trotting, running. Left hind, left fore, right hind, right fore.
-const BEAT=[[0,.25,.5,.75],[0,.5,.5,1],[0,.45,.12,.57]];
-// How far one round takes him, and for how much of it a foot is down.
-const gait=v=>({long:.34+.2*v,down:mix(.64,.3,clamp(v/2.6))});
+const BEAT=[[0,.25,.5,.75],[0,.5,.5,1],[0,.47,.08,.6]];
+// How far one round takes him, and for how much of it a foot is down: no longer than a leg can stay on its spot (TREAD to each side), so his paws never slide.
+const TREAD=.125,gait=v=>{const long=.34+.2*v;return {long,down:Math.min(mix(.64,.32,clamp(v/2.6)),TREAD*2/long)};};
 export function createOtis({gl,program,ground}){const paint=program(...CAT),spot=program(...SPOT),sheet=program(...PAGE),M=new Float32Array(BONES.length*12);let mesh=null,flat=null;
- const s={phase:0,go:0,clock:0,look:0,nod:0,blink:0,next:2,flick:0,vy:0,was:null,bend:0,yaw:0,low:0,x:0,y:0,z:0,feet:[],paw:[0,0,0],on:0};
+ const s={/* how the ground lies under his hind and fore feet, the speed his weight still has, how he tips because of it, and his tail's own swing */under:[0,0],late:0,rock:[0,0],whip:[0,0],phase:0,go:0,clock:0,look:0,nod:0,blink:0,next:2,flick:0,vy:0,was:null,bend:0,yaw:0,low:0,x:0,y:0,z:0,feet:[],paw:[0,0,0],on:0};
  // The two halves of a leg from hip to ankle, bending towards ax.
  function limb(hip,want,[A,B],ax){let to=sub(want,hip);const l0=size(to),l=clamp(l0,Math.abs(A-B)+.012,(A+B)*.995),d=to.map(n=>n/(l0||1)),bend=Math.acos(clamp((A*A+l*l-B*B)/(2*A*l),-1,1)),dd=ax[0]*d[0]+ax[1]*d[1]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax)||1;return {knee:add(hip,d.map((n,j)=>(n*Math.cos(bend)+ax[j]/la*Math.sin(bend))*A)),ankle:add(hip,d.map(n=>n*l))};}
  // desk: where his paw goes (room.js, reach). As the page takes over, the paw grows to the size it is drawn there.
  function pose(w,still,desk){const stood=desk?w.rear||0:0,up=ease(0,.85,stood),on=ease(.4,1,stood),big=desk?desk.big*on:0,grow=1+.12*up,K={handL:1+.72*big,foreL:1+.95*big,armL:1+.45*big};
-  const phi=Math.PI-w.yaw,C=Math.cos(phi),S=Math.sin(phi),v=w.speed,{long,down}=gait(v),go=still?0:s.go*(1-w.air),sit=ease(0,1,w.sit),t=s.clock,air=w.air,run=ease(2.6,4.4,v)*go,k=v<1.6?ease(.7,1.6,v):1+ease(2.8,4.2,v),B={},a=Math.min(.125,down*long/2);
+  const phi=Math.PI-w.yaw,C=Math.cos(phi),S=Math.sin(phi),v=w.speed,{long,down}=gait(v),go=still?0:s.go*(1-w.air),sit=ease(0,1,w.sit),t=s.clock,air=w.air,run=ease(2.6,4.4,v)*go,k=v<1.6?ease(.7,1.6,v):1+ease(2.8,4.2,v),B={},a=down*long/2,trot=ease(.8,1.7,v)*go*(1-run);
   const high=(x,z)=>air===1?0:(1-air)*clamp(ground(w.x+x*C+z*S,w.z-x*S+z*C)-w.y,-.22,.22),dip=w.dip||0,wave=2*Math.PI*s.phase;
   const feet=['L','R'].flatMap((side,i)=>['hind','fore'].map((which,j)=>{const g=i?-1:1,n=i*2+j,at=mix(BEAT[Math.floor(Math.min(1,k))][n],BEAT[Math.min(2,Math.floor(Math.min(1,k))+1)][n],k-Math.floor(Math.min(1,k))),p=((s.phase+at)%1+1)%1,hold=p<down;let off,lift=0,tip=0;
-   if(hold){const u=p/down;off=a*(1-2*u);tip=.5*ease(.6,1,u);}else{const u=(p-down)/(1-down);off=-a+2*a*ease(0,1,u);lift=Math.sin(Math.PI*u)*mix(.032,.07,run);tip=mix(.9,-.25,ease(.1,.9,u));}
+   if(hold){const u=p/down;off=a*(1-2*u);tip=.5*ease(.6,1,u);}else{const u=(p-down)/(1-down);off=stride(u,a,-2*a/down*(1-down));lift=Math.sin(Math.PI*u**.85)**1.3*mix(mix(.032,.048,trot),j?.075:.06,run);tip=u<.3?mix(.5,mix(.9,1.15,run),ease(0,.3,u)):mix(mix(.9,1.15,run),-.25,ease(.3,.92,u));}
    const x0=j?.064:.07,z0=j?PAW:J.toeL[2],x=g*mix(mix(x0,x0*.72,go),j?.042:.108,sit),z=mix(z0,j?.13:.075,sit)+off*go+air*((j?.09:-.1)+.028*Math.sin(t*8+n*1.7)),y=high(x,z)+lift*go+air*(j?.06:.04);
-   return {g,side,j,hold:hold||!go,tip:tip*go+air*(j?.5:.9),at:[x,y,z]};}));
-  const mean=j=>(feet[j].at[1]*(feet[j].hold?1:.0)+feet[j+2].at[1]*(feet[j+2].hold?1:.0))/Math.max(1,feet[j].hold+feet[j+2].hold),rear=mean(0),fore=mean(1),slope=clamp(Math.atan2(fore-rear,.32),-.6,.6)*(1-air)+clamp(s.vy*.28,-.75,.75)*air;
+   return {g,side,j,off:off*go,hold:hold||!go,tip:tip*go+air*(j?.5:.9),at:[x,y,z]};}));
+  const rear=s.under[0]*(1-air),fore=s.under[1]*(1-air),slope=clamp(Math.atan2(fore-rear,.32),-.6,.6)*(1-air)+clamp(s.vy*.28,-.75,.75)*air;
   // Up at the desk: the hind feet step in, the front ones leave the floor.
   if(stood)for(const o of feet){const [x,y,z]=o.at,u=ease(o.g>0?0:.15,o.g>0?.55:.7,stood);o.tip*=1-up;o.at=o.j?[mix(x,o.g*.05,up),mix(y,.52,up),mix(z,.27,up)]:[mix(x,o.g*.062,up),y+.035*Math.sin(Math.PI*u),mix(z,-.03,u)];}
   // Body: the shoulders carry it; behind them it follows, and when he sits it comes down.
-  const gallop=run*Math.sin(wave+.6),breath=(1-go)*Math.sin(t*1.7)*.012,roll=go*(1-run)*.05*Math.sin(wave),sway=go*(1-run)*.05*Math.cos(wave);
-  const lean=1-up,pc=-1.12*up-lean*(slope+sit*.55+gallop*.16+breath),ps=-1.16*up-lean*(slope+sit*.98+breath*.5-gallop*.02),ph=-1.08*up-lean*(slope+sit*1.02-gallop*.22),turn=s.bend;
+  // Running, his back does half the work: it bends as the hind feet reach under him and stretches out once they have pushed off. pit: his front rises on that push and dips as it lands.
+  const at_=n=>Math.cos(wave-2*Math.PI*n),gallop=-run*at_(.9),pit=run*.1*at_(.16)+s.rock[0]*(1-sit)*(1-air),two=Math.cos(2*(wave-Math.PI*down)),breath=(1-go)*Math.sin(t*1.7)*.012,roll=go*(1-run)*.06*Math.sin(wave+.5),sway=go*(1-run)*.075*Math.cos(wave);
+  const lean=1-up,pc=-1.12*up-lean*(slope+sit*.55+gallop*.2+pit+breath),ps=-1.16*up-lean*(slope+sit*.98+breath*.5+pit-gallop*.05),ph=-1.08*up-lean*(slope+sit*1.02+pit-gallop*.4),turn=s.bend;
   const place=(n,m,from)=>{const o=B[from];B[n]={m,at:add(o.at,put(o.m,sub(J[n],J[from])))};};
-  const tall=(y,z,p)=>[p[0],mix(p[1],y+breath*.3,up),mix(p[2],z,up)],spread=1-.2*sit+.3*up;
-  B.chest={m:mul(ry(-sway*.6+turn*.5),mul(rz(roll),rx(pc))),at:tall(.665,.147,[0,mix(J.chest[1],.272,sit)+fore*(1-air)-.075*dip-go*.006+go*.005*Math.cos(wave*2)+run*.022*Math.sin(wave+2.2)-go*(1-run)*.004,mix(J.chest[2],.105,sit)])};
+  const tall=(y,z,p)=>[p[0],mix(p[1],y+breath*.3,up),mix(p[2],z,up)],spread=1-.2*sit+.3*up+.07*gallop;
+  B.chest={m:mul(ry(-sway*.6+turn*.5),mul(rz(roll),rx(pc))),at:tall(.665,.147,[0,mix(J.chest[1],.272,sit)+fore*(1-air)-.075*dip-go*.008-(1-run)*go*mix(.004,.012,trot)*two+run*(.02*at_(.3)+.008*at_(.3)**2-.012),mix(J.chest[2],.105,sit)])};
   const ms=mul(ry(sway*.2),rx(ps)),mh=mul(ry(sway-turn*.6),mul(rz(-roll),rx(ph))),sp=sub(B.chest.at,put(ms,sub(J.chest,J.spine).map(n=>n*spread)));B.spine={m:ms,at:sp};B.hips={m:mh,at:sub(sp,put(mh,sub(J.spine,J.hips).map(n=>n*spread)))};
-  const look=s.look,nod=s.nod;place('neck',mul(ry(look*.45+turn*.5),rx(-(slope*.5+sit*.12+nod*.35+up*.5)+go*.12-run*.05)),'chest');place('head',mul(ry(look+turn*.6),mul(rx(-(slope*.25+nod)+go*.04+.012*Math.sin(t*1.7)*(1-go)),rz(s.tilt||0))),'neck');
-  for(const [i,g] of [['L',1],['R',-1]])place('ear'+i,mul(B.head.m,mul(ry(g*(.12*run+(s.ear===g?s.flick*.5:0))),rx(-.35*run-.2*air))),'head');
+  const look=s.look,nod=s.nod;place('neck',mul(ry(look*.45+turn*.5),rx(-(slope*.5+sit*.12+nod*.35+up*.5)+go*.12-run*.05-pit*.5-gallop*.1)),'chest');place('head',mul(ry(look+turn*.6),mul(rx(-(slope*.25+nod-pit*.45-gallop*.09)+go*.04+trot*.03*Math.cos(2*(wave-Math.PI*down)-.8)+.012*Math.sin(t*1.7)*(1-go)),rz(s.tilt||0))),'neck');
+  for(const [i,g] of [['L',1],['R',-1]])place('ear'+i,mul(B.head.m,mul(ry(g*(.12*run+(s.ear===g?s.flick*.5:0))),rx(-.35*run-.2*air-s.whip[0]*.25+run*.1*at_(.45)+trot*.05*Math.cos(2*wave-1.5)))),'head');
   // Tail: up when he walks with you, streaming when he runs, laid round his feet when he sits.
   const UP=[.55,1.,1.25,1.32,1.2,.75],OUT=[.25,.3,.24,.14,.06,.04],DOWN=[-1.15,-1.25,-1.1,-.6,-.15,.1],LIE=[-.25,-.05,.02,.02,.02,.05],REST=[-.15,-.2,-.05,.2,.4,.5],ROUND=[.25,.75,1.35,1.95,2.45,2.85];
-  for(let i=0;i<6;i++){const e=mix(mix(mix(REST[i],UP[i],s.go),OUT[i],Math.max(run,air)),LIE[i],sit)*lean+DOWN[i]*up-slope*(1-sit)*.5*lean,yaw=mix(.05*i*Math.sin(t*(1.4+2*go)-i*.55)+(i>2?.12*(1-go)*Math.sin(t*.9):0),ROUND[i]+(i>3?.22*Math.sin(t*1.1-i)*Math.max(0,Math.sin(t*.37)):0),sit);place('tail'+i,mul(ry(yaw+(i?0:turn*-.4)),rx(e+(i>3?sit*.12*Math.max(0,Math.sin(t*1.1)):0))),i?'tail'+(i-1):'hips');}
+  for(let i=0;i<6;i++){const e=mix(mix(mix(REST[i],UP[i],s.go),OUT[i],Math.max(run,air)),LIE[i],sit)*lean+DOWN[i]*up-slope*(1-sit)*.5*lean-pit*.5*lean+(run*.13*at_(.2+i*.1)+trot*.05*Math.cos(2*wave-1-i*.6))*(i?1:.4)*lean,yaw=mix(.05*i*Math.sin(t*(1.4+2*go)-i*.55)+(i>2?.12*(1-go)*Math.sin(t*.9):0),ROUND[i]+(i>3?.22*Math.sin(t*1.1-i)*Math.max(0,Math.sin(t*.37)):0),sit);place('tail'+i,mul(ry(yaw+(i?s.whip[1]*.13*(1-sit)*lean:turn*-.4)),rx(e-s.whip[0]*.05*i*(1-sit)*lean+(i>3?sit*.12*Math.max(0,Math.sin(t*1.1)):0))),i?'tail'+(i-1):'hips');}
   s.feet=[];
-  for(const o of feet){const {side,g,j}=o;let T=rx(o.tip);if(j){const hip=add(B.chest.at,put(B.chest.m,sub(J['arm'+side],J.chest))),paw=[g*J.handL[0],0,PAW];let want=add(add(o.at,[0,.0,0]),put(T,sub(J['hand'+side],[paw[0],0,PAW+.02])).map((n,i)=>i===2?n+.02:n)),k=g>0?[K.armL,K.foreL]:[1,1];
+  for(const o of feet){const {side,g,j}=o;let T=rx(o.tip);if(j){const glide=clamp(o.off/TREAD,-1.2,1.2)*lean,hip=add(add(B.chest.at,put(B.chest.m,sub(J['arm'+side],J.chest))),[0,-.012*glide*glide,.03*glide]),paw=[g*J.handL[0],0,PAW];let want=add(add(o.at,[0,.0,0]),put(T,sub(J['hand'+side],[paw[0],0,PAW+.02])).map((n,i)=>i===2?n+.02:n)),k=g>0?[K.armL,K.foreL]:[1,1];
     // The left paw lies on the desk; the right one holds on to its edge.
     if(on){const p=g>0?desk.left(grow*K.handL,big):desk.right(grow),q=put(ry(-phi),sub(p,[w.x,w.y,w.z])).map(n=>n/grow);want=want.map((n,i)=>mix(n,q[i],on)+(i===1?.05*Math.sin(Math.PI*on):0));T=mul(ry(-(phi-desk.phi)*on),rx(mix(.9*up,g>0?0:.25,on)));if(g>0)s.paw=p;}
     const {knee,ankle}=limb(hip,want,[ARM[0]*k[0],ARM[1]*k[1]],[g*(.12+.5*up),-.3*up,-1]);
@@ -133,7 +134,10 @@ export function createOtis({gl,program,ground}){const paint=program(...CAT),spot
    flat=gl.createVertexArray();gl.bindVertexArray(flat);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);mesh={vao,parts};},
   // One step in time. w: his way (otis-way.js). face: where your face is, for him to look at.
   step(dt,w,face,still=false,desk=null){const k=r=>1-Math.exp(-dt*r),d=angle(w.yaw-s.yaw);s.vy+=((dt?clamp((w.y-s.y)/dt,-6,6):0)-s.vy)*k(14);s.bend+=(clamp(dt&&!still?-d/dt*.09:0,-.45,.45)-s.bend)*k(7);
-   if(!still)s.clock+=dt;s.go+=((w.speed>.08?1:0)-s.go)*k(10);if(s.go<.003)s.go=0;if(!s.go)s.phase=.1;s.phase=(s.phase+w.way/gait(w.speed).long)%1;
+   if(!still)s.clock+=dt;s.go+=((w.speed>.08?1:0)-s.go)*k(10);if(s.go<.003)s.go=0;if(!s.go)s.phase=.1;/* stopping, he patters to a stand */s.phase=(s.phase+(w.way+(w.speed>.08||w.air?0:dt*.7*s.go))/gait(w.speed).long)%1;
+   {const p=Math.PI-w.yaw,c=Math.cos(p),n=Math.sin(p),lie=z=>[-.06,.06].reduce((h,x)=>h+clamp(ground(w.x+x*c+z*n,w.z-x*n+z*c)-w.y,-.22,.22)/2,0),q=still||!dt||w.air===1?1:k(18);if(w.air<1)[-.17,.13].forEach((z,i)=>{s.under[i]+=(lie(z)-s.under[i])*q;});}
+   // His weight: the front lifts as he shoots off and dips as he stops, and the tail swings after him.
+   if(still||w.rear||!dt){s.late=w.speed;s.rock=[0,0];s.whip=[0,0];s.lash=[0,0];}else{s.late+=(w.speed-s.late)*k(6);spring(s.rock,clamp((w.speed-s.late)*.075,-.2,.2),.05,dt,.8);s.lash=s.lash||[0,0];const up_=[s.whip[0],s.lash[0]],to_=[s.whip[1],s.lash[1]];spring(up_,clamp(s.vy*.5+(w.speed-s.late)*.3,-1,1),.09,dt,1.6);spring(to_,clamp(-s.bend*2.2,-1,1),.09,dt,1.6);s.whip=[up_[0],to_[0]];s.lash=[up_[1],to_[1]];}
    // He looks up at you when he stops, and glances now and then on the way.
    const h=s.head||[w.x,w.y+.35,w.z],to=face?sub(face,h):[0,0,1],rel=face?angle(w.yaw-Math.atan2(to[0],-to[2])):0,see=(1-s.go*.8)*(Math.abs(rel)<2?1:0);s.look+=(clamp(rel,-1.05,1.05)*see-s.look)*k(4);s.nod+=(clamp(Math.atan2(to[1],Math.hypot(to[0],to[2])),-.3,.4)*see-s.nod)*k(4);
    // Slow blinks, and an ear that turns.

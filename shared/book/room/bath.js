@@ -16,13 +16,14 @@ const RIPPLE=`float ripple(vec2 u,float t){vec2 p=mod(u*4.2,6.28318)-250.,i=p;fl
 // It repeats every meter and a half, so one square of it is worked out each frame (RIPPLES) and read from there: on the walls, in the water, and the wide one below that.
 const RIPPLES='vec2 u=uv*6.28318/4.2;o=vec4(vec3(ripple(u,time*.55+3.),ripple(u,time*.6),ripple(u,time*.42+9.))/1.5,1);',WEB='uniform sampler2D rippleS;vec3 web_(vec2 u){return textureLod(rippleS,u*4.2/6.28318,0.).rgb*1.5;}';
 // What a polished tile mirrors in direction v (in the hallway you can see on into the room): the colors of the other tiles run together, the bright water, and two rows of lamps overhead, which show only in the shine. All of it a little blurred, as the author wants it.
-const MIRRORED=`vec3 mirrored(vec3 p,vec3 v,bool hall){v+=vec3(lessThan(abs(v),vec3(1e-3)))*2e-3;vec3 lo=vec3(${f(BATH.x0)},0,${f(Z-BATH.half)}),hi=vec3(${f(BATH.x1)},${f(BATH.h)},${f(Z+BATH.half)}),t;
+// spread: how much v fans out within one point of the screen. A lamp smaller than that is drawn wider and dimmer, or it would flash on and off as you walk.
+const MIRRORED=`vec3 mirrored(vec3 p,vec3 v,bool hall,float spread,float soft){v+=vec3(lessThan(abs(v),vec3(1e-3)))*2e-3;vec3 lo=vec3(${f(BATH.x0)},0,${f(Z-BATH.half)}),hi=vec3(${f(BATH.x1)},${f(BATH.h)},${f(Z+BATH.half)}),t;
   if(hall){vec3 a=vec3(${f(HALLWAY.x0)},0,${f(Z-HALLWAY.half)}),b=vec3(${f(HALLWAY.x1)},${f(HALLWAY.h)},${f(Z+HALLWAY.half)});t=max((mix(a,b,step(0.,v))-p)/v,0.);if(v.x>0.&&t.x<min(t.y,t.z)){p+=v*t.x;hall=false;}else{lo=a;hi=b;}}
   t=max((mix(lo,hi,step(0.,v))-p)/v,0.);float hit=min(t.x,min(t.y,t.z));vec3 h=p+v*hit;bool flat_=hit==t.y;
  vec2 g=(flat_?h.xz-lo.xz:hit==t.x?h.zy-vec2(${f(Z)},0):h.xy-lo.xy)/${f(TILE)};vec4 m=textureLod(lawnS,g*.021+(hit==t.x?.3:flat_?.6:v.z>0.?.1:.8),2.);
  vec3 c=mix(mix(vec3(.09,.10,.52),vec3(.05,.62,.74),smoothstep(.42,.62,m.r)),vec3(.34,.22,.72),smoothstep(.48,.66,m.g)*.7)*(flat_?.45:1.);
  float down=(${f(TUB.water)}-p.y)/v.y;if(down>0.&&down<hit){vec2 w=p.xz+v.xz*down;c=mix(c,mix(vec3(.25,.22,1.),vec3(.1,.85,.95),.5+.5*sin(w.x*1.9+w.y*2.7+time*.5)),smoothstep(.45,-.45,wetAt(w)));}
- if(flat_&&v.y>0.){vec2 a=abs(vec2(fract((h.x-lo.x)/2.4)-.5,abs(h.z-${f(Z)})-(hall?0.:2.)));if(hall)a.y*=1.5;c+=vec3(2.7,3.,3.2)*(1.-.6*smoothstep(.2,.5,a.x))*smoothstep(1.,.05,a.y)+vec3(.25,.55,.8)*smoothstep(1.9,.3,a.y);}
+ if(flat_&&v.y>0.){vec2 a=abs(vec2(fract((h.x-lo.x)/2.4)-.5,abs(h.z-${f(Z)})-(hall?0.:2.)));if(hall)a.y*=1.5;float wide=soft+min(4.,spread*hit),less=1./(1.+wide*1.1);c+=vec3(2.7,3.,3.2)*less*(1.-.6*less*smoothstep(.2,.5,a.x))*smoothstep(1.+wide,.05-wide*.5,a.y)+vec3(.25,.55,.8)*less*smoothstep(1.9+wide,.3-wide*.3,a.y);}
  return c;}`;
 // a: which side it is. 0 walls, 1 floor, 2 ceiling, 3 the doorway's own sides.
 const SHELL=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in float a;uniform vec3 R,U,D;uniform vec2 tanF;out vec3 at,nor;flat out int kind;
@@ -46,8 +47,9 @@ void main(){${THROUGH}
   // Navy between them, hot pink where four corners meet.
   vec2 z=.5-abs(q);vec2 at_=floor(p+.5);float pink=(1.-smoothstep(.1,.17+aa,z.x+z.y))*step(.3,hash(at_+key+71.));vec3 gap=mix(vec3(.055,.045,.19),vec3(1.,.1,.72),pink);c=mix(gap,c,mix(.86,on,thin));
   // Polished glass: each tile is a little domed and set a hair askew, so every one catches the room and the lamps its own way.
-  vec3 dome=normalize(nor+(X*(q.x*.30+(a-.5)*.07)+Y*(q.y*.30+(b-.5)*.07)+(X*lean.x+Y*lean.y)*.55)*thin),v=reflect(-e,dome);v+=nor*max(0.,.03-dot(v,nor));float skim=1.-max(0.,dot(dome,e));skim*=skim;
-  if(kind==1)c*=.72;c=mix(c,c*c*1.15,.8*on);c+=(mirrored(at,v,hall)*(.5+.6*skim)-c*.6*skim)*mix(.8,on,thin);
+  // The floor is nearly flat, so the lamps glide over it as one long soft shine: domed like the walls, every tile flashed by itself as you ran.
+  float round_=kind==1?.07:.30,skew=kind==1?.012:.07,rim_=(kind==1?.14:.55)*smoothstep(.16,.03,aa);vec3 dome=normalize(nor+(X*(q.x*round_+(a-.5)*skew)+Y*(q.y*round_+(b-.5)*skew)+(X*lean.x+Y*lean.y)*rim_)*thin),v=reflect(-e,dome);v+=nor*max(0.,.03-dot(v,nor));float skim=1.-max(0.,dot(dome,e));skim*=skim;
+  if(kind==1)c*=.72;c=mix(c,c*c*1.15,.8*on);c+=(mirrored(at,v,hall,aa*(round_*2.+rim_*3.),kind==1?.7:0.)*(.5+.6*skim)-c*.6*skim)*mix(.8,on,thin);
   if(kind==1){if(sheen>0.){float flat_=1.-abs(at.y-eye.y)/far;c=mix(c,gloss(lean*.012,R,D,2.4)*1.05+c*.12,sheen*on*mix(.55,.9,flat_*flat_));}
    vec2 u=at.xz-feet.xy,w=at.xz-feet.zw,m=at.xz-who.xy;c*=1.-who.z*min(.85,.42*exp(-dot(m,m)*7.)+.7*lifts.x*exp(-dot(u,u)*60.)+.7*lifts.y*exp(-dot(w,w)*60.));}
   if(kind==2)c*=.5;
@@ -58,7 +60,7 @@ void main(){${THROUGH}
   float cast_=exp(-past*.55)*(kind==0?exp(-max(0.,at.y-.7)*.42):kind==2?.8:.35);if(cast_>.03)c+=(c*.8+.05)*mix(vec3(.45,.55,1.),vec3(.25,1.,.95),rip)*web_(p*${f(TILE*.62)}+rip*.25).r*cast_*1.5;
   // Shade gathers where two sides meet.
   vec3 g=vec3(end?9.:hall?at.x-${f(HALLWAY.x0)}:min(at.x-${f(BATH.x0)},${f(BATH.x1)}-at.x),kind==0?min(at.y,(hall?${f(HALLWAY.h)}:${f(BATH.h)})-at.y):9.,kind==0&&!end?9.:(hall?${f(HALLWAY.half)}:${f(BATH.half)})-abs(side));g=exp(-g*2.4);c*=(1.-.3*g.x)*(1.-.34*g.y)*(1.-.3*g.z);}
- c=mix(c,gloom(away),away);o=vec4(grain(c,.075),1);}`];
+ c=mix(c,gloom(away),away);o=vec4(grain(c,kind==1?.04:.075),1);}`];
 // The tub, its water, the cats and teeth, and the rings around them. Colors are the picture's.
 const PLACE='float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);';
 const TUBS=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;uniform vec3 R,U,D;uniform vec2 tanF;out vec3 at,nor;void main(){at=v;nor=n;vec3 r=v-eye;${PLACE}}`,

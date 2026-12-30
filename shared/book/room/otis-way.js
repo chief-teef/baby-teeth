@@ -72,7 +72,7 @@ export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=
    const over=left-GAP,moving=s.speed>.05,want=over<(moving?.01:.22)?0:clamp(Math.min(fast,2.5+over*3)*.95+over*2.6+.25,0,FAST);
    s.speed+=(want-s.speed)*(1-Math.exp(-dt*(want>s.speed?8:12)));if(!want&&s.speed<.06)s.speed=0;
    let go=s.speed*dt;const x=s.x,z=s.z;while(go>0&&trail.length){const c=trail[0],d=Math.hypot(c.x-s.x,c.z-s.z);if(d<=go){s.x=c.x;s.z=c.z;go-=d;trail.shift();}else{s.x+=(c.x-s.x)/d*go;s.z+=(c.z-s.z)/d*go;go=0;}}
-   s.way=Math.hypot(s.x-x,s.z-z);if(s.way>1e-4)face(s.x-x,s.z-z,dt);
+   s.way=Math.hypot(s.x-x,s.z-z);/* setting off he turns gently, not with a jerk */if(s.way>1e-4)face(s.x-x,s.z-z,dt*Math.min(1,.15+s.speed/1.2));
    // You never step on him: he makes way.
    {const dx=s.x-you.x,dz=s.z-you.z,d=Math.hypot(dx,dz);if(d<.42){const k=Math.min(.42-d,dt*8)/(d||1),X=s.x+(d?dx:1)*k,Z=s.z+dz*k;if(free(X,Z,high)){s.x=X;s.z=Z;}}}
    // On stairs his body rises evenly.

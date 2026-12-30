@@ -117,6 +117,10 @@ const J=JOINTS,THIGH=size(sub(J.shinL,J.thighL)),SHIN=size(sub(J.footL,J.shinL))
  SEAT=.505,
  // Crouching: how high the hips are and how far back, how much the back leans, and how close a hip and an ankle may come.
  SQUAT=.355,BACK=.22,BOW=.62,FOLD=.27,LAP=[.088,.095,.2],TWIST=-1.35,ANKLE=J.footL[1];
+// A weight on a spring, the same however many pictures a second: q [place, speed] goes towards goal, half way there in about half seconds. ring: how much it swings past (0 not at all).
+export function spring(q,goal,half,dt,ring=0){const y=1.386/half,w=y*ring,x=q[0]-goal,v=q[1],e=Math.exp(-y*dt);if(!w){const j=v+y*x;q[0]=goal+e*(x+j*dt);q[1]=e*(v-y*j*dt);}else{const c=Math.cos(w*dt),s=Math.sin(w*dt),j=(v+y*x)/w;q[0]=goal+e*(x*c+j*s);q[1]=e*((j*w-y*x)*c-(x*w+y*j)*s);}return q[0];}
+// A foot in the air, from -a behind to a in front, u: how far along. It leaves the ground and meets it again at the speed the ground goes by (m), so it never snatches or skids.
+export function stride(u,a,m){const W=.45,far=u<W?u*(1-u/W)**3:0,near=1-u<W?-(1-u)*(1-(1-u)/W)**3:0;return a*(2*u*u*u*(u*(6*u-15)+10)-1)+m*(far+near);}
 // How far two steps take you at each speed, and for how much of that a foot is on the ground. Its way back under you is exactly the way you go.
 const level=v=>v<2.5?{long:mix(.8,1.75,v/2.5),down:mix(.62,.4,v/2.5)}:{long:mix(1.75,2.6,Math.min(1.2,(v-2.5)/2.3)),down:mix(.4,.27,Math.min(1.2,(v-2.5)/2.3))};
 // On the hill the steps are shorter, or the hips would drop at every stair.
@@ -133,20 +137,20 @@ export async function mold(gl,got,url){const packed=await got(url),raw=await new
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());every.set(ix);every.set(few,t);every.set(least,t+few.length);every.set(mid,t+few.length+least.length);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,every,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,t,few:few.length,every:t+few.length+least.length,mid:mid.length,head};}
 // tools: gl and the helpers from room.js. floorAt(x,z) says how high the ground is there.
 export function createPerson({gl,program,floorAt}){const paint=program(...PERSON),inked=program(...INKED),M=new Float32Array(BONES.length*12);let mesh=null,face=null;
- const s={yaw:0,phase:0,go:0,run:0,clock:0,look:0,nod:0,push:0,low:0,tail:null,tv:[0,0,0],swing:[0,0,0],feet:[],eyes:[0,LOOK[1],0],turn:0,hill:false,stride:null,aloft:0,give:0};
+ const s={yaw:0,phase:0,go:0,run:0,clock:0,look:0,nod:0,push:0,low:0,tail:null,tv:[0,0,0],swing:[0,0,0],feet:[],eyes:[0,LOOK[1],0],turn:0,hill:false,stride:null,aloft:0,give:0,/* the way they go (it swings round, so feet don't leap), the speed their weight still has, and how the body leans because of it: forward, to their left */way:[0,-1],late:[0,0],tilt:[[0,0],[0,0]],turning:[0,0]};
  // Other steps while someone walks (as they crouch): only while at most one foot is down, and so that this foot stays exactly where it is.
  function restride(want,share){const now=s.stride,d=now.down,p=[s.phase,(s.phase+.5)%1],held=p.map((n,i)=>n<d?i:-1).filter(i=>i>=0);if(held.length>1)return;
   for(const q of [share,share/2,share/4]){const long=mix(now.long,want.long,q),down=mix(now.down,want.down,q);if(!held.length){if(p.every(n=>n>=down)){s.stride={long,down};return;}continue;}
    const i=held[0],at=down/2-(d/2-p[i])*now.long/long;if(at<0||at>=down||(at+.5)%1<down)continue;s.phase=(at+i*.5)%1;s.stride={long,down};return;}}
  // Everything about the body for this moment, straight from s; nothing here remembers anything.
- function pose(you,vx,vz,calm,up=null,air=0,sit=null,duck=0){const low_=sit?sit.k:0;const fast=Math.hypot(vx,vz),{long,down}=s.stride||gait(fast,s.hill),phi=Math.PI-s.yaw,C=Math.cos(phi),S=Math.sin(phi),toBody=(x,z)=>[x*C-z*S,x*S+z*C],go=(calm?0:s.go)*(1-air),run=s.run*go,[dx,dz]=fast>.05?toBody(vx/fast,vz/fast):[0,1],a=down*long/2,t=s.clock,idle=calm?0:1-go;
+ function pose(you,vx,vz,calm,up=null,air=0,sit=null,duck=0){const low_=sit?sit.k:0;const fast=Math.hypot(vx,vz),{long,down}=s.stride||gait(fast,s.hill),phi=Math.PI-s.yaw,C=Math.cos(phi),S=Math.sin(phi),toBody=(x,z)=>[x*C-z*S,x*S+z*C],go=(calm?0:s.go)*(1-air),run=s.run*go,[dx,dz]=toBody(s.way[0],s.way[1]),a=down*long/2,t=s.clock,idle=calm?0:1-go;
   // up: how high they are on the hill, or in the air, smoothed; on the level it is simply the floor.
   const hill=up!==null,groundAt=(x,z)=>calm&&!hill?floorAt(you.x,you.z):floorAt(you.x+x*C+z*S,you.z-x*S+z*C),base=hill?up:groundAt(0,0),step=(1-down)*long,
    // A boot can't stand inside the next step: the highest point under it carries it.
    under=(x,z)=>hill?Math.max(groundAt(x,z+BALL),groundAt(x,z+HEEL)):groundAt(x,z);
   const feet=['L','R'].map((k,i)=>{const p=(s.phase+i*.5)%1,hold=p<down,rest=J['foot'+k];let off,lift=0,tip=0,u=0,near=1,g1=0,meet=0;
    if(hold){u=p/down;off=a*(1-2*u);tip=u<.22?-.24*(1-u/.22):.62*ease(.5,1,u)*(u>.5?1:0);}
-   else{u=(p-down)/(1-down);near=1-ease(0,.4,u);const m=-2*a/down*(1-down),u2=u*u,u3=u2*u;off=(2*u3-3*u2+1)*-a+(u3-2*u2+u)*m+(-2*u3+3*u2)*a+(u3-u2)*m;lift=Math.sin(Math.PI*u)**1.3*mix(.07,.2,run)+.05*Math.sin(Math.PI*Math.min(1,u*1.6));tip=u<.4?mix(.62,mix(.75,1.25,run),ease(0,.4,u)):mix(mix(.75,1.25,run),-.24,ease(.4,.95,u));}
+   else{u=(p-down)/(1-down);near=1-ease(0,.4,u);off=stride(u,a,-2*a/down*(1-down));/* the heel kicks up behind first, then the knee brings it through */const kick=mix(.95,1.55,run);lift=Math.sin(Math.PI*u**.78)**1.4*mix(.1,.32,run);tip=u<.38?mix(.62,kick,ease(0,.38,u)):mix(kick,-.24,ease(.38,.96,u));}
    off*=go;lift*=go*(1-.35*duck);tip*=go;if(air){lift+=air*(i?.13:.24);tip=mix(tip,.55,air);}if(dz<-.3)tip=-tip*.6;else tip*=Math.max(.35,Math.abs(dz));
    // The sole's touching point stays put while the foot rolls over heel and toe.
    const sx=rest[0]*(1-.35*go+.25*air),sz=rest[2]+(i?-.012:.022)*idle+(i?-.13:.07)*air,x=sx+dx*off,z=sz+dz*off,edge=tip>0?BALL:HEEL,real=(()=>{g1=0;if(!hill||hold||go<.02)return under(x,z);
@@ -156,22 +160,31 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   // Sitting: the feet are where they were put (sit.js, in the room), flat on the floor.
   if(sit)feet.forEach((o,i)=>{const w=sit.feet[i],[fx,fz]=toBody(w.x-you.x,w.z-you.z),m=calm?1:sit.sure;o.tip*=1-m;o.x=mix(o.x,fx,m);o.at=[o.x,mix(o.at[1],base+ANKLE+w.lift,m),mix(o.at[2],fz,m)];o.touch=[o.x,mix(o.touch[1],base+w.lift,m),mix(o.touch[2],fz-.012,m)];o.hold=true;});
   // The hips are as high as the legs allow, a little lower with each landing.
-  const wave=2*Math.PI*s.phase,beat=Math.cos(2*(wave-Math.PI*down)),sway=idle*(1-low_)*.02*(1+.12*Math.sin(t*.7))+go*(1-.6*run)*.018*Math.sin(wave),roll=idle*(1-low_)*.045+go*.05*Math.sin(wave),twist=go*mix(.13,.2,run)*Math.cos(wave);
-  const hipsAt=y=>{const m=mul(rz(-roll),ry(-twist));return ['L','R'].map(k=>add([sway,y,0],put(m,sub(J['thigh'+k],J.pelvis))));};
-  let top=J.pelvis[1]-.006+base+go*mix(.004,.03,run)-go*mix(.012,.03,run)*beat+idle*.0015*Math.sin(t*1.5);if(hill){const h=hipsAt(top);let low=0;for(const [i,o] of feet.entries()){/* a swinging foot reaches a little past where it comes down; that needn't pull */const far=Math.hypot(o.at[0]-h[i][0],o.at[2]-h[i][2]),flat=o.hold?far:Math.min(far,a+.02);low=Math.max(low,(h[i][1]-o.at[1]-Math.sqrt(Math.max(.05,REACH*REACH-flat*flat)))*o.near);/* they sink towards the next stair in good time, less what the way there still takes them down */if(o.next)low=Math.max(low,(h[i][1]-o.next[0]-ANKLE-Math.sqrt(REACH*REACH-(a+.02)**2))*o.next[1]);}/* pulled down at once, but up again no faster than legs can push */low=Math.max(low,s.low);s.low=low;top-=low;}
+  const wave=2*Math.PI*s.phase,mid=wave+(.5-down)*Math.PI,sway=idle*(1-low_)*.02*(1+.12*Math.sin(t*.7))+go*(1-.5*run)*.022*Math.sin(mid),/* the hip over the standing foot is the high one */roll=idle*(1-low_)*.045-go*mix(.075,.05,run)*Math.sin(mid),twist=go*mix(.15,.2,run)*Math.cos(wave);
+  // They sink onto each foot and fly a little between two, in one unbroken curve; with a foot always down (slowly, crouched) they rise over it instead.
+  const half_=(s.phase%.5+.5)%.5,fly=mix(.003,.017,run),hop=clamp((.49-down)/.07),slope=4*fly/Math.max(.05,.5-down),bounce=mix(.012*Math.cos(2*(wave-Math.PI*down)),half_<down?-slope*down/Math.PI*Math.sin(Math.PI*half_/down):4*fly*(half_-down)*(.5-half_)/(.5-down)**2,hop);
+  // As high as the leg that comes down in front can reach with its knee still soft.
+  const ride=Math.min(0,.137+Math.sqrt(REACH*REACH-Math.max(0,a-.04)**2)-mix(-.014,.004,run)-J.pelvis[1]),[lf,ls]=calm?[0,0]:[s.tilt[0][0]*(1-low_)*(1-.7*air),s.tilt[1][0]*(1-low_)*(1-.7*air)];
+  const hipsAt=y=>{const m=mul(rz(-roll),ry(-twist));return ['L','R'].map(k=>add([sway+ls*.22,y,lf*.22],put(m,sub(J['thigh'+k],J.pelvis))));};
+  let top=J.pelvis[1]-.006+base+go*(ride+bounce)+idle*.0015*Math.sin(t*1.5);if(hill){const h=hipsAt(top);let low=0;for(const [i,o] of feet.entries()){/* a swinging foot reaches a little past where it comes down; that needn't pull */const far=Math.hypot(o.at[0]-h[i][0],o.at[2]-h[i][2]),flat=o.hold?far:Math.min(far,a+.02);low=Math.max(low,(h[i][1]-o.at[1]-Math.sqrt(Math.max(.05,REACH*REACH-flat*flat)))*o.near);/* they sink towards the next stair in good time, less what the way there still takes them down */if(o.next)low=Math.max(low,(h[i][1]-o.next[0]-ANKLE-Math.sqrt(REACH*REACH-(a+.02)**2))*o.next[1]);}/* pulled down at once, but up again no faster than legs can push */low=Math.max(low,s.low);s.low=low;top-=low;}
   else{const h=hipsAt(top);for(const [i,o] of feet.entries())if(o.hold){const flat=Math.hypot(o.at[0]-h[i][0],o.at[2]-h[i][2]),most=o.at[1]+Math.sqrt(Math.max(.05,REACH*REACH-flat*flat));top-=Math.max(0,h[i][1]-most);h[0][1]-=0;}}
   // On the seat. On the way there they bend forward a little.
   if(sit)top=mix(top,base+SEAT+idle*.002*Math.sin(t*1.5),low_);
   // Crouching: hips down and back over the feet, but never so low that a leg folds into itself. In the air that draws the knees up.
   const tall=top,back=-BACK*(1-.3*go)*duck;if(duck){let low=Math.min(top,base+SQUAT+.05*go+.1*air);for(const o of feet){const flat=Math.hypot(o.at[0]-J['thigh'+o.k][0],o.at[2]-back);low=Math.max(low,o.at[1]+Math.sqrt(Math.max(0,FOLD*FOLD-flat*flat)));}top=mix(top,Math.min(top,low),duck);}
-  const breath=idle*Math.sin(t*1.5),lean=go*mix(.05,.2,run)*(dz<-.3?-.4:1)+.75*Math.sin(Math.PI*low_)-.03*low_+BOW*duck,B={};
+  const breath=idle*Math.sin(t*1.5),lean=go*mix(.06,.2,run)*mix(-.4,1,ease(-.6,.2,dz))+lf+.75*Math.sin(Math.PI*low_)-.03*low_+BOW*duck,B={};
   const place=(n,turn,from=PARENT[n])=>{const o=B[from];B[n]={m:mul(o.m,turn),at:add(o.at,put(o.m,sub(J[n],J[from])))};};
-  B.pelvis={m:mul(rz(-roll),mul(ry(-twist),rx(lean*.4))),at:[sway,top,back]};
-  place('spine',mul(rz(roll*.8),mul(ry(twist*.8),rx(lean*.35-.01*breath))));place('chest',mul(rz(roll*.7+idle*-.02),mul(ry(twist*1.1),rx(lean*.25-.02*breath))));
-  place('neck',mul(ry(s.look*.4),rx(-lean*.4+s.nod*.35+.03*idle)));place('head',mul(mul(ry(s.look*.6),rx(-lean*.5+s.nod*.65+.012*breath)),rz(idle*.075-go*.02*Math.sin(wave))));
+  const after=go*mix(.17,.25,run)*Math.cos(wave-.45),nod_=go*mix(.022,.03,run)*Math.cos(2*mid-.9);
+  B.pelvis={m:mul(rz(-roll-ls*.3),mul(ry(-twist),rx(lean*.4))),at:[sway+ls*.22,top,back+lf*.22]};
+  place('spine',mul(rz(roll*.8-ls*.4),mul(ry(twist*.95),rx(lean*.35-.01*breath))));place('chest',mul(rz(roll*.65+idle*-.02-ls*.3),mul(ry(after),rx(lean*.25-.02*breath-nod_))));
+  place('neck',mul(ry(s.look*.4-after*.45),rx(-lean*.4+s.nod*.35+.03*idle+nod_*.6)));place('head',mul(mul(ry(s.look*.6-after*.4),rx(-lean*.5+s.nod*.65+.012*breath+nod_)),rz(idle*.075-roll*go*.45+ls*.7)));
   // The arms fly out in the bounce house and in a long fall, half as far in a small jump.
   const wings=air&&you.x<200?mix(.55,1.05,ease(.6,1.3,Math.abs(base-groundAt(0,0)))):1.05;
-  for(const [k,g,w] of [['L',1,Math.cos(wave)],['R',-1,-Math.cos(wave)]]){const swingBy=go*mix(.5,.85,run)*w;place('arm'+k,mul(rx(swingBy*(1-.45*duck)+idle*(.04+.015*breath)-go*.05-(BOW+.12)*duck),rz(g*(-.235+.05*run+.012*breath+wings*air*(1-.4*duck)+.02*duck))));place('fore'+k,mul(rx(-(.5*duck+.2*idle+.5*air+go*mix(.55,1.45,run)*(1-.75*duck)+go*.25*Math.max(0,-w))),rz(g*(-.03-.12*run))));place('hand'+k,mul(rx(-.1),rz(g*(-.1))));}
+  // Each arm swings from the shoulder; the elbow follows a moment later and the hand after that. In front the elbow closes and the hand comes in, behind it opens. The right one does a little less.
+  for(const [k,g,much,o] of [['L',1,1,0],['R',-1,.9,Math.PI]]){const w=Math.cos(wave-.25+o),w2=Math.cos(wave-.8+o),w3=Math.sin(wave-1.3+o),ahead=.5-.5*w2,swingBy=go*(mix(.44,.6,run)*w*much+.1*run);
+   place('arm'+k,mul(rx(swingBy*(1-.45*duck)+idle*(.04+.015*breath)-go*.05-(BOW+.12)*duck),rz(g*(-.235+.05*run+go*.05*ahead+.012*breath+wings*air*(1-.4*duck)+.02*duck))));
+   place('fore'+k,mul(rx(-(.5*duck+.2*idle+.5*air+go*(mix(.42,1.2,run)+mix(.42,.36,run)*ahead*much)*(1-.75*duck))),rz(g*(-.03-.1*run-go*mix(.12,.24,run)*ahead))));
+   place('hand'+k,mul(rx(-.1+go*mix(.2,.16,run)*w3),rz(g*(-.1))));}
   // Their hands go to their lap: elbows out and back, and everything turned only as far as it needs to be.
   if(low_)for(const [k,g] of [['L',1],['R',-1]]){const S_=B['arm'+k].at,E=B['fore'+k].at,W=B['hand'+k].at,A1=size(sub(E,S_)),A2=size(sub(W,E)),q=ease(.15,1,low_),goal=[g*LAP[0],top+LAP[1]+.002*breath,LAP[2]],want=W.map((n,j)=>mix(n,goal[j],q)),to=sub(want,S_),l=Math.min((A1+A2)*.995,size(to)),d=to.map(n=>n/size(to)),c=clamp((A1*A1+l*l-A2*A2)/(2*A1*l),-1,1),was=sub(E,S_),out=[g*.75,-.1,-.8];
    let ax=was.map((n,j)=>mix(n/A1,out[j],q));const dd=ax[0]*d[0]+ax[1]*d[1]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax)||1,sn=Math.sqrt(1-c*c),elbow=add(S_,d.map((n,j)=>(n*c+ax[j]/la*sn)*A1)),wrist=add(S_,d.map(n=>n*l)),fore=mul(aim(sub(W,E),sub(wrist,elbow)),B['fore'+k].m),R_=J['hand'+k],tip=sub(R_,J['fore'+k]),hand=mul(fore,ry(g*TWIST*q)),now=put(hand,tip),flat=[-g*.045,-.03,.21];
@@ -190,14 +203,18 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   // up: how high their feet are, null for the floor. air: how much they are off the ground; it has to be 0 whenever a foot can touch it. duck: 0 to 1.
   // One step in time. way: how far you really came. facing: which way to turn, or null to stay. look, nod: where the head turns, from the body.
   step(dt,you,{way=0,facing=null,look=0,nod=0,still=false,snap=false,up=null,air=0,sit=null,duck=0}){if(sit)duck=0;const vx=you.vx,vz=you.vz,fast=Math.hypot(vx,vz),k=r=>snap?1:1-Math.exp(-dt*r);
-   if(facing!==null){const d=angle(facing-s.yaw);s.yaw=angle(s.yaw+d*(still?1:k(11)));}
+   if(facing===null)s.turning[1]=0;else{const d=angle(facing-s.yaw);if(still||snap){s.yaw=angle(facing);s.turning[1]=0;}else{s.turning[0]=-d;s.yaw=angle(facing+spring(s.turning,0,.085,dt));}}
+   // The way they go turns quickly but not at once, so that turning back brings the feet round under them. Standing, it stays what it was.
+   if(fast>.05){const q=snap||still||s.go<.05?1:k(26);s.way[0]+=(vx/fast-s.way[0])*q;s.way[1]+=(vz/fast-s.way[1])*q;}
+   // Their weight is slower than their feet: they lean into a start and a turn, and back when they stop.
+   {if(snap||still||sit){s.late=[vx,vz];s.tilt=[[0,0],[0,0]];}else{const q=k(5.5),x=vx-s.late[0],z=vz-s.late[1],p=Math.PI-s.yaw,c=Math.cos(p),n=Math.sin(p),l=.062/Math.max(1,Math.hypot(x,z)*.062/.3);s.late[0]+=x*q;s.late[1]+=z*q;spring(s.tilt[0],(x*n+z*c)*l,.055,dt,.75);spring(s.tilt[1],(x*c-z*n)*l,.055,dt,.75);}}
    // Which steps they take is settled on the ground; a jump on the level doesn't make them hill steps.
    if(!air||snap)s.hill=up!==null;
    // The knees give a little after an ordinary jump (the bounce house and the long falls have their own landing).
    if(air)s.aloft+=dt;else{if(s.aloft>.15&&s.aloft<1.2&&!still&&!snap&&you.x<200)s.give=.3;s.aloft=0;}
    s.give=snap||still?0:Math.max(0,s.give-dt);if(s.give)duck=Math.max(duck,.24*Math.sin(Math.PI*(1-s.give/.3)**.75));
    if(still){s.stride=null;s.go=s.run=s.look=s.nod=0;s.phase=0;s.push=s.low=0;s.tail=null;s.swing=[0,0,0];pose(you,0,0,true,up,air,sit,duck);return;}
-   s.low=snap?0:Math.max(0,s.low-dt*1.1);s.clock+=dt;const going=fast>.15;s.go+=((going?1:0)-s.go)*k(going?16:11);if(s.go<.002)s.go=0;s.run+=(ease(2.6,4.6,fast)-s.run)*k(9);s.look+=(clamp(look,-1.05,1.05)-s.look)*k(6);s.nod+=(clamp(nod,-.45,.5)-s.nod)*k(6);
+   s.low=snap?0:Math.max(0,s.low-dt*1.1);s.clock+=dt;const going=fast>.15;s.go+=((going?1:0)-s.go)*k(going?14:9);if(s.go<.002)s.go=0;/* stopping, they patter to a stand */if(!going&&!air)way+=dt*2.2*s.go;s.run+=(ease(2.6,4.6,fast)-s.run)*k(9);s.look+=(clamp(look,-1.05,1.05)-s.look)*k(6);s.nod+=(clamp(nod,-.45,.5)-s.nod)*k(6);
    // From standing, the first step begins at once with a foot already moving.
    if(s.go===0)s.phase=.02;{const plain=gait(fast,s.hill);if(duck||s.stride){const want=creep(fast,s.hill,duck);if(!s.stride)s.stride=plain;if(snap||s.go<.05||air>.9)s.stride=want;else restride(want,k(14));if(!duck&&Math.abs(s.stride.long-plain.long)<.01&&Math.abs(s.stride.down-plain.down)<.005)s.stride=null;}
     s.phase=(s.phase+way/(s.stride||plain).long)%1;}const {down}=gait(fast);s.push=s.go*(1+s.run)*Math.max(0,Math.sin(Math.PI*2*(2*s.phase-.02)))*(down>0?1:0);

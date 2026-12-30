@@ -181,9 +181,9 @@ function picture(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Mat
  if(here.over){const much=wet()*soft(Math.min(1,(Math.abs(eye[0])-HALF)/2.5));here.over({...made,t,bend:much>.01&&{much,take:()=>lens.take(w,h)}});}}
 // What the shiny floors show: the room once more from under the floor, small. It comes up as you walk in, so nothing jumps at the doorway.
 function polish(r){const {back,always}=r.gloss,much=(always?wet():spare())*soft(Math.min(1,Math.max(0,(Math.abs(eye[0])-HALF)/2.5)));if(much<.01||eye[1]<.2)return 0;
- const was=[w,h,film],turn=()=>{for(const v of [eye,D,R,U])v[1]=-v[1];};[w,h]=floor.size(w,h);film=PLAIN;part=ALL;turn();
+ const was=[w,h,film,grainAt],turn=()=>{for(const v of [eye,D,R,U])v[1]=-v[1];};[w,h]=floor.size(w,h);film=PLAIN;part=ALL;grainAt=-1;turn();
  floor.take(w,h,back,()=>{body();(r.through||r.draw)({...made,t:clock,sheen:-1});});
- turn();part=null;[w,h,film]=was;gl.viewport(0,0,w,h);return much;}
+ turn();part=null;[w,h,film,grainAt]=was;gl.viewport(0,0,w,h);return much;}
 // The endless room and what stands in it, seen from eye. In the mirror nothing of the mirror itself is drawn, and toys are far enough off to be drawn coarsely.
 function view(glass,people=true){if(people)body();
  const desk=inView(DESK.x,TOP/2,DESK.z,Math.hypot(DESK.w,DEEP,TOP)/2+.1);const most=lifted<1?4.4:level>2?1.8:1.3;seen.length=glazed.length=0;

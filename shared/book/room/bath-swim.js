@@ -2,7 +2,7 @@
 // Both start where they are in the author's drawing (CATS, TEETH), and stay there under reduced motion, where time stands still. No drawing in here.
 import {BATHZ} from './shaders.js';
 import {TUB,CATS,TEETH} from './bath-way.js';
-const Z=BATHZ,LAP={x:14.1,a:2.5,b:1.2},CAT=.40,ROUND=.55,near=(v,a,b)=>Math.max(a,Math.min(b,v)),turnTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const Z=BATHZ,LAP={x:TUB.x0+3.7,a:2.5,b:1.2},CAT=.40,ROUND=.55,near=(v,a,b)=>Math.max(a,Math.min(b,v)),turnTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 // The slow swell of the whole tub: two long waves. [how high, along x, along z, how fast, where it starts]; the water in bath.js leans by the same numbers.
 export const SWELL=[[.011,1.3,.8,.9,0],[.009,-.9,1.9,1.25,1]];
 // The rings that run out from a swimming cat: how high, how close together, how fast, how soon they die away.

@@ -9,11 +9,21 @@ const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=BATHZ,UNIT=21,MID=[(TUB.x0+TUB
 // How far a place on the floor plan is from the water's edge, and from the outside of the tub.
 const EDGES=`float edge_(vec2 p,vec2 a,vec2 b,float r){vec2 q=abs(p-(a+b)*.5)-(b-a)*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}float wetAt(vec2 p){return edge_(p,vec2(${f(TUB.in0)},${f(Z-TUB.wet)}),vec2(${f(TUB.in1)},${f(Z+TUB.wet)}),.55);}float tubAt(vec2 p){return edge_(p,vec2(${f(TUB.x0)},${f(Z-TUB.half)}),vec2(${f(TUB.x1+1)},${f(Z+TUB.half)}),.7);}`;
 const THROUGH=`float away=0.;if(eye.x<${f(HALF)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(at.x>${f(HALF+.001)}&&(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)}))discard;away=fogged(length(g-eye));}`;
+// The web of light that ripples through water. u: metres. Its lines gather and part with time, and stand still when time does.
+const RIPPLE=`float ripple(vec2 u,float t){vec2 p=mod(u*4.2,6.28318)-250.,i=p;float c=1.;for(int n=0;n<4;n++){float s=t*(1.-3.5/float(n+1));i=p+vec2(cos(s-i.x)+sin(s+i.y),sin(s-i.y)+cos(s+i.x));c+=1./length(vec2(p.x*.005/sin(i.x+s),p.y*.005/cos(i.y+s)));}c=1.17-pow(c*.25,1.4);c*=c;return min(1.5,c*c*c);}`;
+// What a polished tile mirrors in direction v: the colors of the other tiles run together, the bright water, and two rows of lamps overhead, which show only in the shine. All of it a little blurred, as the author wants it.
+const MIRRORED=`vec3 mirrored(vec3 p,vec3 v){v+=vec3(lessThan(abs(v),vec3(1e-3)))*2e-3;vec3 lo=vec3(${f(BATH.x0)},0,${f(Z-BATH.half)}),hi=vec3(${f(BATH.x1)},${f(BATH.h)},${f(Z+BATH.half)}),t=max((mix(lo,hi,step(0.,v))-p)/v,0.);float hit=min(t.x,min(t.y,t.z));vec3 h=p+v*hit;bool flat_=hit==t.y;
+ vec2 g=(flat_?h.xz-lo.xz:hit==t.x?h.zy-vec2(${f(Z)},0):h.xy-lo.xy)/${f(TILE)};vec4 m=textureLod(lawnS,g*.021+(hit==t.x?.3:flat_?.6:v.z>0.?.1:.8),2.);
+ vec3 c=mix(mix(vec3(.09,.10,.52),vec3(.05,.62,.74),smoothstep(.42,.62,m.r)),vec3(.34,.22,.72),smoothstep(.48,.66,m.g)*.7)*(flat_?.45:1.);
+ float down=(${f(TUB.water)}-p.y)/v.y;if(down>0.&&down<hit){vec2 w=p.xz+v.xz*down;c=mix(c,mix(vec3(.25,.22,1.),vec3(.1,.85,.95),.5+.5*sin(w.x*1.9+w.y*2.7+time*.5)),smoothstep(.45,-.45,wetAt(w)));}
+ if(flat_&&v.y>0.){vec2 a=abs(vec2(fract((h.x-lo.x)/2.4)-.5,abs(h.z-${f(Z)})-2.));c+=vec3(2.7,3.,3.2)*(1.-.6*smoothstep(.2,.5,a.x))*smoothstep(1.,.05,a.y)+vec3(.25,.55,.8)*smoothstep(1.9,.3,a.y);}
+ return c;}`;
 // a: which side it is. 0 walls, 1 floor, 2 ceiling, 3 the doorway's own sides.
 const SHELL=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in float a;uniform vec3 R,U,D;uniform vec2 tanF;out vec3 at,nor;flat out int kind;
 void main(){at=v;nor=n;kind=int(a+.5);vec3 r=v-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`,
-`in vec3 at,nor;flat in int kind;out vec4 o;uniform vec4 feet;uniform vec2 lifts;uniform vec3 R,D;uniform sampler2D sideT;uniform highp sampler2DArray tileA;${GLOSS}${EDGES}
+`in vec3 at,nor;flat in int kind;out vec4 o;uniform vec4 feet;uniform vec2 lifts;uniform vec3 R,D;uniform sampler2D sideT;uniform highp sampler2DArray tileA;${GLOSS}${EDGES}${RIPPLE}
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+${MIRRORED}
 void main(){if(sheen<0.&&kind==1)discard;${THROUGH}
  vec3 e=normalize(eye-at);float far=length(at-eye),side=at.z-${f(Z)};vec3 c;
  if(kind==3){float into=at.x-${f(HALF)};c=texture(sideT,vec2(at.z/26.+.43+sign(side)*into/26.,(5.-at.y)/5.)).rgb*(nor.y<-.5?.6:.74)*mix(vec3(1),vec3(.86,.62,.88),exp(-at.y*1.5));c+=vec3(.02,.12,.3)*smoothstep(0.,.25,into);}
@@ -29,19 +39,24 @@ void main(){if(sheen<0.&&kind==1)discard;${THROUGH}
   float edge=smoothstep(-.1,-.02,d)*thin;c*=1.-.45*edge*(.5-.5*n.y);c+=vec3(.5,.75,.95)*pow(max(0.,dot(n,h)),42.)*.55+c*edge*max(0.,n.y)*.5;
   // Navy between them, hot pink where four corners meet.
   vec2 z=.5-abs(q);vec2 at_=floor(p+.5);float pink=(1.-smoothstep(.1,.17+aa,z.x+z.y))*step(.3,hash(at_+key+71.));vec3 gap=mix(vec3(.055,.045,.19),vec3(1.,.1,.72),pink);c=mix(gap,c,mix(.86,on,thin));
-  if(kind==1){c*=.72;if(sheen>0.){float flat_=1.-abs(at.y-eye.y)/far;c=mix(c,gloss(lean*.012,R,D,.8)*1.05+c*.12,sheen*on*mix(.3,.7,flat_*flat_));}
+  // Polished glass: each tile is a little domed and set a hair askew, so every one catches the room and the lamps its own way.
+  vec3 dome=normalize(nor+(X*(q.x*.30+(a-.5)*.07)+Y*(q.y*.30+(b-.5)*.07)+(X*lean.x+Y*lean.y)*.55)*thin),v=reflect(-e,dome);v+=nor*max(0.,.03-dot(v,nor));float skim=1.-max(0.,dot(dome,e));skim*=skim;
+  if(kind==1)c*=.72;c=mix(c,c*c*1.15,.8*on);c+=(mirrored(at,v)*(.5+.6*skim)-c*.6*skim)*mix(.8,on,thin);
+  if(kind==1){if(sheen>0.){float flat_=1.-abs(at.y-eye.y)/far;c=mix(c,gloss(lean*.012,R,D,2.4)*1.05+c*.12,sheen*on*mix(.55,.9,flat_*flat_));}
    vec2 u=at.xz-feet.xy,w=at.xz-feet.zw,m=at.xz-who.xy;c*=1.-who.z*min(.85,.42*exp(-dot(m,m)*7.)+.7*lifts.x*exp(-dot(u,u)*60.)+.7*lifts.y*exp(-dot(w,w)*60.));}
   if(kind==2)c*=.5;
   // The tub's shade on the floor, and the light its water throws on what stands round it, wandering slowly overhead.
   float past=max(0.,tubAt(at.xz));if(kind==1)c*=1.-.72*exp(-past*7.)-.2*exp(-past*1.5);
   float rip=textureLod(lawnS,at.xz*.09+vec2(time*.006,-time*.004),1.).r;c+=(c+.02)*mix(vec3(.45,.12,.8),vec3(.05,.6,.7),smoothstep(.3,.7,rip))*(kind==2?1.6*smoothstep(.35,.75,rip):.9*exp(-abs(at.y-.8)*1.2))*exp(-past*.9);
+  // And the ripples it sends up the walls and over the ceiling.
+  float cast_=exp(-past*.55)*(kind==0?exp(-max(0.,at.y-.7)*.42):kind==2?.8:.35);if(cast_>.03)c+=(c*.8+.05)*mix(vec3(.45,.55,1.),vec3(.25,1.,.95),rip)*ripple(p*${f(TILE*.62)}+rip*.25,time*.55+3.)*cast_*1.5;
   // Shade gathers where two sides meet.
   vec3 g=vec3(end?9.:min(at.x-${f(BATH.x0)},${f(BATH.x1)}-at.x),kind==0?min(at.y,${f(BATH.h)}-at.y):9.,kind==0&&!end?9.:${f(BATH.half)}-abs(side));g=exp(-g*2.4);c*=(1.-.3*g.x)*(1.-.34*g.y)*(1.-.3*g.z);}
  c=mix(c,gloom(away),away);o=vec4(grain(c,.075),1);}`];
 // The tub, its water, the cats and teeth, and the rings around them. Colors are the picture's.
 const PLACE='float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);';
 const TUBS=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;uniform vec3 R,U,D;uniform vec2 tanF;out vec3 at,nor;void main(){at=v;nor=n;vec3 r=v-eye;${PLACE}}`,
-`in vec3 at,nor;out vec4 o;uniform vec4 swim,go_;uniform highp sampler2DArray tileA;${EDGES}float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+`in vec3 at,nor;out vec4 o;uniform vec4 swim,go_;uniform highp sampler2DArray tileA;${EDGES}${RIPPLE}float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){${THROUGH}vec3 e=normalize(eye-at),n=normalize(nor),c;float w=wetAt(at.xz);
  if(at.y<${f(TUB.water+.003)}&&w<.02){// Water: airbrushed clouds of color, pale along the sides. The two cats in it swim (bath-swim.js): the color twists round each as it passes, and the surface lifts around it, most behind it. The whole tub swells slowly.
   vec2 lift=vec2(0),w_=at.xz;float deep=0.;for(int i=0;i<2;i++){float k=float(i);vec2 g=at.xz-(i==0?swim.xy:swim.zw),way=i==0?go_.xy:go_.zw;float l=length(g),near_=exp(-l*l*1.1),turn=(k*2.-1.)*2.3*exp(-l*l*.8);
@@ -53,6 +68,8 @@ void main(){${THROUGH}vec3 e=normalize(eye-at),n=normalize(nor),c;float w=wetAt(
   c=mix(c,vec3(.60,.50,.93),exp(w*2.1)*(.55+.6*a.g));
   vec4 u=textureLod(lawnS,at.xz*.10+vec2(time*.0035,time*.0022),2.),y=textureLod(lawnS,at.zx*.13-vec2(time*.0028,-time*.003),2.);vec3 m=normalize(vec3((u.r-y.g)*.10+lift.x,1.,(u.g-y.r)*.10+lift.y));
   c*=1.-.22*min(1.,deep);c+=vec3(.16,.22,.34)*clamp(dot(lift,vec2(-.7,.5))*4.,-.25,.6);
+  // Light ripples through it, a little below the surface: it slides under the waves as you move, and bends round whoever swims.
+  vec2 under=at.xz-e.xz/max(e.y,.3)*.28+m.xz*.9;float web=ripple(under,time*.6),wide_=ripple(under.yx*.53+.37,time*.42+9.);c*=.86;c+=(mix(vec3(.25,.85,1.),vec3(1.,.75,1.),smoothstep(.45,.65,C))*.75+c*.5)*(web*.95+wide_*.5)*(1.-.5*min(1.,deep));
   // The tiled walls lie in it upside down, as in any still water.
   vec3 v=reflect(-e,m);v.y=max(v.y,.02);float tx=((v.x>0.?${f(BATH.x1)}:${f(BATH.x0)})-at.x)/(abs(v.x)<1e-3?1e-3:v.x),tz=(${f(Z)}+sign(v.z)*${f(BATH.half)}-at.z)/(abs(v.z)<1e-3?1e-3:v.z),ty=(${f(BATH.h)}-at.y)/v.y,hit=min(min(tx,tz),ty);vec3 h=at+v*hit;
   vec2 g=(hit==ty?h.xz-vec2(${f(BATH.x0)},${f(Z)}):hit==tx?vec2(h.z-${f(Z)},h.y):vec2(h.x-${f(BATH.x0)},h.y))/${f(TILE)},cell=floor(g),l=abs(g-cell-.5);vec3 tile=textureLod(tileA,vec3(g-cell,floor(hash(cell+(hit==tx?3.:hit==ty?17.:v.z>0.?41.:73.))*16.)),3.5).rgb*smoothstep(.52,.38,max(l.x,l.y))*(hit==ty?.4:1.);

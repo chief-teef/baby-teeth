@@ -199,12 +199,12 @@ const seen=[],glazed=[],PLAIN=lookAt(0,0).map(()=>0);
 const hint=()=>hintLine.classList.add('gone');
 const controls=createControls({canvas,pad,signal,you,seated:()=>seated,depth:()=>DEEP,sitDown:()=>sitDown(),act:()=>{if(!spot||spot==='hop')return false;jump();return true;},hint,keep:bounce.keep,flying:()=>isBounce(you.x)&&bounce.flying()}),leap=controls.leap;
 // Sitting is the real page. Getting up puts this room over it, exactly in place, lifts your head and takes you back a few steps.
-let seated=true,rise=1,from=null,to=null,busy=false,running=false,last=0,broken=false,frame=0,trip=0,hold=false,close=true,spot='',later='',low=false,tick=performance.now()/1000%1000;
+let seated=true,rise=1,from=null,to=null,busy=false,running=false,last=0,broken=false,frame=0,trip=0,hold=false,close=true,spot='',queued='',low=false,tick=performance.now()/1000%1000;
 function deskView(){return {...seat,yaw:0,pitch:-Math.PI/2};}
 // Your eyes stay on the desk while you move, and lift only at the end.
 function atDesk(p){return -Math.atan2(p.y-TOP,Math.hypot(p.x-seat.x,p.z-seat.z));}
 const pose=()=>({...cam});
-function move(sit){seated=sit;later='';if(!sit)leap.stop();table.clear();
+function move(sit){seated=sit;queued='';if(!sit)leap.stop();table.clear();
  // From beyond the doorway you start back at it, or the way to the desk would lead through walls.
  if(sit&&Math.abs(you.x)>HALF-.7){const x=Math.sign(you.x)*(HALF-1.2),z=doorAt(you.x,you.z);Object.assign(cam,{x,y:EYE,z,yaw:Math.atan2(DESK.x-x,z-DESK.z),pitch:-.1});}cam.yaw=Math.atan2(Math.sin(cam.yaw),Math.cos(cam.yaw));from=pose();controls.reset();to=deskView();
  // Getting up ends where the walking view begins: behind the person, who stands a step from the desk.
@@ -232,7 +232,7 @@ function atTable(dt){controls.step(dt,true);dt=Math.min(.1,dt);const quiet=still
 function getOff(){busy=true;spot='';table.rise();controls.pause();onChange();}
 const gone=mine=>mine!==trip;
 // Shows the journal again at once, whatever was going on up here.
-function restore(){trip++;later='';low=false;raised=0;hush();trail.clear();way.home();table.clear();chair.slide(0,DEEP);below.stop();bounce.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}
+function restore(){trip++;queued='';low=false;raised=0;hush();trail.clear();way.home();table.clear();chair.slide(0,DEEP);below.stop();bounce.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}
 function fail(error){if(broken)return;broken=true;restore();onBreak(error);}
 async function getUp(){if(busy||!seated||broken)return;busy=true;const mine=++trip;root.inert=true;onChange();try{
  if(scene.controller.state!=='closed'){await scene.close();for(let i=0;i<30&&scene.controller.state!=='closed'&&!gone(mine);i++)await wait(60);}
@@ -245,7 +245,7 @@ function sitDown(){if(busy||seated||broken)return;busy=true;move(true);onChange(
 // Jump into the hole, or take the door back to the desk: only when asked, and only right beside it.
 function jump(){if(busy||seated||broken||!spot||spot==='hop')return;
  // In the air you come down first; if it is still in reach then, it happens.
- if(leap.high&&spot!=='talk'){later=spot;return;}later='';if(spot==='stand'){getOff();return;}if(spot==='talk'){dj.talk();return;}busy=true;if(spot==='sit'){spot='';controls.pause();table.sit();onChange();return;}if(spot==='portal')bounce.go(false,still());else below.go(spot,still());spot='';controls.pause();onChange();}
+ if(leap.high&&spot!=='talk'){queued=spot;return;}queued='';if(spot==='stand'){getOff();return;}if(spot==='talk'){dj.talk();return;}busy=true;if(spot==='sit'){spot='';controls.pause();table.sit();onChange();return;}if(spot==='portal')bounce.go(false,still());else below.go(spot,still());spot='';controls.pause();onChange();}
 async function arrived(){const mine=trip;if(!seated){busy=false;onChange();return;}
  root.style.visibility='';await wait(30);if(gone(mine))return;canvas.classList.remove('shown');await wait(calm?20:320);if(!gone(mine))restore();}
 // What a press would do from here. hop: Space is for bouncing.
@@ -268,7 +268,7 @@ function go(dt){
  if(seated)return 0;
  if(below.going()||bounce.going()){const there=carried(dt);shown=follow.thin(up);if(there){busy=false;close=near();spot=offer();onChange();}return 0;}
  if(table.mode){atTable(dt);return 0;}
- if(near()!==close){close=!close;onChange();}const {x,z}=you,sway=controls.step(dt),t=Math.min(.1,dt);/* a floor that gives comes up again while you are off it */you.push=person.push*(1-leap.air)-.8*leap.air;below.move(t,still());below.climb(dt);if(isBounce(you.x)&&bounce.move(t,leap,still())){busy=true;spot='';bounce.go(true,still());controls.pause();onChange();return 0;}const at=offer();if(at!==spot||leap.low!==low){spot=at;low=leap.low;onChange();}if(later&&!leap.high){const mine=later;later='';if(mine===spot){jump();return 0;}}
+ if(near()!==close){close=!close;onChange();}const {x,z}=you,sway=controls.step(dt),t=Math.min(.1,dt);/* a floor that gives comes up again while you are off it */you.push=person.push*(1-leap.air)-.8*leap.air;below.move(t,still());below.climb(dt);if(isBounce(you.x)&&bounce.move(t,leap,still())){busy=true;spot='';bounce.go(true,still());controls.pause();onChange();return 0;}const at=offer();if(at!==spot||leap.low!==low){spot=at;low=leap.low;onChange();}if(queued&&!leap.high){const mine=queued;queued='';if(mine===spot){jump();return 0;}}
  castle.step(t,you,still());dj.step(t,you,still());stand(t,false,Math.hypot(you.x-x,you.z-z));shown=follow.thin(sight,leap.duck);return sway;}
 // Pictures are unpacked beside the page and handed over one at a time.
 const load=async(src,unit,wrap,art)=>{const i=await createImageBitmap(await (await got(src)).blob(),{premultiplyAlpha:art?'premultiply':'none'});gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texStorage2D(gl.TEXTURE_2D,art?4:Math.floor(Math.log2(Math.max(i.width,i.height)))+1,gl.RGBA8,i.width,i.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);i.close();if(art)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);await breath();};

@@ -12,8 +12,9 @@ export const CELL=4;
 const CONES=[[17,-9,3.8,15,3],[24,9,3,11,4],[9,-23,3.2,12,4],[-13,-16,4.2,19,5],[-22,3,3.4,14,3],[-12,19,3.1,11,4],[9,23,4.2,18,3],[33,-15,4.8,27,4],[34,18,4.6,24,3],[-3,-36,5,30,3],[-32,-16,4.8,25,4],[-29,20,5,31,5],[2,37,4.6,24,4]].map(([x,z,r,h,kind])=>({x:X+x,z:Z+z,r,h,kind}));
 // How wide a cone is at a height: a rounded foot, then a taper to the tip that swells a little.
 const taper=t=>Math.max(0,(1-t)*(1+.3*t)),wide=(c,y)=>{const b=c.r*.5;return c.r*(y<b?.72+.28*Math.sqrt(Math.max(0,1-(1-y/b)**2)):taper((y-b)/(c.h-b)));};
-// Gravity, the first jump, what holding on adds to each landing, and the most there is (metres and seconds).
-const G=11,HOP=7,GIVE=1.04,ADD=5.4,MOST=38,KEEP=.6;
+// Gravity, the first jump, what holding on adds to each landing, and the most there is (metres and seconds). KEEP: what a landing leaves you by itself,
+// TAP: what one press adds to that. Presses alone settle at 7 m or so, far below the way out.
+const G=11,HOP=7,GIVE=1.04,ADD=5.4,MOST=38,KEEP=.6,TAP=5;
 // The quilted floor, taken at the same corners the graphics chip has, so feet stand on what is drawn.
 const pad=(x,z)=>{const u=(x-X)/CELL,v=(z-Z)/CELL,a=u-Math.floor(u),b=v-Math.floor(v);return LUMP*Math.pow(16*a*(1-a)*b*(1-b),.6);};
 const quilt=(x,z)=>{const u=(x-X)/STEP,v=(z-Z)/STEP,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,at=(i,j)=>pad(X+i*STEP,Z+j*STEP);return (at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b;};
@@ -101,23 +102,25 @@ export function createBounce({gl,program,you,dark,door}){const paint=program(...
  // feet: how high they are; hit: the floor has you, from the moment it catches you until it throws you back; deep: how far it gives, and where.
  let feet=0,speed=0,hit=null,rest=true,deep=0,rate=0,spot=[X,Z],trip=null,veil=0,best=0,first=false,seen=0,quiet=false;
  const shade=n=>{dark.style.opacity=n;dark.hidden=!n;},floor=(x,z)=>quilt(x,z)+dent(Math.hypot(x-spot[0],z-spot[1]),deep);
- const land=(v,to)=>{const sink=Math.min(1.35,.1+v*.062);hit={t:0,sink,time:Math.PI*sink/Math.max(5,v),to};rest=false;},reset=()=>{feet=speed=deep=rate=veil=best=0;hit=null;rest=true;first=false;};
+ const land=(v,to,was=0)=>{const sink=Math.min(1.35,.1+v*.062);hit={t:0,sink,time:Math.PI*sink/Math.max(5,v),to,was};rest=false;},reset=()=>{feet=speed=deep=rate=veil=best=0;hit=null;rest=true;first=false;};
  return {
   // Within reach of the spiral door: always when you are past the hole, beside the hole only while you face the door.
   spot(){return Math.abs(you.z-door.z)<1.25&&you.x<door.x&&you.x>door.x-2.7&&(you.x>door.x-1.9||Math.sin(you.yaw)>.35)?'portal':'';},
-  // One step while you are in here. hold: you are asking for more. Returns true when you have gone high enough to leave.
-  move(dt,hold,still){quiet=still;if(veil>0){veil=Math.max(0,veil-dt/.6);shade(ease(veil));}
+  // One step while you are in here. want (hop.js): ask, one press for a jump; long, Space held for more and more; low, ducked, which brings you to rest. Returns true when you have gone high enough to leave.
+  move(dt,want,still){quiet=still;if(veil>0){veil=Math.max(0,veil-dt/.6);shade(ease(veil));}
    for(let left=dt;left>1e-6;){const h=Math.min(left,1/120);left-=h;const base=quilt(you.x,you.z);
-    if(hit){hit.t+=h;const k=hit.t/hit.time;if(k>=1){speed=hit.to||0;feet=base;deep=0;rate=-Math.min(5,speed*.22);if(hit.to<1.4){rest=true;speed=0;}hit=null;}
-     else{spot=[you.x,you.z];deep=hit.sink*Math.sin(Math.PI*k);feet=base-deep;
-      // Held at any moment while the floor has you counts, up to when it throws you.
-      if(hold&&!hit.more&&hit.push!==undefined){hit.to=hit.push;hit.more=true;}}}
-    else if(rest){spot=[you.x,you.z];rate+=((.05+.05*(you.push||0)-deep)*120-rate*9)*h;deep+=rate*h;feet+=(base-deep-feet)*(1-Math.exp(-h*14));best=0;if(hold){land(3,HOP);}}
+    if(hit){hit.t+=h;const k=hit.t/hit.time,{was}=hit;
+     // Ducked you stay in the dent, and the floor only comes back up under you.
+     if(was&&want.low&&k>=.5){hit=null;rest=true;speed=rate=0;}
+     // Asked for at any moment while the floor has you, up to when it throws you.
+     else if(k>=1){if(was){if(want.long)hit.to=Math.min(MOST,was*GIVE+ADD);else if(want.ask)hit.to=Math.max(HOP,was*KEEP+TAP);want.used();}speed=hit.to||0;feet=base;deep=0;rate=-Math.min(5,speed*.22);if(hit.to<1.4){rest=true;speed=0;}hit=null;}
+     else{spot=[you.x,you.z];deep=hit.sink*Math.sin(Math.PI*k);feet=base-deep;}}
+    else if(rest){spot=[you.x,you.z];rate+=((.05+.05*(you.push||0)-deep)*120-rate*(want.low?20:9))*h;deep+=rate*h;feet+=(base-deep-feet)*(1-Math.exp(-h*14));best=0;if(want.ask||want.long){want.used();land(3,HOP);}}
     else{speed-=G*h;feet+=speed*h;best=Math.max(best,feet);rate+=(-deep*110-rate*4.5)*h;deep+=rate*h;
-     if(speed<0&&feet<=base){const v=-speed;feet=base;if(first){first=false;land(v,HOP);}else{land(v,v*KEEP);hit.push=Math.min(MOST,v*GIVE+ADD);}}}}
+     if(speed<0&&feet<=base){const v=-speed;feet=base;if(first){first=false;land(v,HOP,HOP);}else land(v,v*KEEP,v);}}}
    if(still&&!hit)deep=rate=0;you.y=EYE+feet;return feet>OUT;},
   // How much of you is off the ground, 0 to 1, and how high the camera should think you are: it doesn't go down into the dent with you.
-  air:()=>rest||hit?0:ease((feet-quilt(you.x,you.z))/.35),view:()=>Math.max(feet,quilt(you.x,you.z)-.12-deep*.25),up:()=>feet,over:()=>rest?0:feet-quilt(you.x,you.z),flying:()=>!rest,
+  air:()=>rest||hit?0:ease((feet-quilt(you.x,you.z))/.35),view:()=>Math.max(feet,quilt(you.x,you.z)-.12-deep*.25),up:()=>feet,over:()=>rest?Math.min(0,.12-deep):feet-quilt(you.x,you.z),flying:()=>!rest,
   state:()=>({feet,speed,rest,deep,best,hit:!!hit}),floor,
   // Keeps you between the walls and out of the cones. Returns where you may be, and which way you were turned back (from the obstacle).
   // y: how high, near: how close to a cone; as they are for you unless given.

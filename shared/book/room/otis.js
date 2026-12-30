@@ -5,6 +5,7 @@ import {ART} from '../art-version.js';
 import {DESK} from './shaders.js';
 import {GATES,LIGHT,mul,put,rx,ry,rz,add,sub,size,aim} from './person.js';
 import {LAMPS,shineStars} from './lamps.js';
+import {SOFT3,UNITS,samplers} from './bake.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),v2=a=>`vec2(${a.map(f)})`,v3=a=>`vec3(${a.map(f)})`;
 const CAT=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec4 more;
 uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];uniform vec3 foot;uniform float layer;out vec3 at,nor,rest,back;out vec2 q;out float long_;flat out int kind;
@@ -18,9 +19,7 @@ void main(){vec3 p=v*${f(32767/SCALE)};kind=int(more.x*255.+.5);rest=p;back=n.xy
  at.y=max(at.y,foot.y+.003);
  vec3 r=at-eye;float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.08,d);}`,
 `in vec3 at,nor,rest,back;in vec2 q;in float long_;flat in int kind;out vec4 o;uniform float layer,thin,wide,drawn;uniform vec3 foot,from;uniform vec4 page;uniform sampler2D pawT;uniform vec2 lifts;
-float hash(ivec3 p){p&=255;return texelFetch(grainS,ivec2(p.x+p.z*37,p.y+p.z*91)&255,0).r;}
-float soft_(vec3 p){vec3 i=floor(p),t=p-i;t=t*t*(3.-2.*t);ivec3 c=ivec3(i);const ivec2 k=ivec2(0,1);
- return mix(mix(mix(hash(c),hash(c+k.yxx),t.x),mix(hash(c+k.xyx),hash(c+k.yyx),t.x),t.y),mix(mix(hash(c+k.xxy),hash(c+k.yxy),t.x),mix(hash(c+k.xyy),hash(c+k.yyy),t.x),t.y),t.z);}
+${SOFT3}
 float bar(float x,float edge){return smoothstep(-edge,edge,sin(x*6.2832));}
 // His coat: many oranges. Bands down the flanks, bars on the legs, rings on the tail, an M over the eyes, white only on the chin.
 vec3 coat(vec3 p){float m=abs(p.x),n1=soft_(p*vec3(26.,18.,26.)),n2=soft_(p*vec3(60.)+7.);bool tail=p.z<-.275;
@@ -142,10 +141,10 @@ export function createOtis({gl,program,ground}){const paint=program(...CAT),spot
    if(desk&&w.rear)s.go=0;pose(w,still,desk);},
   reach:REACH,
   // thin: how much of him is there. dots: how many on the screen to a metre of him. shade: whether the floor needs a dark patch from us.
-  draw({set,time=0},{thin=1,dots=300,shade=false,drawn=0,page=null,from=null}={}){if(!mesh||thin<=0)return;const m=mesh.parts[dots<300?2:dots<520?1:0];set(paint);shineStars(gl,paint.u,s.x,s.z,time);gl.uniform4fv(paint.u.bones,M);gl.uniform3f(paint.u.foot,s.x,s.low,s.z);gl.uniform1f(paint.u.thin,thin);gl.uniform2f(paint.u.lifts,s.blink,0);gl.uniform1f(paint.u.wide,clamp(dots*.42,120,380));gl.uniform1i(paint.u.pawT,15);gl.uniform1f(paint.u.drawn,drawn);if(drawn){gl.uniform4f(paint.u.page,page.x,page.z,page.w,page.h);gl.uniform3f(paint.u.from,from.x,from.y,from.z);}gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
+  draw({set,time=0},{thin=1,dots=300,shade=false,drawn=0,page=null,from=null}={}){if(!mesh||thin<=0)return;if(shade!=='only'){const m=mesh.parts[dots<300?2:dots<520?1:0];set(paint);shineStars(gl,paint.u,s.x,s.z,time);gl.uniform4fv(paint.u.bones,M);gl.uniform3f(paint.u.foot,s.x,s.low,s.z);gl.uniform1f(paint.u.thin,thin);gl.uniform2f(paint.u.lifts,s.blink,0);gl.uniform1f(paint.u.wide,clamp(dots*.42,120,380));samplers(gl,paint,{softS:UNITS.softS,pawT:15});gl.uniform1f(paint.u.drawn,drawn);if(drawn){gl.uniform4f(paint.u.page,page.x,page.z,page.w,page.h);gl.uniform3f(paint.u.from,from.x,from.y,from.z);}gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
    const go=(a,b)=>gl.drawElements(gl.TRIANGLES,(b-a)*3,gl.UNSIGNED_SHORT,a*6),many=dots<90?2:dots<200?4:dots<300?5:dots<520?7:SHELLS;
    // The tips first: what they cover is then not painted again underneath.
-   for(let i=many;i>0;i--){gl.uniform1f(paint.u.layer,i/many);go(m[0],m[1]);}gl.uniform1f(paint.u.layer,0);go(m[0],m[3]);gl.disable(gl.CULL_FACE);
+   for(let i=many;i>0;i--){gl.uniform1f(paint.u.layer,i/many);go(m[0],m[1]);}gl.uniform1f(paint.u.layer,0);go(m[0],m[3]);gl.disable(gl.CULL_FACE);}
    if(shade){set(spot);gl.uniform3f(spot.u.foot,s.x,s.y,s.z);gl.uniform2f(spot.u.turn_,Math.cos(Math.PI-s.yaw),Math.sin(Math.PI-s.yaw));gl.uniform1f(spot.u.thin,thin*(1-(s.air||0)));gl.uniform1f(spot.u.wide,1);gl.uniform1f(spot.u.lie,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flat);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);gl.disable(gl.BLEND);}},
   // On the desk, blended over what lies there: the dark under his paw (dark), and the page's drawing of it (card).
   onDesk({set},{dark=0,card=0,page}){if(!mesh)return;gl.bindVertexArray(flat);gl.enable(gl.DEPTH_TEST);

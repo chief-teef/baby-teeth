@@ -5,12 +5,16 @@ import {BATH,HALLWAY,TILE,TUB,CATS,TEETH} from './bath-way.js';
 import {GLOSS} from './floor.js';
 import {createCats} from './bath-cats.js';
 import {createSwim,SWELL,WAKE} from './bath-swim.js';
+import {createKinds,joined} from './kinds.js';
+import {createBake,samplers,UNITS} from './bake.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=BATHZ,UNIT=21,IN=HALLWAY.x0,MID=[(TUB.x0+TUB.x1)/2,Z];
 // How far a place on the floor plan is from the water's edge, and from the outside of the tub.
 const EDGES=`float edge_(vec2 p,vec2 a,vec2 b,float r){vec2 q=abs(p-(a+b)*.5)-(b-a)*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}float wetAt(vec2 p){return edge_(p,vec2(${f(TUB.in0)},${f(Z-TUB.wet)}),vec2(${f(TUB.in1)},${f(Z+TUB.wet)}),.55);}float tubAt(vec2 p){return edge_(p,vec2(${f(TUB.x0)},${f(Z-TUB.half)}),vec2(${f(TUB.x1+1)},${f(Z+TUB.half)}),.7);}`;
 const THROUGH=`float away=0.;if(eye.x<${f(HALF)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(at.x>${f(HALF+.001)}&&(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)}))discard;away=fogged(length(g-eye));}`;
 // The web of light that ripples through water. u: metres. Its lines gather and part with time, and stand still when time does.
 const RIPPLE=`float ripple(vec2 u,float t){vec2 p=mod(u*4.2,6.28318)-250.,i=p;float c=1.;for(int n=0;n<4;n++){float s=t*(1.-3.5/float(n+1));i=p+vec2(cos(s-i.x)+sin(s+i.y),sin(s-i.y)+cos(s+i.x));c+=1./length(vec2(p.x*.005/sin(i.x+s),p.y*.005/cos(i.y+s)));}c=1.17-pow(c*.25,1.4);c*=c;return min(1.5,c*c*c);}`;
+// It repeats every meter and a half, so one square of it is worked out each frame (RIPPLES) and read from there: on the walls, in the water, and the wide one below that.
+const RIPPLES='vec2 u=uv*6.28318/4.2;o=vec4(vec3(ripple(u,time*.55+3.),ripple(u,time*.6),ripple(u,time*.42+9.))/1.5,1);',WEB='uniform sampler2D rippleS;vec3 web_(vec2 u){return textureLod(rippleS,u*4.2/6.28318,0.).rgb*1.5;}';
 // What a polished tile mirrors in direction v (in the hallway you can see on into the room): the colors of the other tiles run together, the bright water, and two rows of lamps overhead, which show only in the shine. All of it a little blurred, as the author wants it.
 const MIRRORED=`vec3 mirrored(vec3 p,vec3 v,bool hall){v+=vec3(lessThan(abs(v),vec3(1e-3)))*2e-3;vec3 lo=vec3(${f(BATH.x0)},0,${f(Z-BATH.half)}),hi=vec3(${f(BATH.x1)},${f(BATH.h)},${f(Z+BATH.half)}),t;
   if(hall){vec3 a=vec3(${f(HALLWAY.x0)},0,${f(Z-HALLWAY.half)}),b=vec3(${f(HALLWAY.x1)},${f(HALLWAY.h)},${f(Z+HALLWAY.half)});t=max((mix(a,b,step(0.,v))-p)/v,0.);if(v.x>0.&&t.x<min(t.y,t.z)){p+=v*t.x;hall=false;}else{lo=a;hi=b;}}
@@ -23,10 +27,10 @@ const MIRRORED=`vec3 mirrored(vec3 p,vec3 v,bool hall){v+=vec3(lessThan(abs(v),v
 // a: which side it is. 0 walls, 1 floor, 2 ceiling, 3 the doorway's own sides.
 const SHELL=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in float a;uniform vec3 R,U,D;uniform vec2 tanF;out vec3 at,nor;flat out int kind;
 void main(){at=v;nor=n;kind=int(a+.5);vec3 r=v-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`,
-`in vec3 at,nor;flat in int kind;out vec4 o;uniform vec4 feet;uniform vec2 lifts;uniform vec3 R,D;uniform sampler2D sideT;uniform highp sampler2DArray tileA;${GLOSS}${EDGES}${RIPPLE}
+`in vec3 at,nor;flat in int kind;out vec4 o;uniform vec4 feet;uniform vec2 lifts;uniform vec3 R,D;uniform sampler2D sideT;uniform highp sampler2DArray tileA;${GLOSS}${EDGES}${WEB}
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 ${MIRRORED}
-void main(){if(sheen<0.&&kind==1)discard;${THROUGH}
+void main(){${THROUGH}
  vec3 e=normalize(eye-at);float far=length(at-eye),side=at.z-${f(Z)};bool hall=at.x+nor.x*.01<${f(BATH.x0)};vec3 c;
  if(kind==3){float into=at.x-${f(HALF)};c=texture(sideT,vec2(at.z/26.+.43+sign(side)*into/26.,(5.-at.y)/5.)).rgb*(nor.y<-.5?.6:.74)*mix(vec3(1),vec3(.86,.62,.88),exp(-at.y*1.5));c+=vec3(.02,.12,.3)*smoothstep(0.,.25,into);}
  else{bool end=abs(nor.x)>.5;vec3 X=end?vec3(0,0,1):vec3(1,0,0),Y=kind==0?vec3(0,1,0):vec3(0,0,1);
@@ -51,14 +55,14 @@ void main(){if(sheen<0.&&kind==1)discard;${THROUGH}
   float past=max(0.,tubAt(at.xz));if(kind==1)c*=1.-.72*exp(-past*7.)-.2*exp(-past*1.5);
   float rip=textureLod(lawnS,at.xz*.09+vec2(time*.006,-time*.004),1.).r;c+=(c+.02)*mix(vec3(.45,.12,.8),vec3(.05,.6,.7),smoothstep(.3,.7,rip))*(kind==2?1.6*smoothstep(.35,.75,rip):.9*exp(-abs(at.y-.8)*1.2))*exp(-past*.9);
   // And the ripples it sends up the walls and over the ceiling.
-  float cast_=exp(-past*.55)*(kind==0?exp(-max(0.,at.y-.7)*.42):kind==2?.8:.35);if(cast_>.03)c+=(c*.8+.05)*mix(vec3(.45,.55,1.),vec3(.25,1.,.95),rip)*ripple(p*${f(TILE*.62)}+rip*.25,time*.55+3.)*cast_*1.5;
+  float cast_=exp(-past*.55)*(kind==0?exp(-max(0.,at.y-.7)*.42):kind==2?.8:.35);if(cast_>.03)c+=(c*.8+.05)*mix(vec3(.45,.55,1.),vec3(.25,1.,.95),rip)*web_(p*${f(TILE*.62)}+rip*.25).r*cast_*1.5;
   // Shade gathers where two sides meet.
   vec3 g=vec3(end?9.:hall?at.x-${f(HALLWAY.x0)}:min(at.x-${f(BATH.x0)},${f(BATH.x1)}-at.x),kind==0?min(at.y,(hall?${f(HALLWAY.h)}:${f(BATH.h)})-at.y):9.,kind==0&&!end?9.:(hall?${f(HALLWAY.half)}:${f(BATH.half)})-abs(side));g=exp(-g*2.4);c*=(1.-.3*g.x)*(1.-.34*g.y)*(1.-.3*g.z);}
  c=mix(c,gloom(away),away);o=vec4(grain(c,.075),1);}`];
 // The tub, its water, the cats and teeth, and the rings around them. Colors are the picture's.
 const PLACE='float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);';
 const TUBS=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;uniform vec3 R,U,D;uniform vec2 tanF;out vec3 at,nor;void main(){at=v;nor=n;vec3 r=v-eye;${PLACE}}`,
-`in vec3 at,nor;out vec4 o;uniform vec4 swim,go_;uniform highp sampler2DArray tileA;${EDGES}${RIPPLE}float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+`in vec3 at,nor;out vec4 o;uniform vec4 swim,go_;uniform highp sampler2DArray tileA;${EDGES}${WEB}float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){${THROUGH}vec3 e=normalize(eye-at),n=normalize(nor),c;float w=wetAt(at.xz);
  if(at.y<${f(TUB.water+.003)}&&w<.02){// Water: airbrushed clouds of color, pale along the sides. The two cats in it swim (bath-swim.js): the color twists round each as it passes, and the surface lifts around it, most behind it. The whole tub swells slowly.
   vec2 lift=vec2(0),w_=at.xz;float deep=0.;w_.x-=${f(BATH.x0-IN)};for(int i=0;i<2;i++){float k=float(i);vec2 g=at.xz-(i==0?swim.xy:swim.zw),way=i==0?go_.xy:go_.zw;float l=length(g),near_=exp(-l*l*1.1),turn=(k*2.-1.)*2.3*exp(-l*l*.8);
@@ -71,7 +75,7 @@ void main(){${THROUGH}vec3 e=normalize(eye-at),n=normalize(nor),c;float w=wetAt(
   vec4 u=textureLod(lawnS,at.xz*.10+vec2(time*.0035,time*.0022),2.),y=textureLod(lawnS,at.zx*.13-vec2(time*.0028,-time*.003),2.);vec3 m=normalize(vec3((u.r-y.g)*.10+lift.x,1.,(u.g-y.r)*.10+lift.y));
   c*=1.-.22*min(1.,deep);c+=vec3(.16,.22,.34)*clamp(dot(lift,vec2(-.7,.5))*4.,-.25,.6);
   // Light ripples through it, a little below the surface: it slides under the waves as you move, and bends round whoever swims.
-  vec2 under=at.xz-e.xz/max(e.y,.3)*.28+m.xz*.9;float web=ripple(under,time*.6),wide_=ripple(under.yx*.53+.37,time*.42+9.);c*=.86;c+=(mix(vec3(.25,.85,1.),vec3(1.,.75,1.),smoothstep(.45,.65,C))*.75+c*.5)*(web*.95+wide_*.5)*(1.-.5*min(1.,deep));
+  vec2 under=at.xz-e.xz/max(e.y,.3)*.28+m.xz*.9;float web=web_(under).g,wide_=web_(under.yx*.53+.37).b;c*=.86;c+=(mix(vec3(.25,.85,1.),vec3(1.,.75,1.),smoothstep(.45,.65,C))*.75+c*.5)*(web*.95+wide_*.5)*(1.-.5*min(1.,deep));
   // The tiled walls lie in it upside down, as in any still water.
   vec3 v=reflect(-e,m);v.y=max(v.y,.02);float tx=((v.x>0.?${f(BATH.x1)}:${f(BATH.x0)})-at.x)/(abs(v.x)<1e-3?1e-3:v.x),tz=(${f(Z)}+sign(v.z)*${f(BATH.half)}-at.z)/(abs(v.z)<1e-3?1e-3:v.z),ty=(${f(BATH.h)}-at.y)/v.y,hit=min(min(tx,tz),ty);vec3 h=at+v*hit;
   vec2 g=(hit==ty?h.xz-vec2(${f(BATH.x0)},${f(Z)}):hit==tx?vec2(h.z-${f(Z)},h.y):vec2(h.x-${f(BATH.x0)},h.y))/${f(TILE)},cell=floor(g),l=abs(g-cell-.5);vec3 tile=textureLod(tileA,vec3(g-cell,floor(hash(cell+(hit==tx?3.:hit==ty?17.:v.z>0.?41.:73.))*16.)),3.5).rgb*smoothstep(.52,.38,max(l.x,l.y))*(hit==ty?.4:1.);
@@ -105,7 +109,7 @@ const RINGS=[`layout(location=0) in vec2 v;layout(location=1) in vec3 spot;unifo
   float blue=smoothstep(.036+aa,.010,l)*on*(.8-.16*j),pale=smoothstep(.0125+aa*.6,.007,l)*on*step(.28,fract(s*1.7))*smoothstep(-.7,.1,sin(g+s*2.));
   c=c*(1.-blue)+vec3(.0,.90,.93)*blue;a=a+blue-a*blue;c=c*(1.-pale)+vec3(.74,.69,.76)*pale;a=a+pale-a*pale;}
  float k_=(1.-away);o=vec4(c*k_,a*k_);}`];
-export function createBath({gl,program,fill}){const shell=program(...SHELL),tub=program(...TUBS),beast=program(...BEASTS),ring=program(...RINGS),cats=createCats({gl,program,through:THROUGH});let herd=null;const pond=createSwim(),rides=new Float32Array(TEETH.length*7),rings=new Float32Array((TEETH.length+2)*3);
+export function createBath({gl,program,fill}){const shell=createKinds({gl,program},SHELL,[[0],[1],[2],[3]],{rippleS:UNITS.rippleS,tileA:UNIT,sideT:1}),web=createBake({gl,program},{unit:UNITS.rippleS,kind:gl.RGB10_A2,w:512,wrap:true,head:RIPPLE,body:RIPPLES}),tub=program(...TUBS),beast=program(...BEASTS),ring=program(...RINGS),cats=createCats({gl,program,through:THROUGH});let herd=null,when=null;const pond=createSwim(),rides=new Float32Array(TEETH.length*7),rings=new Float32Array((TEETH.length+2)*3);
  const quads=(()=>{const d=[],quad=(kind,n,[a,b,c,e])=>{for(const p of [a,b,c,a,c,e])d.push(...p,...n,kind);},{x0,x1,half:W,h:H}=BATH,{half:w,h:L}=HALLWAY,A=Z-W,B=Z+W,h=DOOR.half,T=DOOR.h;
   quad(0,[0,0,1],[[x0,0,A],[x1,0,A],[x1,H,A],[x0,H,A]]);quad(0,[0,0,-1],[[x0,0,B],[x1,0,B],[x1,H,B],[x0,H,B]]);quad(0,[-1,0,0],[[x1,0,A],[x1,0,B],[x1,H,B],[x1,H,A]]);
   // The two walls you see when you turn round, each with its opening: the room's into the hallway, and the hallway's with the doorway.
@@ -113,7 +117,7 @@ export function createBath({gl,program,fill}){const shell=program(...SHELL),tub=
   for(const s of [-1,1])quad(0,[0,0,-s],[[IN,0,Z+s*w],[x0,0,Z+s*w],[x0,L,Z+s*w],[IN,L,Z+s*w]]);quad(1,[0,1,0],[[IN,0,Z-w],[x0,0,Z-w],[x0,0,Z+w],[IN,0,Z+w]]);quad(2,[0,-1,0],[[IN,L,Z-w],[x0,L,Z-w],[x0,L,Z+w],[IN,L,Z+w]]);
   quad(1,[0,1,0],[[x0,0,A],[x1,0,A],[x1,0,B],[x0,0,B]]);quad(2,[0,-1,0],[[x0,H,A],[x1,H,A],[x1,H,B],[x0,H,B]]);
   quad(1,[0,1,0],[[HALF,0,Z-h],[IN,0,Z-h],[IN,0,Z+h],[HALF,0,Z+h]]);quad(3,[0,-1,0],[[HALF,T,Z-h],[IN,T,Z-h],[IN,T,Z+h],[HALF,T,Z+h]]);for(const s of [-1,1])quad(3,[0,0,-s],[[HALF,0,Z+s*h],[IN,0,Z+s*h],[IN,T,Z+s*h],[HALF,T,Z+s*h]]);return d;})();
- const room=gl.createVertexArray();gl.bindVertexArray(room);fill(quads);[[0,3,0],[1,3,12],[2,1,24]].forEach(([i,n,at])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,28,at);});
+ const room=gl.createVertexArray();{const {data,ix}=joined(quads,7);gl.bindVertexArray(room);fill(data);[[0,3,0],[1,3,12],[2,1,24]].forEach(([i,n,at])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,28,at);});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,shell.sort(ix,i=>data[i*7+6]),gl.STATIC_DRAW);gl.bindVertexArray(null);}
  // The tub: outlines from its foot up the outside, over the rim and down to the water, joined into one skin; then the water.
  const vessel=(()=>{const N=7,loop=(x0,x1,w,r0,r1,y)=>[[x1-r1,w-r1,r1,0],[x0+r0,w-r0,r0,1],[x0+r0,r0-w,r0,2],[x1-r1,r1-w,r1,3]].flatMap(([x,z,r,q])=>Array.from({length:N+1},(_,i)=>{const g=(q+i/N)*Math.PI/2;return [x+Math.cos(g)*r,y,Z+z+Math.sin(g)*r];})),{x0,x1,half:W,h:H,in0,in1,wet}=TUB,out=(d,y)=>loop(x0+d,x1+.03,W-d,.7-d*.5,.04,y),inn=(d,y)=>loop(in0+d,in1-d,wet-d,.55-d,.55-d,y);
   const L=[out(.17,0),out(.15,.05),out(.09,.22),out(.03,.45),out(.0,.62),out(-.01,.70),out(.005,.755),out(.035,.787),out(.08,H),inn(-.08,H),inn(-.035,.79),inn(-.008,.765),inn(0,.73),inn(.03,TUB.water-.08)],M=L[0].length,nor=L.map(l=>l.map(()=>[0,0,0])),tri=[];
@@ -134,10 +138,10 @@ export function createBath({gl,program,fill}){const shell=program(...SHELL),tub=
    tiles.forEach((t,i)=>{gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,t);t.close();});gl.generateMipmap(gl.TEXTURE_2D_ARRAY);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D_ARRAY,x.TEXTURE_MAX_ANISOTROPY_EXT,8);await beasts;},
   draw(about){const {set,sheen=0,t=0}=about;
-   // Where everything in the water is now.
-   pond.step(t);pond.teeth.forEach((o,i)=>{rides.set([o.x,o.z,o.turn,o.wide,o.leanX,o.leanZ,o.lift],i*7);rings.set([o.x,o.z,o.wide*.5],i*3);});pond.cats.forEach((c,i)=>rings.set([...turned(c,0,-.02),.325],(TEETH.length+i)*3));
-   gl.bindBuffer(gl.ARRAY_BUFFER,rung);gl.bufferSubData(gl.ARRAY_BUFFER,0,rings);if(herd){gl.bindBuffer(gl.ARRAY_BUFFER,herd.ridden);gl.bufferSubData(gl.ARRAY_BUFFER,0,rides);}const [A,B]=pond.cats,way=c=>{const l=Math.max(.12,Math.hypot(c.vx,c.vz));return [c.vx/l,c.vz/l];};
+   // Where everything in the water is now, once for each moment, however often the room is drawn in it.
+   if(when!==t){when=t;web.paint(u=>gl.uniform1f(u.time,t));pond.step(t);pond.teeth.forEach((o,i)=>{rides.set([o.x,o.z,o.turn,o.wide,o.leanX,o.leanZ,o.lift],i*7);rings.set([o.x,o.z,o.wide*.5],i*3);});pond.cats.forEach((c,i)=>rings.set([...turned(c,0,-.02),.325],(TEETH.length+i)*3));
+   gl.bindBuffer(gl.ARRAY_BUFFER,rung);gl.bufferSubData(gl.ARRAY_BUFFER,0,rings);if(herd){gl.bindBuffer(gl.ARRAY_BUFFER,herd.ridden);gl.bufferSubData(gl.ARRAY_BUFFER,0,rides);}}const [A,B]=pond.cats,way=c=>{const l=Math.max(.12,Math.hypot(c.vx,c.vz));return [c.vx/l,c.vz/l];};
    if(herd){cats.draw({...about,pond});set(beast);gl.bindVertexArray(herd.cat);gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib3f(4,0,0,0);gl.drawElements(gl.TRIANGLES,herd.split-herd.metal,gl.UNSIGNED_SHORT,herd.metal*2);gl.bindVertexArray(herd.tooth);gl.drawElementsInstanced(gl.TRIANGLES,herd.rest,gl.UNSIGNED_SHORT,herd.split*2,TEETH.length);}
-   set(tub);gl.uniform1i(tub.u.tileA,UNIT);gl.uniform4f(tub.u.swim,A.x,A.z,B.x,B.z);gl.uniform4f(tub.u.go_,...way(A),...way(B));gl.bindVertexArray(bowl);gl.drawArrays(gl.TRIANGLES,0,vessel.length/6);
-   set(shell);gl.uniform1i(shell.u.sideT,1);gl.uniform1i(shell.u.tileA,UNIT);gl.uniform1f(shell.u.sheen,sheen);gl.bindVertexArray(room);gl.drawArrays(gl.TRIANGLES,0,quads.length/7);
+   set(tub);samplers(gl,tub,{tileA:UNIT,rippleS:UNITS.rippleS});gl.uniform4f(tub.u.swim,A.x,A.z,B.x,B.z);gl.uniform4f(tub.u.go_,...way(A),...way(B));gl.bindVertexArray(bowl);gl.drawArrays(gl.TRIANGLES,0,vessel.length/6);
+   gl.bindVertexArray(room);shell.draw(set,u=>gl.uniform1f(u.sheen,sheen),k=>sheen>=0||k!==1);
    if(sheen>=0){set(ring);gl.bindVertexArray(pool);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,rings.length/3);gl.depthMask(true);gl.disable(gl.BLEND);}}};}

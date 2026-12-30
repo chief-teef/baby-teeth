@@ -4,7 +4,7 @@
 // lashes and metal are swept tubes. The page reads the result in shared/book/room/person.js, which must agree on BONES and KIND.
 import sharp from 'sharp';
 import {BONES,JOINTS,KIND} from '../../shared/book/room/person-rig.js';
-import {V,T,part,tell,solid,sweep,bead,curve,wire,grad,coarser,order,write,hypot,min,max,abs,sin,cos,PI,exp,sqrt,floor,atan2,clamp,mix,step,add,sub,dot,cross,unit,lerp,rnd,A,noise,smin,smax,ball,egg,cone,stack} from './sculpt.mjs';
+import {V,T,part,tell,solid,sweep,bead,curve,wire,grad,coarser,order,slimmer,write,hypot,min,max,abs,sin,cos,PI,exp,sqrt,floor,atan2,clamp,mix,step,add,sub,dot,cross,unit,lerp,rnd,A,noise,smin,smax,ball,egg,cone,stack} from './sculpt.mjs';
 const OUT=new URL('../../shared/book/room/',import.meta.url);
 const J=JOINTS,bone=n=>{const i=BONES.indexOf(n);if(i<0)throw Error(n);return i;};
 // Which bones move a point: the nearest of those offered, softly.
@@ -147,7 +147,9 @@ part('hands',()=>{for(const {s,c,to,from} of HANDS){const f=p=>palm(to(p)),b=()=
  for(const v of V)if(v.kind===KIND.skin&&v.p[1]>1.25)v.ao*=.72;}
 
 const coarse=(big,fine)=>coarser(v=>big*([KIND.star,KIND.ink].includes(v.kind)?fine:v.kind===KIND.face?.0085:[KIND.lace,KIND.metal,KIND.nail].includes(v.kind)?.006:v.kind===KIND.hair?.0095:v.kind===KIND.skin?.012:.021)),FAR=coarse(1,0),TINY=coarse(1.75,.004);
-order('far',FAR);order('tiny',TINY);write(new URL('person.bin',OUT),FAR,TINY);
+order('far',FAR);order('tiny',TINY);
+// For walking around: full close up, and this one from a few steps behind, where its error stays under a third of a dot.
+const MID=slimmer(.0008,v=>[.0065,v.kind===KIND.face?.5:v.kind===KIND.hair?.35:.8]);order('mid',MID);console.log(MID.parts.join(' | '));if(!process.argv.includes('try'))write(new URL('person.bin',OUT),FAR,TINY,MID);
 
 // ---- The face paint, in the same centimetres (y up from the chin), traced by eye from the second drawing.
 {const y=v=>20-v,P=(d)=>d.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,a,b)=>`${(+a+8).toFixed(3)},${y(+b).toFixed(3)}`),both=(f)=>`<g>${f}</g><g transform="translate(16 0) scale(-1 1)">${f}</g>`;

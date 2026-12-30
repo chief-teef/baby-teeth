@@ -39,11 +39,26 @@ void main(){vec2 root=a.xy;
 export function createLawn({gl,program,buffer,fill,rnd,A}){
 lawnPictures(gl);
 const lite=matchMedia('(pointer:coarse)').matches?.45:1;
-function lawn(count,[w,l],wide,[lo,hi],seg){count=count*lite|0;const vao=gl.createVertexArray();gl.bindVertexArray(vao);const s=[];for(let i=0;i<seg;i++)s.push(-1,i/seg,1,i/seg);s.push(0,1);fill(s);buffer(0,0,2,0,0);const d=new Float32Array(count*8),nx=Math.ceil(w/(w<8?1.2:3.3)),nz=Math.ceil(l/(w<8?1.2:l<30?2.8:7.5)),each=Math.ceil(count/(nx*nz)),tiles=[];for(let i=0;i<nx*nz;i++)tiles.push({x:((i%nx+.5)/nx-.5)*w,z:((i/nx|0)+.5)/nz*l,at:i*each,n:Math.max(0,Math.min(each,count-i*each))});for(let i=0,o=0,t;i<count;i++){t=tiles[i/each|0];d[o++]=t.x+A(-.5,.5)*w/nx;d[o++]=t.z+A(-.5,.5)*l/nz;d[o++]=A(lo,hi);d[o++]=A(0,6.283);d[o++]=wide*A(.6,1.4);d[o++]=A(-.24,.27);d[o++]=A(.05,.75);d[o++]=rnd();}const b=fill(d);buffer(0,1,4,32,0,1);buffer(0,2,4,32,16,1);return {vao,b,tiles,r:Math.hypot(w/nx,l/nz)/2+.75,n:s.length/2,span:[w,l]};}
+function lawn(count,[w,l],wide,[lo,hi],seg){count=count*lite|0;const vao=gl.createVertexArray();gl.bindVertexArray(vao);const s=[];for(let i=0;i<seg;i++)s.push(-1,i/seg,1,i/seg);s.push(0,1);fill(s);buffer(0,0,2,0,0);const d=new Float32Array(count*8),nx=Math.ceil(w/(w<8?1.2:3.3)),nz=Math.ceil(l/(w<8?1.2:l<30?2.8:7.5)),each=Math.ceil(count/(nx*nz)),tiles=[];for(let i=0;i<nx*nz;i++)tiles.push({x:((i%nx+.5)/nx-.5)*w,z:((i/nx|0)+.5)/nz*l,at:i*each,n:Math.max(0,Math.min(each,count-i*each))});for(let i=0,o=0,t;i<count;i++){t=tiles[i/each|0];d[o++]=t.x+A(-.5,.5)*w/nx;d[o++]=t.z+A(-.5,.5)*l/nz;d[o++]=A(lo,hi);d[o++]=A(0,6.283);d[o++]=wide*A(.6,1.4);d[o++]=A(-.24,.27);d[o++]=A(.05,.75);d[o++]=rnd();}const b=fill(d);buffer(0,1,4,32,0,1);buffer(0,2,4,32,16,1);const near=gl.createBuffer();
+ // reach: how far off each blade can still be seen (ends in the shader; the last layer has no such thinning). far: the blades of every tile, those seen from furthest off first.
+ const top=(w<13?w:l)/2,thins=l<30,reach=Float32Array.from({length:count},(_,i)=>thins?top*(.25+.75*(Math.fround(d[i*8+7]*17)%1))+.01:top),far=new Uint32Array(count).map((_,i)=>i);for(const t of tiles)far.subarray(t.at,t.at+t.n).sort((a,b)=>reach[b]-reach[a]);
+ return {vao,b,near,d,far,reach,ends:new Float32Array(count),out:new Float32Array(count*8),thick:0,tiles,order:tiles.map((_,i)=>i),half:[w/nx/2,l/nz/2],top,r:Math.hypot(w/nx,l/nz)/2+.75,n:s.length/2,span:[w,l]};}
+// The blades that this thickness leaves standing are always the first of their tile as they were planted; near holds the same ones, furthest seen first. Done again only when the thickness changes.
+function sorted(l,thick){if(l.thick===thick)return;l.thick=thick;const {d,out,far,reach,ends}=l;for(const t of l.tiles){t.some=Math.ceil(t.n*thick);const most=t.at+t.some;let o=t.at;for(let i=t.at;i<t.at+t.n;i++){const k=far[i];if(k>=most)continue;ends[o]=reach[k];for(let j=0,a=o*8,b=k*8;j<8;j++)out[a+j]=d[b+j];o++;}}
+ gl.bindBuffer(gl.ARRAY_BUFFER,l.near);if(!l.held){l.held=true;gl.bufferData(gl.ARRAY_BUFFER,out,gl.DYNAMIC_DRAW);}else gl.bufferSubData(gl.ARRAY_BUFFER,0,out);}
+// Of a tile whose nearest point is this far off, how many blades can still be seen: they come first.
+function many(l,t,off){let a=t.at,b=t.at+t.some;while(a<b){const m=a+b>>1;if(l.ends[m]>=off)a=m+1;else b=m;}return a-t.at;}
 const lawns=[lawn(52000,[7,7],.0055,[.16,.4],4),lawn(60000,[13,22],.0095,[.2,.46],3),lawn(46000,[13,90],.022,[.26,.52],2)];
-return {draw({set,eye,D,R,U,ty,w,h,thick,part=[-1,-1,1,1]}){const grass=program;
- set(grass);lawns.forEach((l,i)=>{gl.uniform1f(grass.u.layer,i);gl.uniform2fv(grass.u.span,l.span);gl.bindVertexArray(l.vao);gl.bindBuffer(gl.ARRAY_BUFFER,l.b);
+// pane: the box of the picture where grass can show. coarse: for the mirror, less than half as many blades.
+let E,F,G,H,P,tx,ty_;const seen=(l,x,z)=>{if(z<-l.r||Math.abs(x)>HALF+l.r)return false;const a=x-E[0],b=.3-E[1],c=z-E[2],f=a*F[0]+b*F[1]+c*F[2];return f>-l.r&&between(a*G[0]+c*G[2],f,P[0]*tx,P[2]*tx,l.r)&&between(a*H[0]+b*H[1]+c*H[2],f,P[1]*ty_,P[3]*ty_,l.r);};
+// How far it is to the nearest point of a tile along one side of the lawn, which repeats every span.
+const gap=(at,eye,span,half)=>{const o=(eye-at)/span;return Math.max(0,Math.abs(o-Math.floor(o+.5))*span-half);};
+return {draw({set,eye,D,R,U,ty,w,h,thick,coarse=false,pane}){const grass=program;E=eye;F=D;G=R;H=U;P=pane;ty_=ty;tx=ty*w/h;set(grass);
+ for(let i=0;i<lawns.length;i++){const l=lawns[i],[sw,sl]=l.span,{tiles,order}=l;if(!coarse)sorted(l,thick);gl.uniform1f(grass.u.layer,i);gl.uniform2fv(grass.u.span,l.span);gl.bindVertexArray(l.vao);gl.bindBuffer(gl.ARRAY_BUFFER,coarse?l.b:l.near);
+  // Nearest tiles first, so blades behind them are hidden before they are painted. The order hardly changes from one picture to the next.
+  for(const t of tiles)t.off=Math.hypot(i?Math.max(0,Math.abs(eye[0]-t.x)-l.half[0]):gap(t.x,eye[0],sw,l.half[0]),gap(t.z,eye[2],sl,l.half[1]));
+  for(let a=1;a<order.length;a++){const k=order[a],off=tiles[k].off;let b=a-1;while(b>=0&&tiles[order[b]].off>off){order[b+1]=order[b];b--;}order[b+1]=k;}
   // Nothing grows behind the walls, so tiles there are skipped. A tile is looked for where it is drawn, and on both sides when the edge of the lawn runs through it.
-  const [sw,sl]=l.span,seen=(x,z)=>{if(z<-l.r||Math.abs(x)>HALF+l.r)return false;const v=[x-eye[0],.3-eye[1],z-eye[2]],f=v[0]*D[0]+v[1]*D[1]+v[2]*D[2],a=v[0]*R[0]+v[2]*R[2],u=v[0]*U[0]+v[1]*U[1]+v[2]*U[2],tx=ty*w/h;return f>-l.r&&between(a,f,part[0]*tx,part[2]*tx,l.r)&&between(u,f,part[1]*ty,part[3]*ty,l.r);};
-  for(const t of l.tiles){const x=i?t.x:t.x+sw*Math.floor((eye[0]-t.x)/sw+.5),z=t.z+sl*Math.floor((eye[2]-t.z)/sl+.5),xs=i?[x]:[x,x+(x<eye[0]?sw:-sw)],zs=[z,z+(z<eye[2]?sl:-sl)];if(!xs.some(x=>zs.some(z=>seen(x,z))))continue;const n=Math.ceil(t.n*thick);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,t.at*32);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,t.at*32+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,l.n,n);}});
-}};}
+  for(const k of order){const t=tiles[k];if(t.off>l.top)break;const x=i?t.x:t.x+sw*Math.floor((eye[0]-t.x)/sw+.5),z=t.z+sl*Math.floor((eye[2]-t.z)/sl+.5),X=x+(x<eye[0]?sw:-sw),Z=z+(z<eye[2]?sl:-sl);if(!(seen(l,x,z)||seen(l,x,Z)||!i&&(seen(l,X,z)||seen(l,X,Z))))continue;
+   const n=coarse?Math.ceil(t.n*(thick*.45)):many(l,t,t.off);if(!n)continue;gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,t.at*32);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,t.at*32+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,l.n,n);}}
+ }};}

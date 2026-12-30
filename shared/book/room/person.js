@@ -5,6 +5,7 @@ import {BONES,JOINTS,PARENT,KIND} from './person-rig.js';
 import {HALF,DOOR,DESK,BATHZ} from './shaders.js';
 import {END} from './exit.js';
 import {LAMPS,shineStars} from './lamps.js';
+import {SOFT2,UNITS,samplers} from './bake.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 // Seen through a doorway, nothing of a body shows beside it. at: the point, eye: where you look from.
 export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-(at.z>18.&&at.x<60.?${f(BATHZ)}:${f(DOOR.z)}))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
@@ -35,7 +36,7 @@ export const LOOK=[0,1.495,.1];
 // How far the eyes come down in a full crouch.
 export const DUCK=.55;
 export const PERSON=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec2 a;layout(location=5) in vec4 more;
-uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];uniform vec3 swing,foot;uniform float ink;out vec3 at,nor,rest,back;out vec2 q;out vec3 tone;flat out int kind;
+uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];uniform vec3 swing,foot;const float ink=0.;out vec3 at,nor,rest,back;out vec2 q;out vec3 tone;flat out int kind;
 void main(){vec3 p=v*(32767./16000.);kind=int(more.x*255.+.5);q=a*(32767./4000.);rest=p;tone=vec3(more.y,more.z,more.w*1.25);back=n.xyz;
  // The star's lower points stretch and draw back as they run.
  if(kind==${K.star})p.y-=more.y*(.004+.004*sin(time*.9+p.x*40.));
@@ -47,16 +48,15 @@ void main(){vec3 p=v*(32767./16000.);kind=int(more.x*255.+.5);q=a*(32767./4000.)
  // The inked edge: the same shape, a little fatter, seen from inside. It is as uneven as a brush.
  if(ink>0.){float fat=clamp(far*tanF.y/size.y*2.5,.0009,.02)*(.62+.62*sin(p.x*61.+p.y*47.+sin(p.y*31.+p.z*53.)*2.)*sin(p.y*23.+p.z*37.)+.28);if(kind==${K.ink}||kind==${K.metal}||kind==${K.lace}||kind==${K.nail})fat*=.45;if(kind==${K.star})fat*=.75;at+=nor*fat;r=at-eye;}
  float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.08,d);}`,
-`in vec3 at,nor,rest,back;in vec2 q;in vec3 tone;flat in int kind;out vec4 o;uniform float ink,thin;uniform sampler2D faceT;uniform vec3 foot;
+`in vec3 at,nor,rest,back;in vec2 q;in vec3 tone;flat in int kind;out vec4 o;uniform float thin;uniform sampler2D faceT;uniform vec3 foot;
 ${LAMPS}
 float hash(vec2 p){return texelFetch(grainS,ivec2(floor(p))&255,0).r;}
-float soft_(vec2 p){vec2 i=floor(p),t=p-i;t=t*t*(3.-2.*t);return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),t.x),t.y);}
+${SOFT2}
 // A brush line along x that swells, thins out and breaks.
 float brush(float d,float along,float wide,float seed){float s=soft_(vec2(along,seed*7.3)),w=wide*smoothstep(.38,.8,s);float aa=fwidth(d)+1e-5;return (1.-smoothstep(w-aa,w+aa,abs(d)))*step(.38,s)*min(1.,w/aa*1.5);}
 void main(){
  float away=0.;${GATES}
  float far=length(at-eye);if(thin<1.&&texelFetch(grainS,ivec2(gl_FragCoord.xy)&255,0).g>=thin)discard;away=eye.x>60.?0.:fogged(far);
- if(ink>0.){vec3 c=vec3(.035,.012,.04);o=vec4(mix(c,gloom(away),away),1);return;}
  vec3 n=normalize(nor),e=normalize(eye-at),base=vec3(.5),glow=vec3(0),shadow=vec3(.42,.2,.44);float gloss=0.,hard=40.,line=0.,bump=0.,wrap=1.,sheen=0.,fine=max(length(dFdx(rest)),length(dFdy(rest)));
  if(kind==${K.hair}){float v=q.y,u=q.x;
   // Pastel pink where it grows, dark pink at the ends.
@@ -103,6 +103,9 @@ ${LIGHT}
  c+=sheen*rim*mix(vec3(.3,.26,.34)*(.35+.65*max(0.,s+.4)),vec3(.5,.12,.55),inside_)*(base+.15)*shade_*1.6;
  c+=mix(vec3(0),spill(at),(1.-inside_)*(1.-below))*.6+glow;c=mix(c,vec3(.035,.012,.04),line*.9);c=mix(c,grade(c),.8);
  o=vec4(grain(mix(c,gloom(away),away),mix(.035,.085,smoothstep(.0,.6,dot(c,vec3(.33))))),1);}`];
+// The inked edge has a painter of its own that knows only its one color: the same points, moved out (ink in the text above).
+const INKED=[PERSON[0].replace('const float ink=0.;','const float ink=1.;'),`in vec3 at;out vec4 o;uniform float thin;void main(){float away=0.;${GATES}
+ if(thin<1.&&texelFetch(grainS,ivec2(gl_FragCoord.xy)&255,0).g>=thin)discard;away=eye.x>60.?0.:fogged(length(at-eye));o=vec4(mix(vec3(.035,.012,.04),gloom(away),away),1);}`];
 // Small matrices: nine numbers, row by row.
 export const mul=(a,b)=>{const o=Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];return o;},put=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
 export const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return [1,0,0,0,c,-s,0,s,c];},ry=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,0,s,0,1,0,-s,0,c];},rz=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,-s,0,s,c,0,0,0,1];},add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],size=a=>Math.hypot(a[0],a[1],a[2]);
@@ -120,16 +123,16 @@ const level=v=>v<2.5?{long:mix(.8,1.75,v/2.5),down:mix(.62,.4,v/2.5)}:{long:mix(
 const gait=(v,hill)=>{const g=level(v);return hill?{long:g.long*.7,down:g.down}:g;};
 // Crouched they are shorter, with one foot always on the ground.
 const creep=(v,hill,duck)=>{const g=gait(v,hill);return {long:g.long*(1-.3*duck),down:mix(g.down,Math.max(g.down,.56),duck)};};
-// Unpacks a figure written by scripts/room/sculpt.mjs. t, few, every: where the full set of triangles ends, how many the coarser one has, and all of them.
+// Unpacks a figure written by scripts/room/sculpt.mjs. t, few, least: how many corners the full set of triangles has, the coarser one and the coarsest, which lie one after the other. mid: those of the one between (thinner.mjs), last of all.
 export async function mold(gl,got,url){const packed=await got(url),raw=await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),u=new Uint8Array(raw),long=new DataView(raw).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(u.subarray(4,4+long)));let o=4+long;const {n,t}=head;
    // Every row of numbers was stored as steps from the one before, its bytes sorted by size.
    const take=(count,wide,bytes,out)=>{let j=o;for(let c=0;c<wide;c++){let was=0;for(let i=c;i<count;i+=wide){let d=u[j];if(bytes>1)d|=u[j+count]<<8;if(bytes>2)d|=u[j+count*2]<<16;was=was+d&(bytes===1?255:bytes===2?65535:16777215);out[i]=was;j++;}}o+=count*bytes;return out;};
-   const ix=take(t,3,3,new Uint32Array(t)),pos=take(n*3,3,2,new Uint16Array(n*3)),uv=take(n*2,2,2,new Uint16Array(n*2)),nor=take(n*4,4,1,new Uint8Array(n*4)),bn=take(n*4,4,1,new Uint8Array(n*4)),wt=take(n*4,4,1,new Uint8Array(n*4)),more=take(n*4,4,1,new Uint8Array(n*4)),few=take(head.far.t,3,3,new Uint32Array(head.far.t)),least=take(head.tiny.t,3,3,new Uint32Array(head.tiny.t)),every=new Uint32Array(t+few.length+least.length),B=28,all=new ArrayBuffer(n*B),a=new Uint16Array(all),b=new Uint8Array(all);
+   const ix=take(t,3,3,new Uint32Array(t)),pos=take(n*3,3,2,new Uint16Array(n*3)),uv=take(n*2,2,2,new Uint16Array(n*2)),nor=take(n*4,4,1,new Uint8Array(n*4)),bn=take(n*4,4,1,new Uint8Array(n*4)),wt=take(n*4,4,1,new Uint8Array(n*4)),more=take(n*4,4,1,new Uint8Array(n*4)),few=take(head.far.t,3,3,new Uint32Array(head.far.t)),least=take(head.tiny.t,3,3,new Uint32Array(head.tiny.t)),mid=take(head.mid?.t||0,3,3,new Uint32Array(head.mid?.t||0)),every=new Uint32Array(t+few.length+least.length+mid.length),B=28,all=new ArrayBuffer(n*B),a=new Uint16Array(all),b=new Uint8Array(all);
    for(let i=0;i<n;i++){a.set(pos.subarray(i*3,i*3+3),i*14);a.set(uv.subarray(i*2,i*2+2),i*14+4);for(const [d,at] of [[nor,12],[bn,16],[wt,20],[more,24]])for(let k=0;k<4;k++)b[i*B+at+k]=d[i*4+k];}
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,all,gl.STATIC_DRAW);for(let i=0;i<6;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.SHORT,true,B,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,B,12);gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,B,16);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,B,20);gl.vertexAttribPointer(4,2,gl.SHORT,true,B,8);gl.vertexAttribPointer(5,4,gl.UNSIGNED_BYTE,true,B,24);
-   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());every.set(ix);every.set(few,t);every.set(least,t+few.length);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,every,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,t,few:few.length,every:every.length,head};}
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());every.set(ix);every.set(few,t);every.set(least,t+few.length);every.set(mid,t+few.length+least.length);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,every,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,t,few:few.length,every:t+few.length+least.length,mid:mid.length,head};}
 // tools: gl and the helpers from room.js. floorAt(x,z) says how high the ground is there.
-export function createPerson({gl,program,floorAt}){const paint=program(...PERSON),M=new Float32Array(BONES.length*12);let mesh=null,face=null;
+export function createPerson({gl,program,floorAt}){const paint=program(...PERSON),inked=program(...INKED),M=new Float32Array(BONES.length*12);let mesh=null,face=null;
  const s={yaw:0,phase:0,go:0,run:0,clock:0,look:0,nod:0,push:0,low:0,tail:null,tv:[0,0,0],swing:[0,0,0],feet:[],eyes:[0,LOOK[1],0],turn:0,hill:false,stride:null,aloft:0,give:0};
  // Other steps while someone walks (as they crouch): only while at most one foot is down, and so that this foot stays exactly where it is.
  function restride(want,share){const now=s.stride,d=now.down,p=[s.phase,(s.phase+.5)%1],held=p.map((n,i)=>n<d?i:-1).filter(i=>i>=0);if(held.length>1)return;
@@ -181,9 +184,9 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   BONES.forEach((n,i)=>{const {m,at}=B[n],r=mul(Y,m),o=sub(world(at),put(r,J[n]));for(let j=0;j<3;j++){M[i*12+j*4]=r[j*3];M[i*12+j*4+1]=r[j*3+1];M[i*12+j*4+2]=r[j*3+2];M[i*12+j*4+3]=o[j];}});
   s.head=world(add(B.head.at,put(B.head.m,[0,.1,0])));s.top=top;s.tall=tall;s.base=base;s.feet=feet.map((o,i)=>{const w=world(o.touch);return {x:w[0],y:w[1],z:w[2],ground:o.g,down:o.hold&&air<.02,ankle:world(B['foot'+o.k].at),want:world(o.at)};});}
  return {
-  async load({got,url,art}){const {vao,t,few,every,head}=await mold(gl,got,url);
+  async load({got,url,art}){const {vao,t,few,every,mid,head}=await mold(gl,got,url);
    const i=await createImageBitmap(await (await got(art)).blob(),{premultiplyAlpha:'none'});face=gl.createTexture();gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,face);gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,i.width,i.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);i.close();gl.generateMipmap(gl.TEXTURE_2D);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);
-   const body=l=>l.find(p=>p[0]==='body')[1];mesh={vao,near:{from:0,end:t,body:body(head.parts)},far:{from:t,end:t+few,body:t+body(head.far.parts)},tiny:{from:t+few,end:every,body:t+few+body(head.tiny.parts)}};},
+   const body=l=>l.find(p=>p[0]==='body')[1];mesh={vao,near:{from:0,end:t,body:body(head.parts)},far:{from:t,end:t+few,body:t+body(head.far.parts)},tiny:{from:t+few,end:every,body:t+few+body(head.tiny.parts)},mid:{from:every,end:every+mid,body:every+body(head.mid.parts)}};},
   // up: how high their feet are, null for the floor. air: how much they are off the ground; it has to be 0 whenever a foot can touch it. duck: 0 to 1.
   // One step in time. way: how far you really came. facing: which way to turn, or null to stay. look, nod: where the head turns, from the body.
   step(dt,you,{way=0,facing=null,look=0,nod=0,still=false,snap=false,up=null,air=0,sit=null,duck=0}){if(sit)duck=0;const vx=you.vx,vz=you.vz,fast=Math.hypot(vx,vz),k=r=>snap?1:1-Math.exp(-dt*r);
@@ -204,6 +207,7 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   state:()=>({yaw:s.yaw,phase:s.phase,go:s.go,run:s.run,clock:s.clock,swing:[...s.swing],feet:s.feet,head:s.head,hips:s.top}),
   get feet(){return s.feet;},get yaw(){return s.yaw;},set yaw(v){s.yaw=v;},get push(){return s.push;},get head(){return s.head;},get bob(){return s.go*(s.tall-s.base-J.pelvis[1]+.03);},
   // thin: how much of them is there, 1 all. eyes: seen through their own eyes, so without the head. dots: how many on the screen to a metre of them.
-  draw({set,time=0},you,thin=1,eyes=false,dots=999){if(!mesh||thin<=0)return;set(paint);shineStars(gl,paint.u,you.x,you.z,time);gl.uniform4fv(paint.u.bones,M);gl.uniform3fv(paint.u.swing,s.swing);gl.uniform3f(paint.u.foot,you.x,0,you.z);gl.uniform1f(paint.u.thin,thin);gl.uniform1i(paint.u.faceT,11);gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
-   const m=dots<230?mesh.tiny:dots<300?mesh.far:mesh.near,from=eyes?m.body:m.from,go=()=>gl.drawElements(gl.TRIANGLES,m.end-from,gl.UNSIGNED_INT,from*4);gl.uniform1f(paint.u.ink,0);go();gl.cullFace(gl.FRONT);gl.uniform1f(paint.u.ink,1);go();gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);}
+  draw({set,time=0},you,thin=1,eyes=false,dots=999){if(!mesh||thin<=0)return;gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
+   const m=dots<230?mesh.tiny:dots<300?mesh.far:dots<450?mesh.mid:mesh.near,from=eyes?m.body:m.from,go=p=>{set(p);gl.uniform4fv(p.u.bones,M);gl.uniform3fv(p.u.swing,s.swing);gl.uniform3f(p.u.foot,you.x,0,you.z);gl.uniform1f(p.u.thin,thin);if(p===paint){samplers(gl,p,{softS:UNITS.softS,faceT:11});shineStars(gl,p.u,you.x,you.z,time);}gl.drawElements(gl.TRIANGLES,m.end-from,gl.UNSIGNED_INT,from*4);};
+   go(paint);gl.cullFace(gl.FRONT);go(inked);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);}
  };}

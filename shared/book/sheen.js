@@ -12,9 +12,9 @@ export function addSheen(element,kind,base){
 }
 export function mountSheen(root,objects,world){
  const events=new AbortController(),options={signal:events.signal,passive:true},items=OPAL.map(kind=>[objects[kind],world.bodies.get(kind)]);
- let x=REST[0],y=REST[1],tx=x,ty=y,frame=0,last=0,off=false,origin=null,sensorAt=-Infinity;
+ let x=REST[0],y=REST[1],tx=x,ty=y,frame=0,last=0,off=false,shown=new Map(),origin=null,sensorAt=-Infinity;
  // Each object meets the light at its own angle, so they never all flash together; turning or moving one shifts its colours.
- function draw(){const w=root.clientWidth||1,h=root.clientHeight||1;for(const [e,b] of items){const u=b.x/w*2-1,v=b.y/h*2-1,c=Math.cos(b.a),s=Math.sin(b.a),dx=x-u*.6,dy=y-v*.6,across=dx*c+dy*s,along=-dx*s+dy*c;e.style.setProperty('--shine',clamp(.5+across*.34+along*.24,0,1).toFixed(3));}}
+ function draw(){const w=root.clientWidth||1,h=root.clientHeight||1;for(const [e,b] of items){const u=b.x/w*2-1,v=b.y/h*2-1,c=Math.cos(b.a),s=Math.sin(b.a),dx=x-u*.6,dy=y-v*.6,across=dx*c+dy*s,along=-dx*s+dy*c;const shine=clamp(.5+across*.34+along*.24,0,1).toFixed(3);if(shown.get(e)!==shine){shown.set(e,shine);e.style.setProperty('--shine',shine);}}}
  function tick(now){frame=0;if(off)return;const k=1-.86**clamp((now-last)/16.7,.5,4);last=now;x+=(tx-x)*k;y+=(ty-y)*k;const done=Math.hypot(tx-x,ty-y)<.004;if(done){x=tx;y=ty;}draw();if(!done)frame=requestAnimationFrame(tick);}
  function aim(nx,ny){if(off)return;tx=clamp(nx,-1,1);ty=clamp(ny,-1,1);if(!frame){last=performance.now();frame=requestAnimationFrame(tick);}}
  const point=e=>{if(e.pointerType!=='mouse'&&performance.now()-sensorAt<600)return;const r=root.getBoundingClientRect();aim((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1);};

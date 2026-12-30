@@ -1,6 +1,8 @@
 // Inside the bounce house: through its spiral door lies a blown-up pit far bigger than the house itself. A quilted floor, walls of giant
 // tubes, cones as tall as towers, and the same spiral turning overhead. Every bounce can go higher; high enough takes you out through it.
 import {EYE,DOOR} from './shaders.js';
+import {createBake,UNITS} from './bake.js';
+import {createKinds} from './kinds.js';
 const f=n=>n.toFixed(4),Z=DOOR.z;
 // Metres. It lies far off along x, past the hill. R: from the middle to the walls, F: to the edge of the floor, past which
 // it only goes down, RIM: the fat tube along that edge, H: up to the spiral, OUT: where your feet must get to.
@@ -26,7 +28,7 @@ void main(){vec3 p=v;nor=n;q=a.yz;kind=int(a.x+.5);
  // Everything blown up breathes, very slowly.
  else if(kind!=2)p+=n*poke.w*(kind==1?.16:.1)*sin(time*.8+v.y*.23+v.x*.11+v.z*.13);
  at=p;vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`;
-const INSIDE=[VERTEX,`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform vec4 poke,puff,feet;uniform vec2 lifts;
+const INSIDE=[VERTEX,`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform vec4 poke,puff,feet;uniform vec2 lifts;uniform sampler2D shadeS;
 const vec2 MID=vec2(${f(X)},${f(Z)});
 float blob(vec2 p,vec2 c,vec2 s){p=(p-c)/s;p*=p;return 1.-smoothstep(.12,1.25,p.x*p.x+p.y*p.y+p.x*p.y*1.3+(p.x+p.y)*.22);}
 float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -55,8 +57,8 @@ void main(){vec3 n=normalize(nor),to=at-eye;float far=length(to);vec3 e=-to/far;
   float aa=fwidth(sewn)+1e-4,wire=(1.-smoothstep(.028,.028+aa*1.4,sewn))*min(1.,.07/aa);glow=tint*(exp(-sewn*7.)*.55+exp(-sewn*2.4)*.2)*(1.-deep*.55);glow+=(tint*.75+.4)*wire*(1.-deep*.45);
   // Where you will come down: a shade that tightens as you fall.
   float up=max(0.,puff.y),wide=.5+up*.16,sd=length(at.xz-who.xy)/wide;c*=1.-.78*exp(-sd*sd*1.6)/(1.+up*.05)*step(.001,puff.w);glow*=1.-.6*exp(-sd*sd*1.6)/(1.+up*.05);{vec2 a=at.xz-feet.xy,b=at.xz-feet.zw;c*=1.-.6*max(lifts.x*exp(-dot(a,a)*60.),lifts.y*exp(-dot(b,b)*60.))*step(up,.3);}
-  for(int j=0;j<${CONES.length};j++){vec4 C=CONE[j];float r=length(at.xz-C.xy)-C.z;c*=1.-.7*exp(-max(r,0.)*.9);glow*=1.-.55*exp(-max(r,0.)*1.4);}
-  float edge=${f(F-RIM)}-length(p);c*=1.-.75*exp(-max(edge,0.)*.8);glow*=1.-.6*exp(-max(edge,0.)*1.2);}
+  // The shade at the foot of every cone and along the rim (SHADE).
+  vec2 low_=textureLod(shadeS,p/${f(F*2)}+.5,0.).rg;c*=low_.x;glow*=low_.y;}
  else if(kind==1){
   float i=floor(q.x),u=fract(q.x)-.5,face=max(0.,dot(n,e)),y=at.y,third=mod(i,4.),h=y/6.5+(third>1.5?.5:0.),v=fract(h)-.5;
   c=third<.5?mix(vec3(.3,.1,.58),vec3(.47,.21,.76),face):third<1.5?mix(vec3(.13,.42,.8),vec3(.24,.68,.97),face):third<2.5?mix(vec3(.3,.1,.58),vec3(.47,.21,.76),face):mix(vec3(.2,.34,.63),vec3(.24,.42,.68),face);
@@ -81,7 +83,10 @@ void main(){vec3 n=normalize(nor),to=at-eye;float far=length(to);vec3 e=-to/far;
  c=mix(c,seen,.1+.5*rim);c+=vec3(1.,.95,1.)*(smoothstep(.8,.99,dot(r,L))*.42+pow(max(0.,dot(r,L)),9.)*.22+smoothstep(.86,.98,dot(r,normalize(vec3(-.6,.35,.7))))*.2);
  // Pink from the cords below, the spiral's violet from above.
  vec3 own=c;c*=.8;c+=vec3(1.,.06,.8)*(.5-.5*b.y)*exp(-max(at.y,0.)*.16)*.34+vec3(.5,.16,.95)*(.5+.5*b.y)*(.1+.3*smoothstep(4.,${f(H)},at.y));if(kind==0||kind==6)c=mix(c,max(c,dye),smoothstep(.55,.85,dye.r)*.7);else if(kind>2)c=mix(c,own*1.1,.5);
- c=mix(c,pit(at.y),deep*.95)+glow;o=vec4(grain(c,.045),1);}`.replace('const vec2 MID',`const vec4 CONE[${CONES.length}]=vec4[](${CONES.map(c=>`vec4(${f(c.x)},${f(c.z)},${f(c.r)},${f(c.h)})`).join()});\nconst vec2 MID`)];
+ c=mix(c,pit(at.y),deep*.95)+glow;o=vec4(grain(c,.045),1);}`];
+// Where the floor lies in shade, which never changes, so it is worked out once for the whole floor: how much is left of its color, and of the cords' light.
+const SHADE=`const vec3 CONE[${CONES.length}]=vec3[](${CONES.map(c=>`vec3(${f(c.x-X)},${f(c.z-Z)},${f(c.r)})`).join()});`,SHADED=`vec2 p=(uv-.5)*${f(F*2)};float c=1.,g=1.;for(int j=0;j<${CONES.length};j++){float r=max(0.,length(p-CONE[j].xy)-CONE[j].z);c*=1.-.7*exp(-r*.9);g*=1.-.55*exp(-r*1.4);}
+ float edge=max(0.,${f(F-RIM)}-length(p));o=vec4(c*(1.-.75*exp(-edge*.8)),g*(1.-.6*exp(-edge*1.2)),0,1);`;
 // Sheets of points that share their corners. at(s,t) gives [place, normal, q].
 function build(){const v=[],ix=[],sheet=(kind,I,J,at)=>{const from=v.length/9;for(let j=0;j<=J;j++)for(let i=0;i<=I;i++){const [p,n,q]=at(i/I,j/J);v.push(...p,...n,kind,...q);}for(let j=0;j<J;j++)for(let i=0;i<I;i++){const a=from+j*(I+1)+i;ix.push(a,a+1,a+I+2,a,a+I+2,a+I+1);}},T=Math.PI*2;
  for(const c of CONES){const J=26;sheet(c.kind,64,J,(s,t)=>{const k=v=>{const b=c.r*.5,y=v<.3?b*(1-Math.cos(v/.3*Math.PI/2)):b+(v-.3)/.7*(c.h-b);return [Math.max(.004,wide(c,y)),y];},[r,y]=k(t),[r0,y0]=k(Math.max(0,t-.01)),[r1,y1]=k(Math.min(1,t+.01)),a=s*T,pinch=1-.11*Math.exp(-Math.abs((s*8)%1-.5)*9),nr=y1-y0,ny=r0-r1,l=Math.hypot(nr,ny)||1;return [[c.x+Math.cos(a)*r*pinch,y,c.z+Math.sin(a)*r*pinch],[Math.cos(a)*nr/l,ny/l,Math.sin(a)*nr/l],[s,y/c.h]];});}
@@ -97,8 +102,9 @@ function build(){const v=[],ix=[],sheet=(kind,I,J,at)=>{const from=v.length/9;fo
  return {v:new Float32Array(v),ix:new Uint32Array(ix)};}
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},mix=(a,b,k)=>a+(b-a)*k;
 // dark: the sheet over the picture. door: the spiral it is entered by (x, z, and where its middle is). front: where you land again outside.
-export function createBounce({gl,program,you,dark,door}){const paint=program(...INSIDE);
- const vao=gl.createVertexArray();let count=0;{const {v,ix}=build();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);gl.bindVertexArray(null);count=ix.length;}
+export function createBounce({gl,program,you,dark,door}){const shade_=createBake({gl,program},{unit:UNITS.shadeS,kind:gl.RG8,w:1024,head:SHADE,body:SHADED});
+ const paint=createKinds({gl,program},INSIDE,[[3,4,5],[0],[1],[6],[2]],{shadeS:UNITS.shadeS});
+ const vao=gl.createVertexArray();{const {v,ix}=build();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,paint.sort(ix,i=>v[i*9+6]),gl.STATIC_DRAW);gl.bindVertexArray(null);}
  // feet: how high they are; hit: the floor has you, from the moment it catches you until it throws you back; deep: how far it gives, and where.
  let feet=0,speed=0,hit=null,rest=true,deep=0,rate=0,spot=[X,Z],trip=null,veil=0,best=0,first=false,seen=0,quiet=false;
  const shade=n=>{dark.style.opacity=n;dark.hidden=!n;},floor=(x,z)=>quilt(x,z)+dent(Math.hypot(x-spot[0],z-spot[1]),deep);
@@ -137,7 +143,7 @@ export function createBounce({gl,program,you,dark,door}){const paint=program(...
    const A=.55,B=1.4;if(t<A){speed=Math.max(6,speed-G*dt);feet=Math.min(H+3,feet+speed*dt);you.y=EYE+feet;shade(ease(t/.42));return false;}
    if(!trip.passed){trip.passed=true;outside();}const s=Math.min(1,(t-A)/B),x0=door.x+1.6;you.x=mix(x0,door.x-1.75,ease(s*1.05));you.z=door.z;you.y=EYE+(s<1?1.9+(-1.9)*s+4*3.2*s*(1-s)*(1.25-.5*s):0);if(t>A+B)you.y-=.12*Math.sin(Math.min(1,(t-A-B)/.35)*Math.PI);shade(1-ease((t-A)/.4));if(t<A+B+.35)return false;you.y=EYE;shade(0);trip=null;return true;},
   stop(){trip=null;reset();shade(0);},
-  draw(set){set(paint);gl.uniform4f(paint.u.poke,spot[0],spot[1],deep,quiet?0:1);gl.uniform4f(paint.u.puff,0,rest||hit?0:feet-quilt(you.x,you.z),0,1);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);}};}
+  draw(set){if(!shade_.ready())shade_.paint();const more=u=>{gl.uniform4f(u.poke,spot[0],spot[1],deep,quiet?0:1);gl.uniform4f(u.puff,0,rest||hit?0:feet-quilt(you.x,you.z),0,1);};gl.bindVertexArray(vao);paint.before(set,more);paint.draw(set,more);}};}
 // Is there room for the camera here?
 export function clearBounce(x,y,z){if(y<quilt(x,z)+.3||y>H-.6||Math.hypot(x-X,z-Z)>(y<RIM+1?F-RIM-.3:R-BULGE-.35))return false;for(const c of CONES)if(y<c.h&&Math.hypot(x-c.x,z-c.z)<wide(c,y)+.25)return false;return true;}
 export const MIDDLE={x:X,z:Z};

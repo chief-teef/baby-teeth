@@ -17,7 +17,8 @@ export function mountRoomButton(root,scene,{base='/'}={}){
  // Reading fills the window with the book, so the button waits until you are back at the whole desk.
  const free=()=>scene.controller.camera==='desk'&&['closed','open-idle'].includes(scene.controller.state)&&!root.querySelector('.book-contents:not([hidden]),.compact.awake');
  function show(){const s=room?.state(),up=!!s&&!s.seated;eyes.setAttribute('aria-pressed',!!s?.eyes&&up);layer.classList.toggle('up',up&&!s.busy);
-  seat.textContent=loading?'Getting up…':up?document.pointerLockElement?'Press F to sit down':'Sit at the desk':'Get up';const hide=!!s?.busy||(up?!s.near:!free());if(seat.hidden!==hide)seat.hidden=hide;
+  // Asked every 150 ms, so write only what changed: setting the same words again still lays the page out.
+  const words=loading?'Getting up…':up?document.pointerLockElement?'Press F to sit down':'Sit at the desk':'Get up';if(seat.textContent!==words)seat.textContent=words;const hide=!!s?.busy||(up?!s.near:!free());if(seat.hidden!==hide)seat.hidden=hide;
   duck.setAttribute('aria-pressed',!!s?.low&&up);
   const spot=up&&!s.busy?s.spot:'';layer.classList.toggle('asks',['hop','hole','portal','stand'].includes(spot));if(jump.hidden!==!spot)jump.hidden=!spot;if(spot)jump.textContent=spot==='talk'?touch.matches?'Talk':'Press Space to talk':spot==='sit'||spot==='stand'?touch.matches?spot==='sit'?'Sit down':'Stand up':'Press Space to '+(spot==='sit'?'sit down':'stand up'):spot==='hop'?touch.matches?'Jump, hold to go out':'Space to jump, hold it to go higher and out':(touch.matches?'':'Press Space to ')+(spot==='portal'?touch.matches?'Jump in the portal':'jump in the portal':spot==='hole'?touch.matches?'Jump in the hole':'jump in the hole':touch.matches?'Back to the desk':'go back to the desk');
   const seated=!up&&!s?.busy;if(seated&&!wasSeated&&!seat.hidden)seat.focus({preventScroll:true});wasSeated=seated;}

@@ -1,6 +1,7 @@
 // The four cats of the bathtub room, painted the way Otis is (otis.js): layers of fur over a soft body, a pale muzzle, light in the edge of the fur, glossy eyes.
 // Colors, moods and places are the author's drawing. scripts/room/bath-cats.mjs models them; bath-way.js says where they are and how they hold their heads.
 import {TUB,CATS,HEAD,EYES,headOf} from './bath-way.js';
+import {SOFT3,UNITS,samplers} from './bake.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),NAMES=['brown','black','grey','orange'],K=HEAD.size,SHELLS=11;
 const E3=NAMES.map(n=>EYES[n]).map(e=>`vec4(${[e.x,e.y,e.z,e.shut?1:0].map(f)})`);
 export const catShader=through=>[`layout(location=0) in vec4 v;layout(location=1) in vec4 n;layout(location=2) in vec2 more;uniform vec3 R,U,D,foot;uniform vec2 tanF,turn_;uniform vec4 bones[3];uniform float layer,kind_;out vec3 at,nor,rest,back,inHead;out float shade_,long_,hw;flat out int kind;
@@ -14,9 +15,7 @@ void main(){kind=int(v.w*32767.+.5);vec3 p=v.xyz*7.99976;rest=p;hw=more.y;long_=
  vec3 r=at-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`,
 `in vec3 at,nor,rest,back,inHead;in float shade_,long_,hw;flat in int kind;out vec4 o;uniform float layer,wide,kind_;uniform vec2 lifts;
 const vec4 EYE_[4]=vec4[4](${E3.join()});
-float hash(ivec3 p){p&=255;return texelFetch(grainS,ivec2(p.x+p.z*37,p.y+p.z*91)&255,0).r;}
-float soft_(vec3 p){vec3 i=floor(p),t=p-i;t=t*t*(3.-2.*t);ivec3 c=ivec3(i);const ivec2 k=ivec2(0,1);
- return mix(mix(mix(hash(c),hash(c+k.yxx),t.x),mix(hash(c+k.xyx),hash(c+k.yyx),t.x),t.y),mix(mix(hash(c+k.xxy),hash(c+k.yxy),t.x),mix(hash(c+k.xyy),hash(c+k.yyy),t.x),t.y),t.z);}
+${SOFT3}
 float bar(float x,float edge){return smoothstep(-edge,edge,sin(x*6.2832));}
 // Each cat's four colors: its fur, the dark of its stripes, the pale of its muzzle, the inside of its ears; and how strong the stripes are.
 void colors(int k,out vec3 fur,out vec3 dark,out vec3 pale,out vec3 ear,out float lines){
@@ -66,7 +65,7 @@ void main(){${through}
 export function createCats({gl,program,through}){const paint=program(...catShader(through)),rows=NAMES.map(n=>new Float32Array(headOf(n).rows));let vao=null,parts=null;
  return {ready(a,p){vao=a;parts=p;},
   // tall: how many dots high a metre is one metre away. sheen: below zero for the picture in the shiny floor, where the coarsest will do.
-  draw({set,eye,inView,t=0,tall=600,sheen=0,pond}){if(!vao)return;set(paint);gl.bindVertexArray(vao);gl.enable(gl.CULL_FACE);
+  draw({set,eye,inView,t=0,tall=600,sheen=0,pond}){if(!vao)return;set(paint);samplers(gl,paint,{softS:UNITS.softS});gl.bindVertexArray(vao);gl.enable(gl.CULL_FACE);
    NAMES.forEach((name,i)=>{const wet=i===0||i===3,swims=wet&&pond.cats.find(q=>q.name===name),c=swims?{...CATS[name],x:swims.x,z:swims.z,turn:swims.turn}:CATS[name];if(inView&&!inView(c.x+(wet?0:.2),c.y,c.z+(wet?0:.4),wet?.7:1.2))return;
     const far=Math.hypot(eye[0]-c.x,eye[1]-c.y,eye[2]-c.z),dots=sheen<0?0:tall*K/Math.max(.4,far),lod=dots<330?2:dots<700?1:0,many=dots<120?2:dots<330?4:dots<520?6:dots<900?8:SHELLS,m=parts.slice(i*9+lod*3,i*9+lod*3+3),nap=(t+i*2.3)%6.7;
     gl.uniform3f(paint.u.foot,c.x,c.y+(swims?swims.lift:0),c.z);gl.uniform2f(paint.u.turn_,Math.cos(c.turn),Math.sin(c.turn));gl.uniform4fv(paint.u.bones,rows[i]);gl.uniform1f(paint.u.kind_,i);gl.uniform2f(paint.u.lifts,nap<.5?Math.sin(Math.PI*nap*2)**.6:0,0);gl.uniform1f(paint.u.wide,Math.min(120,Math.max(38,dots*.16)));

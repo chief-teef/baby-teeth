@@ -76,6 +76,6 @@ function shell(){const d=[],quad=(n,p)=>{for(const i of [0,1,2,0,2,3])d.push(...
  for(const [x,n] of [[a,1],[b,-1]])quad([n,0,0],[[x,0,END],[x,0,z0],[x,T,z0],[x,T,END]]);for(const [y,n] of [[.001,1],[T,-1]])quad([0,n,0],[[a,y,END],[b,y,END],[b,y,z0],[a,y,z0]]);return d;}
 export function createDark({gl,program,vao}){const walls=program(...SHELL),plastic=program(...PLASTIC),room=vao(shell(),[3,3],6),seat=vao(chair(),[3,3,3],9),board=vao(table(),[3,3,3],9),spots=new Float32Array(16);
  return {draw({set,inView}){
-  set(plastic);gl.uniform1i(plastic.u.soapS,13);if(inView(TABLE.x,.4,TABLE.z,.7)){gl.uniform4f(plastic.u.foot4,TABLE.x,TABLE.z,1,0);gl.bindVertexArray(board.vao);gl.drawArrays(gl.TRIANGLES,0,board.n);}
-  gl.bindVertexArray(seat.vao);for(const c of CHAIRS)if(inView(c.x,.45,c.z,.62)){gl.uniform4f(plastic.u.foot4,c.x,c.z,Math.cos(c.turn),Math.sin(c.turn));gl.drawArrays(gl.TRIANGLES,0,seat.n);}
-  set(walls);CHAIRS.forEach((c,i)=>spots.set([c.x,c.z,Math.cos(c.turn),Math.sin(c.turn)],i*4));gl.uniform4fv(walls.u.CHAIR,spots);gl.uniform1i(walls.u.soapS,13);gl.bindVertexArray(room.vao);gl.drawArrays(gl.TRIANGLES,0,room.n);}};}
+  set(plastic);gl.uniform1i(plastic.u.soapS,13);if(inView(TABLE.x,.4,TABLE.z,.7)){gl.uniform4f(plastic.u.foot4,TABLE.x,TABLE.z,1,0);board.paint();}
+  for(const c of CHAIRS)if(inView(c.x,.45,c.z,.62)){gl.uniform4f(plastic.u.foot4,c.x,c.z,Math.cos(c.turn),Math.sin(c.turn));seat.paint();}
+  set(walls);CHAIRS.forEach((c,i)=>spots.set([c.x,c.z,Math.cos(c.turn),Math.sin(c.turn)],i*4));gl.uniform4fv(walls.u.CHAIR,spots);gl.uniform1i(walls.u.soapS,13);room.paint();}};}

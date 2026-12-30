@@ -1,0 +1,50 @@
+// Every room there is, as a list of plain objects. room.js walks through this list and does the rest by itself: it draws a room only while you are in it or see
+// it through its doorway, lets it sleep otherwise, tries it out before you get up, and finds the quality this device manages in it (quality.js).
+// To add a room: write its own file, put one entry here, and add its places and files to tests/room-places.mjs (PLACES and OWN).
+//  id      its name.
+//  has     is this place (x, z) in it? The first entry that says yes counts; the endless room is last and has everything else.
+//  door    the doorway to the endless room: which wall (side, 1 right or -1 left) and where along it (z). Without one the endless room can't be seen from there.
+//  way     what the endless room is seen through besides the doorway, from inside: [x, half its width, height] of each narrower place on the way to it.
+//  back    the doorway you start from when you sit down in there, if it isn't its own door.
+//  apart   it is a world of its own, far off: nothing of the endless room is drawn with it. sky: the color behind everything.
+//  floor   how high the ground is.
+//  warm    where to try it out while everything loads: [x, z]; you look away from the endless room. Put the dearest view in.
+//  draw    paints it, from the front to the back. over: what is seen through (bubbles, mist) and comes after everything else. through: how it is drawn when seen
+//          through its doorway, or mirrored in its own floor, if that is not just draw.
+//  gloss   the floor shines: back, the color where nothing stands over it, and always, if it stays when the glow is given up for speed.
+//  late    whoever stands in here is painted after the room instead of before it: the stars on the bubble room's floor lie a hair above it and would cover the soles.
+//  step    moves it on by a moment. catchUp: how many seconds of that it makes up for, at most, when it wakes up. rest: does everything
+//          in it stand still? Only then may it fall asleep.
+//  keeps   rooms that stay awake while you are in this one. The neon floor's give also lowers the camera a little in the bath.
+//  budget  the most it may cost, in ms on the weak chip at the finest quality. tests/room-budget.mjs says so when a place costs more.
+// a holds what a painter needs (set, inView, eye, t ...), and every module by its name (castle, soap ...).
+import {HALF,DOOR,BATHZ} from './shaders.js';
+import {HALL,ROOM} from './castle.js';
+import {HALL as SOAPHALL,EXIT,DARK,TABLE,isDark} from './exit.js';
+import {isBath,HALLWAY,BATH} from './bath-way.js';
+import {isBelow,ground,LAND} from './below.js';
+import {isBounce,MIDDLE} from './bounce.js';
+const Z=DOOR.z,IN=HALF+DOOR.deep;
+export const ROOMS=[
+ {id:'pit',apart:true,sky:[.009,.004,.028],back:{side:1,z:Z},has:x=>isBounce(x),floor:(x,z,a)=>a.bounce.floor(x,z),warm:[[MIDDLE.x,MIDDLE.z]],budget:27,
+  draw(a){a.bounce.draw(a.set);a.mist('pit');a.light('pit');}},
+ {id:'hill',apart:true,back:{side:1,z:Z},has:x=>isBelow(x),floor:(x,z)=>ground(x,z),warm:[[LAND.x,LAND.z]],budget:18,
+  draw(a){a.below.draw(a);a.light('hill');a.mist('hill');a.specks(1);}},
+ {id:'bath',door:{side:1,z:BATHZ},way:[[IN,DOOR.half,DOOR.h],[HALLWAY.x1,HALLWAY.half,HALLWAY.h]],has:isBath,floor:()=>0,warm:[[HALF+4,BATHZ],[BATH.x0+1.5,BATHZ]],budget:24,keeps:['neon'],
+  gloss:{back:[.06,.04,.14]},rim:a=>a.bath.rim(),draw:a=>a.bath.draw(a)},
+ {id:'neon',door:{side:1,z:Z},way:[[IN,DOOR.half,DOOR.h],[HALL.x1,HALL.half,HALL.h]],has:x=>x>HALF,floor:(x,z,a)=>a.castle.floorAt(x,z),warm:[[HALF+6,Z],[ROOM.x0+2,Z]],budget:24,catchUp:1.5,
+  gloss:{back:[.06,.04,.14]},rim:a=>a.castle.rim(),draw:a=>a.castle.draw(a),step:(dt,a)=>a.castle.step(dt,a.you,a.still()),rest:a=>Object.values(a.castle.moves()).flat().every(n=>Math.abs(n)<1e-7)},
+ {id:'dark',back:{side:-1,z:Z},has:isDark,floor:(x,z,a)=>a.soap.floorAt(x,z),warm:[[TABLE.x+2,TABLE.z]],budget:15,
+  draw:a=>a.soap.draw(a),over(a){a.soap.air(a);a.mist('dark');a.light('dark');a.specks(2);}},
+ {id:'bubble',door:{side:-1,z:Z},way:[[-IN,DOOR.half,DOOR.h],[SOAPHALL.x1,SOAPHALL.half,SOAPHALL.h]],has:x=>x<-HALF,floor:(x,z,a)=>a.soap.floorAt(x,z),warm:[[-HALF-10,Z]],budget:24,
+  gloss:{back:[.5,.36,.4],always:true},late:true,rim:a=>a.soap.rim(),draw:a=>a.soap.draw(a),through(a){a.soap.draw(a);a.soap.air(a);},
+  over(a){a.soap.air(a);if(a.eye[0]<-HALF-6&&a.inView(EXIT.x,EXIT.h/2,DARK.z0,1.4))a.specks(2);}},
+ {id:'open',has:()=>true,floor:(x,z,a)=>x<-HALF?a.soap.floorAt(x,z):a.castle.floorAt(x,z),warm:[[HALF-3,Z]],budget:18}];
+export const DOORS=ROOMS.filter(r=>r.door);
+export const roomAt=(x,z)=>ROOMS.find(r=>r.has(x,z));
+// The doorway that leads back to the endless room from here.
+export const wayOut=(x,z)=>{const r=roomAt(x,z);return r.door||r.back||{side:Math.sign(x),z:Z};};
+// Runs step() for every room that is awake. A room nobody is in or sees sleeps; when it wakes up it first makes up for a little of what it missed, so nothing in it jumps.
+export function createSleep(rooms=ROOMS){const slept=new Map(rooms.map(r=>[r,0]));
+ return (dt,a,awake)=>{for(const r of rooms){if(!r.step)continue;if(!awake(r)&&(!r.rest||r.rest(a))){slept.set(r,slept.get(r)+dt);continue;}
+  for(let left=Math.min(slept.get(r),r.catchUp||0);left>1e-6;){const d=Math.min(.05,left);r.step(d,a);left-=d;}slept.set(r,0);r.step(dt,a);}};}

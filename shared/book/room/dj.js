@@ -3,22 +3,23 @@
 import {DJ,BONES,KIND,ART,LEG,WHEELS,NECK,WAIST,SHOULDER,ELBOW,WRIST,HANDL,CUP,HINGE,HUB,SHOULDERR,ELBOWR,WRISTR,HANDR,POLER,bend,turned} from './dj-rig.js';
 import {LINES} from './dj-lines.js';
 import {mold} from './person.js';
+import {SOFT2,UNITS,samplers} from './bake.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)])),r4=n=>`vec4(${ART[n].map(f)})`;
 export const DJSHADER=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec2 a;layout(location=5) in vec4 more;
-uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];uniform float ink;out vec3 at,nor,rest,back;out vec2 q,tone;flat out int kind;
+uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];const float ink=0.;out vec3 at,nor,rest,back;out vec2 q,tone;flat out int kind;
 vec3 un(vec3 p){return vec3(p.x*${f(Math.cos(DJ.turn))}-p.z*${f(Math.sin(DJ.turn))},p.y,p.x*${f(Math.sin(DJ.turn))}+p.z*${f(Math.cos(DJ.turn))});}
 void main(){vec3 p=v*(32767./16000.);kind=int(more.x*255.+.5);q=a*(32767./4000.);rest=un(p);back=un(n.xyz);tone=vec2(more.z,more.w*1.25);
  vec4 x=vec4(0),y=vec4(0),z=vec4(0);for(int i=0;i<2;i++){int k=int(b[i])*3;x+=bones[k]*w[i];y+=bones[k+1]*w[i];z+=bones[k+2]*w[i];}
  vec4 h=vec4(p,1);at=vec3(dot(x,h),dot(y,h),dot(z,h));nor=normalize(vec3(dot(x.xyz,n.xyz),dot(y.xyz,n.xyz),dot(z.xyz,n.xyz)));vec3 r=at-eye;float far=length(r);
  if(ink>0.){float fat=clamp(far*tanF.y/size.y*2.5,.0009,.02)*(.62+.62*sin(p.x*61.+p.y*47.+sin(p.y*31.+p.z*53.)*2.)*sin(p.y*23.+p.z*37.)+.28);if(kind>=${K.black})fat*=.4;at+=nor*fat;r=at-eye;}
  float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.08,d);}`,
-`in vec3 at,nor,rest,back;in vec2 q,tone;flat in int kind;out vec4 o;uniform float ink;uniform sampler2D faceT;
+`in vec3 at,nor,rest,back;in vec2 q,tone;flat in int kind;out vec4 o;uniform sampler2D faceT;
 float hash(vec2 p){return texelFetch(grainS,ivec2(floor(p))&255,0).r;}
-float soft_(vec2 p){vec2 i=floor(p),t=p-i;t=t*t*(3.-2.*t);return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),t.x),t.y);}
+${SOFT2}
 float brush(float d,float along,float wide,float seed){float s=soft_(vec2(along,seed*7.3)),w=wide*smoothstep(.38,.8,s);float aa=fwidth(d)+1e-5;return (1.-smoothstep(w-aa,w+aa,abs(d)))*step(.38,s)*min(1.,w/aa*1.5);}
 // A painted piece of the picture; p runs from 0 to 1 over it. Steps are given, so no seam shows at its edge.
 vec3 piece(vec4 r,vec2 p,vec2 dx,vec2 dy){vec2 s=r.zw-r.xy;return textureGrad(faceT,r.xy+clamp(p,.004,.996)*s,dx*s,dy*s).rgb;}
-void main(){float far=length(at-eye),away=fogged(far);if(ink>0.){o=vec4(mix(vec3(.035,.012,.04),gloom(away),away),1);return;}
+void main(){float far=length(at-eye),away=fogged(far);
  vec3 n=normalize(nor),e=normalize(eye-at),base=vec3(.5),glow=vec3(0),shadow=vec3(.42,.2,.44);float gloss=0.,hard=40.,line=0.,wrap=1.,sheen=0.,shade_=tone.x;vec2 tx=q/6.,dx=dFdx(tx),dy=dFdy(tx),rx=dFdx(rest.xy),ry=dFdy(rest.xy);
  if(kind==${K.face}||kind==${K.skin}){vec3 plain=vec3(.766,.445,.338);base=plain;if(kind==${K.face}){vec3 c=textureGrad(faceT,tx,dx,dy).rgb;base=mix(plain,c*c*.55+c*.45,smoothstep(-.1,.3,back.z)*smoothstep(1.578,1.602,rest.y+rest.z*.1));}
   gloss=.12;hard=20.;shadow=vec3(.55,.3,.42);sheen=.25;
@@ -49,6 +50,7 @@ void main(){float far=length(at-eye),away=fogged(far);if(ink>0.){o=vec4(mix(vec3
  if(kind==${K.shirt}||kind==${K.pants}&&base.r<.3){float lit=smoothstep(-.25,.75,s)*mix(.45,1.,sun);c*=mix(vec3(.95,.86,1.1),vec3(1.42,1.22,1.3),lit)*mix(.5,1.,dim);}
  c+=sheen*rim*vec3(.3,.26,.34)*(.35+.65*max(0.,s+.4))*(base+.15)*shade_*1.6;c+=glow;c=mix(c,vec3(.035,.012,.04),line*.9);c=mix(c,grade(c),.8);
  o=vec4(grain(mix(c,gloom(away),away),mix(.035,.085,smoothstep(0.,.6,dot(c,vec3(.33))))),1);}`];
+const INKED=[DJSHADER[0].replace('const float ink=0.;','const float ink=1.;'),'in vec3 at;out vec4 o;void main(){float away=fogged(length(at-eye));o=vec4(mix(vec3(.035,.012,.04),gloom(away),away),1);}'];
 const rx=a=>[1,0,0,0,Math.cos(a),-Math.sin(a),0,Math.sin(a),Math.cos(a)],ry=a=>[Math.cos(a),0,Math.sin(a),0,1,0,-Math.sin(a),0,Math.cos(a)],mul=(a,b)=>a.map((_,i)=>[0,1,2].reduce((s,k)=>s+a[(i/3|0)*3+k]*b[k*3+i%3],0)),put=(m,p)=>[0,1,2].map(i=>m[i*3]*p[0]+m[i*3+1]*p[1]+m[i*3+2]*p[2]);
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const rz=a=>[Math.cos(a),-Math.sin(a),0,Math.sin(a),Math.cos(a),0,0,0,1],plus=(a,b,k=1)=>a.map((n,i)=>n+b[i]*k),less=(a,b)=>plus(a,b,-1),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=Math.hypot(...a)||1;return a.map(n=>n/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mix=(a,b,k)=>a.map((n,i)=>n+(b[i]-n)*k),ease=x=>{const k=clamp(x,0,1);return k*k*(3-2*k);};
@@ -64,7 +66,7 @@ const bones=(s,e,w,d,out,side)=>{const n=unit(cross(less(e,s),less(w,e))),hand=f
 function elbow(s,w,pole){const d=less(w,s),l=clamp(Math.hypot(...d),.17,UPPER+FORE-.001),at=plus(s,unit(d),l);return {e:bend(s,at,pole,UPPER,FORE),w:at};}
 // The parts of one press, in seconds from it: he looks round, turns, lifts his hand, pulls the cup off his ear, and speaks.
 const UP=1.4,DOWN=1.6,SPEAK=.90,reading=line=>clamp(1.5+line.length*.065,2.4,8);
-export function createDj({gl,program}){const paint=program(...DJSHADER),M=new Float32Array(BONES.length*12);let mesh=null;const s={t:0,spin:0,spinB:0,up:0,rel:0,turn:0,yaw:0,pitch:0,nod:0,left:0,on:false,words:'',line:-1,head:[DJ.x,DJ.h,DJ.z]};
+export function createDj({gl,program}){const paint=program(...DJSHADER),inked=program(...INKED),M=new Float32Array(BONES.length*12);let mesh=null;const s={t:0,spin:0,spinB:0,up:0,rel:0,turn:0,yaw:0,pitch:0,nod:0,left:0,on:false,words:'',line:-1,head:[DJ.x,DJ.h,DJ.z]};
  function bone(i,m,joint,to){const o=put(m,joint);for(let j=0;j<3;j++){M[i*12+j*4]=m[j*3];M[i*12+j*4+1]=m[j*3+1];M[i*12+j*4+2]=m[j*3+2];M[i*12+j*4+3]=to[j]-o[j]+(j?j===2?DJ.z:0:DJ.x);}}
  // The same for a part of his body, in his own measures, with him turned round (spin, away) from his table; gives back where a point of it goes, before that turn.
  let away=[0,0,0];const whole=ry(0);
@@ -112,5 +114,5 @@ export function createDj({gl,program}){const paint=program(...DJSHADER),M=new Fl
    if(s.on){const to=angle(Math.atan2(dx,dz)-DJ.turn),rel=s.up<.05||still?to:s.rel+angle(to-s.rel);s.rel=s.up<.05||still?rel:s.rel+(rel-s.rel)*k(7);s.turn=Math.sign(s.rel)*Math.max(0,Math.abs(s.rel)-.5);}
    const at=s.on||s.up>.6,glance=Math.sin(s.t*.31)>.55?1:0,yaw=at?clamp(s.rel-s.turn*ease((s.up*UP-.06)/.94),-.95,.95):glance?.2:-.16,pitch=at?clamp(Math.atan2(1.72-1.5,far),0,.2)-.02:glance?.2:.34,r=at?7:3.6;s.yaw+=(yaw-s.yaw)*k(r);s.pitch+=(pitch-s.pitch)*k(r);pose(still);},
   get head(){return s.head;},state:()=>({up:s.up,on:s.on,yaw:s.yaw,turn:s.turn,line:s.line,head:s.head}),
-  draw({set},dots=999){if(!mesh)return;set(paint);gl.uniform4fv(paint.u.bones,M);gl.uniform1i(paint.u.faceT,20);gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);const [from,n]=dots<190?mesh.tiny:dots<330?mesh.far:mesh.near,go=()=>gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,from*4);gl.uniform1f(paint.u.ink,0);go();gl.cullFace(gl.FRONT);gl.uniform1f(paint.u.ink,1);go();gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);}
+  draw({set},dots=999){if(!mesh)return;gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);const [from,n]=dots<190?mesh.tiny:dots<330?mesh.far:mesh.near,go=p=>{set(p);if(p===paint)samplers(gl,p,{softS:UNITS.softS,faceT:20});gl.uniform4fv(p.u.bones,M);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,from*4);};go(paint);gl.cullFace(gl.FRONT);go(inked);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);}
  };}

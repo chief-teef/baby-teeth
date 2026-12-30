@@ -11,21 +11,28 @@ export function createFoilSurface(w=FOIL_WIDTH,h=FOIL_HEIGHT){
  const height=(x,y)=>9*Math.sin(x/31+1.3*Math.sin(y/47))+7*Math.sin(y/26-x/58+Math.sin(x/39))+2.2*Math.sin(x/11+y/17)+1.4*Math.sin(y/9-x/21);
  // Shallow facets give the soft crinkle of foil.
  const facets=Array.from({length:64},()=>[random()*w,random()*h,(random()-.5)*.34,(random()-.5)*.34]);
- for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
-  let near=Infinity,facet;for(const f of facets){const d=(f[0]-x)**2+(f[1]-y)**2;if(d<near){near=d;facet=f;}}
-  nx[i]=(height(x+1,y)-height(x-1,y))*.9+facet[2];ny[i]=(height(x,y+1)-height(x,y-1))*.9+facet[3];
-  base[i]=(x*.8+y*.6)/190+height(x,y)*.028+8;dither[i]=(BAYER[(y%4)*4+x%4]+.5)/16;
- }
- const palette=Array.from({length:STEPS},(_,i)=>{const at=i/STEPS*FILM.length,a=FILM[Math.floor(at)],b=FILM[(Math.floor(at)+1)%FILM.length];return a.map((v,c)=>v+(b[c]-v)*(at%1));});
+ // Each height serves its own pixel and its four neighbours, so work them all out once, with a border.
+ const row=w+2,heights=new Float64Array(row*(h+2));for(let y=-1,j=0;y<=h;y++)for(let x=-1;x<=w;x++)heights[j++]=height(x,y);
+ const fx=Float64Array.from(facets,f=>f[0]),fy=new Float64Array(facets.length);
+ for(let y=0,i=0;y<h;y++){facets.forEach((f,k)=>{fy[k]=(f[1]-y)**2;});for(let x=0;x<w;x++,i++){
+  let near=Infinity,at=0;for(let k=0;k<fx.length;k++){const dx=fx[k]-x,d=dx*dx+fy[k];if(d<near){near=d;at=k;}}
+  const facet=facets[at],j=(y+1)*row+x+1;
+  nx[i]=(heights[j+1]-heights[j-1])*.9+facet[2];ny[i]=(heights[j+row]-heights[j-row])*.9+facet[3];
+  base[i]=(x*.8+y*.6)/190+heights[j]*.028+8;dither[i]=(BAYER[(y%4)*4+x%4]+.5)/16;
+ }}
+ const palette=Array.from({length:STEPS},(_,i)=>{const at=i/STEPS*FILM.length,a=FILM[Math.floor(at)],b=FILM[(Math.floor(at)+1)%FILM.length];return a.map((v,c)=>v+(b[c]-v)*(at%1));}).flat(),fade=Float64Array.from({length:2560},(_,i)=>Math.exp(-i/64)),across1=Float64Array.from({length:w},(_,x)=>x/w*2-1);
  const glints=Array.from({length:GLINTS},()=>({at:Math.floor(random()*count),x:random()*2-1,y:random()*2-1}));
+ // Runs for every frame the light moves, so the inner loop allocates and calls as little as it can.
  return {render(pixels,lx,ly){
-  for(let y=0,i=0;y<h;y++){const v=y/h*2-1;for(let x=0;x<w;x++,i++){
-   const u=x/w*2-1,facing=nx[i]*lx+ny[i]*ly,phase=base[i]+facing*.55+(u*lx+v*ly)*.2+lx*.32+ly*.24;
-   const color=palette[Math.floor((phase-Math.floor(phase))*STEPS)%STEPS];
+  for(let y=0,i=0,p=0;y<h;y++){const v=y/h*2-1;for(let x=0;x<w;x++,i++,p+=4){
+   const u=across1[x],a=nx[i],b=ny[i],facing=a*lx+b*ly,phase=base[i]+facing*.55+(u*lx+v*ly)*.2+lx*.32+ly*.24;
+   const color=Math.floor((phase-Math.floor(phase))*STEPS)%STEPS*3;
    // A broad soft streak of reflected light, bent by the creases.
-   const rx=u-lx*.95+nx[i]*.8,ry=v-ly*.95+ny[i]*.8,across=rx*.85+ry*.4,along=ry*.85-rx*.4;
-   const light=Math.exp(-(across*across*7+along*along*1.1))*.7+(dither[i]-.5)*.012,shade=1+clamp(facing*.1,-.06,.04),p=i*4;
-   for(let c=0;c<3;c++){const tone=Math.min(255,color[c]*shade);pixels[p+c]=tone+(255-tone)*light;}
+   const rx=u-lx*.95+a*.8,ry=v-ly*.95+b*.8,across=rx*.85+ry*.4,along=ry*.85-rx*.4,lean=facing*.1,q=across*across*7+along*along*1.1,k=(q*64+.5)|0,d=k/64-q; // fade: exp(-q) from a table, exact to under a millionth of a colour step
+   const light=(k<2560?fade[k]*(1+d*(1+d*(.5+d/6))):0)*.7+(dither[i]-.5)*.012,shade=1+(lean<-.06?-.06:lean>.04?.04:lean);
+   let tone=palette[color]*shade;if(tone>255)tone=255;pixels[p]=tone+(255-tone)*light;
+   tone=palette[color+1]*shade;if(tone>255)tone=255;pixels[p+1]=tone+(255-tone)*light;
+   tone=palette[color+2]*shade;if(tone>255)tone=255;pixels[p+2]=tone+(255-tone)*light;
    pixels[p+3]=255;
   }}
   for(const g of glints){const power=1-Math.hypot(g.x-lx,g.y-ly)*3.2;if(power<=0)continue;const x=g.at%w,y=(g.at-x)/w,reach=power>.6?1:0;

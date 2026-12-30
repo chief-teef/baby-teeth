@@ -76,20 +76,22 @@ void main(){vec2 q=gl_FragCoord.xy/size*2.-1.;vec3 d=normalize(D+R*q.x*tanF.x+U*
  vec2 u=vec2(p.x/96.+.5,(59.6-p.y)/67.6)+vec2(sin(time*.13+p.y*.09),sin(time*.17+p.x*.07))*.0035;if(abs(p.x)<60.){vec4 t=textureLod(skyT,clamp(u,0.,1.),0.);float in_=step(abs(u.x-.5),.5)*step(0.,u.y);c=mix(c,t.rgb*1.04,t.a*in_);}
  // Specks, as if the paper showed through.
  c+=vec3(.2,.2,.24)*step(.9965,texelFetch(grainS,ivec2(floor(vec2(p.x*7.,p.y*7.)))&255,0).r)*.6;o=vec4(grain(c,.05),1);}`];
-const BLADES=[GROUND+TRAIL+`layout(location=0) in vec2 v;layout(location=1) in vec4 a;layout(location=2) in vec4 b;uniform vec3 R,U,D;uniform vec2 tanF,span;uniform vec4 puff,poke;out vec3 col;
+const BLADES=[GROUND+TRAIL+`layout(location=0) in vec2 v;layout(location=1) in vec4 a;layout(location=2) in vec4 b;uniform vec3 R,U,D;uniform vec2 tanF,span;uniform vec4 puff;out vec3 col;
 void main(){vec2 g=a.xy+span,away=g-eye.xz;float dist=length(away),t=v.y,u=(${f(STEPS.x)}-g.x)/${f(STEPS.deep)};
  bool off=dist>puff.x||u>-.9&&u<${f(STEPS.n+.15)}&&abs(g.y-${f(STEPS.z)}-${f(STEPS.shift)}*max(floor(u),0.))<${f(STEPS.half+.03)}||abs(g.x-${f(DX+.03)})<.07&&abs(g.y-${f(Z)})<${f(GATE.half)}||length(g-vec2(${f(CLOCK.x)},${f(CLOCK.z)}))<.2;
  if(off||length(g-vec2(${f(DX)},${f(Z)}))>19.){gl_Position=vec4(2,2,2,1);return;}
- vec4 m=textureLod(lawnS,g/21.,0.);float w=wind(g).x,h=a.z*(.65+.8*m.g)*smoothstep(puff.x,puff.x*.8,dist)*smoothstep(puff.y-.6,puff.y+.6,dist),push=smoothstep(.3,.85,w),
+ // The fine blades near you give way to the wide ones one at a time, and get wider themselves as they thin out: ending together they drew a ring that came along with you.
+ float far=step(.1,puff.y),left=mix(clamp((1.-dist/puff.x)/.75,0.,1.),1.,far),ends=mix(puff.x,puff.y,far)*(.25+.75*fract(b.w*17.));if(mix(dist-ends,ends-dist,far)>0.){gl_Position=vec4(2,2,2,1);return;}
+ vec4 m=textureLod(lawnS,g/21.,0.);float w=wind(g).x,h=a.z*(.65+.8*m.g)*mix(smoothstep(ends,ends*.8,dist),smoothstep(ends,ends*1.25,dist),far),push=smoothstep(.3,.85,w),
   // There is always a breeze: long waves roll over the hill, gusts ride on top, and every blade flutters a little by itself.
   wave=sin(dot(g,vec2(.35,.95))*1.15-time*2.1+2.*m.r)*.6+sin(dot(g,vec2(-.3,.8))*2.3-time*3.1)*.4,blow=.24+.5*push+(.15+.1*push)*wave+(.05+.07*push)*sin(time*(3.+b.w*2.6)+b.w*40.);
- vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.25,.9)*blow+normalize(away+1e-4)*1.2*exp(-dist*dist*2.6);
+ vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.25,.9)*blow+normalize(away+1e-4)*1.2*exp(-dist*dist*2.6)*smoothstep(1.3,.8,eye.y-hill(g));
  vec2 by=g-who.xy;lean+=normalize(by+1e-4)*1.3*who.z*exp(-dot(by,by)*9.);
  // Where you just were it is still getting up again.
- vec2 wake=g-poke.xy;lean+=normalize(wake+1e-4)*poke.z*exp(-dot(wake,wake)*3.);vec2 path=trail(g);float down=min(1.,length(path));lean+=path*2.4;h*=1.-.42*down;float bend=min(length(lean),1.4),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
- vec3 p=vec3(g.x,hill(g)-.01,g.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t+normalize(R+.5*vec3(cos(a.w*3.),0,sin(a.w*3.)))*v.x*max(b.x,dist*tanF.y/size.y*.5)*(1.-t*t*.96);
+ vec2 path=trail(g);float down=min(1.,length(path));lean+=path*1.6;h*=1.-.25*down;float bend=min(length(lean),1.4),q=bend*t;vec2 dir=lean/max(length(lean),1e-4);
+ vec3 p=vec3(g.x,hill(g)-.01,g.y)+vec3(dir.x*sin(q),cos(q*.9),dir.y*sin(q))*h*t+normalize(R+.5*vec3(cos(a.w*3.),0,sin(a.w*3.)))*v.x*max(b.x/max(left,.45),dist*tanF.y/size.y*.5)*(1.-t*t*.96);
  vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);
- float one=1.-smoothstep(6.,18.,dist);col=turfs(g,t*(.45+.55*t),0.)*(1.-.5*who.z*exp(-dot(by,by)*7.)*(1.-t*.5))*(1.-.4*down*(1.-.4*t))*(1.+(b.y*1.5+step(.9,b.w)*.7*t)*one);}`,'in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}'];
+ float one=1.-smoothstep(6.,18.,dist);col=turfs(g,t*(.45+.55*t),0.)*(1.-.25*who.z*exp(-dot(by,by)*7.)*(1.-t*.5))*(1.-.2*down*(1.-.4*t))*(1.+(b.y*1.5+step(.9,b.w)*.7*t)*one);}`,'in vec3 col;out vec4 o;void main(){o=vec4(grain(col,.045),1);}'];
 const CY=hill(CLOCK.x,CLOCK.z)+CLOCK.r+.05;
 function build(){const d=[],tri=(k,p,n)=>{for(let i=0;i<3;i++)d.push(...p[i],...n[i],k);},quad=(k,p,n)=>{const N=Array.isArray(n[0])?n:[n,n,n,n];for(const [a,b,c] of [[0,1,2],[0,2,3]])tri(k,[p[a],p[b],p[c]],[N[a],N[b],N[c]]);};
  const box=(k,a,b,y0,y1,c,e)=>{for(const [x,s] of [[a,-1],[b,1]])quad(k,[[x,y0,c],[x,y0,e],[x,y1,e],[x,y1,c]],[s,0,0]);for(const [z,s] of [[c,-1],[e,1]])quad(k,[[a,y0,z],[b,y0,z],[b,y1,z],[a,y1,z]],[0,0,s]);for(const [y,s] of [[y0,-1],[y1,1]])quad(k,[[a,y,c],[b,y,c],[b,y,e],[a,y,e]],[0,s,0]);};
@@ -117,10 +119,10 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
  const lite=matchMedia('(pointer:coarse)').matches?.45:1,lawn=(count,W,n,wide,lo,hi,seg,from)=>{const each=count*lite/(n*n)|0,d=[],tiles=[],s=[],A=(a,b)=>a+(b-a)*rnd(),c=W/n;for(let i=0;i<seg;i++)s.push(-1,i/seg,1,i/seg);s.push(0,1);
   for(let i=0;i<n*n;i++){const x=(i%n+.5)*c,z=((i/n|0)+.5)*c;tiles.push([x,z]);for(let k=0;k<each;k++)d.push(x+A(-.5,.5)*c,z+A(-.5,.5)*c,A(lo,hi),A(0,6.283),wide*A(.6,1.4),A(-.24,.27),A(.05,.7),rnd());}
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);fill(s);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);const b=fill(d);for(const i of [1,2]){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1);}return {vao,b,tiles,each,W,c,from,n:s.length/2};},
-  lawns=[lawn(30000,8,6,.006,.12,.3,3,-9),lawn(52000,34,12,.013,.16,.36,2,3)];
+  lawns=[lawn(30000,8,6,.006,.12,.3,3,0),lawn(52000,34,12,.013,.16,.36,2,10/3)];
  // What the wind and you do to things. Each is a spring that finds its own way back to rest.
- const spring=()=>({x:0,v:0}),pull=(s,to,k,drag,dt)=>{s.v+=((to-s.x)*k-s.v*drag)*dt;s.x+=s.v*dt;},door=spring(),lean=spring(),nod=spring(),bells=spring(),wake=[0,0,0];let clock=0,held=[false,false],quick=[0,0];
- const calmDown=()=>{for(const s of [door,lean,nod,bells])s.x=s.v=0;wake[2]=0;held=[false,false];};
+ const spring=()=>({x:0,v:0}),pull=(s,to,k,drag,dt)=>{s.v+=((to-s.x)*k-s.v*drag)*dt;s.x+=s.v*dt;},door=spring(),lean=spring(),nod=spring(),bells=spring();let clock=0,held=[false,false],quick=[0,0];
+ const calmDown=()=>{for(const s of [door,lean,nod,bells])s.x=s.v=0;held=[false,false];};
  let trip=null,open=0;const shade=n=>{dark.style.opacity=n;dark.hidden=!n;};
  // The short way round to a direction.
  const turn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k,stand=()=>EYE+ground(you.x,you.z);
@@ -140,13 +142,12 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
  return {
   // What a press would do from here: 'hole' at its rim, 'door' in front of the door, or nothing.
   spot(){if(isBelow(you.x))return you.x<DX&&Math.hypot(you.x-DX,you.z-Z)<1.7?'door':'';return Math.hypot((you.x-pit.x)/(pit.a+.75),(you.z-pit.z)/(pit.b+.75))<1?'hole':'';},
-  moves:()=>({door:door.x,lean:lean.x,nod:nod.x,bells:bells.x,wake:[...wake]}),
+  moves:()=>({door:door.x,lean:lean.x,nod:nod.x,bells:bells.x}),
   // The breeze and your bumps, while you are down here.
   move(dt,still){if(!isBelow(you.x))return;if(still){calmDown();return;}const was=clock;clock+=dt;const gust=Math.max(0,Math.sin(clock*.61)+.6*Math.sin(clock*1.07+1)-.45);
    SOLID.forEach((o,i)=>{const dx=you.x-o.x,dz=you.z-o.z,touch=Math.abs(dx)<o.bx+.03&&Math.abs(dz)<o.bz+.03;if(touch&&!held[i]){const [vx,vz]=quick,hard=Math.min(1,.35+Math.hypot(vx,vz)/4);if(i){lean.v-=Math.sign(dz)*hard*.9*Math.min(1,Math.abs(dz)/o.bz);nod.v-=Math.sign(dx)*hard*.9*Math.min(1,Math.abs(dx)/o.bx);bells.v+=hard*5;}else door.v+=hard*(dx<0?.75:.3);}held[i]=touch;if(!touch&&!held[1-i])quick=[you.vx,you.vz];});
    // The clock ticks, and its bells feel it.
    if(Math.floor(clock)!==Math.floor(was))bells.v+=.35;
-   const lag=1-Math.exp(-dt*1.6),far=Math.hypot(you.x-wake[0],you.z-wake[1]);if(far>4){wake[0]=you.x;wake[1]=you.z;}wake[0]+=(you.x-wake[0])*lag;wake[1]+=(you.z-wake[1])*lag;wake[2]=Math.min(1,far*1.6);
    for(let i=0;i<4;i++){const h=dt/4;
     // A loose latch: gusts push the door a crack open, and it knocks shut again.
     pull(door,0,34,1.5,h);door.v+=gust*(.55+.45*Math.sin(clock*5.3))*1.5*h;if(door.x<0){door.x=0;door.v=Math.abs(door.v)*.35;if(door.v<.02)door.v=0;}if(door.x>.16){door.x=.16;door.v=0;}
@@ -165,6 +166,6 @@ export function createBelow({gl,program,fill,quad,rnd,you,dark,pit,beside,aside}
   stop(){trip=null;open=0;calmDown();shade(0);},
   // Nearest first, the sky last.
   draw({set,inView,eye,thick}){set(place);gl.uniform4f(place.u.puff,Math.min(1,open+door.x),0,0,CY);gl.uniform4f(place.u.poke,lean.x,nod.x,bells.x,0);gl.uniform1i(place.u.sideT,1);gl.bindVertexArray(things.vao);gl.drawArrays(gl.TRIANGLES,0,things.n);
-   set(blades);for(const l of lawns){gl.uniform4f(blades.u.puff,l.W/2-l.c*.5,l.from,0,0);gl.uniform4f(blades.u.poke,...wake,0);gl.bindVertexArray(l.vao);gl.bindBuffer(gl.ARRAY_BUFFER,l.b);l.tiles.forEach(([x,z],i)=>{const ox=l.W*Math.floor((eye[0]-x)/l.W+.5),oz=l.W*Math.floor((eye[2]-z)/l.W+.5),X=x+ox,Y=z+oz;if(Math.hypot(X-DX,Y-Z)>19+l.c||!inView(X,hill(X,Y)+.15,Y,l.c*.75+.4))return;gl.uniform2f(blades.u.span,ox,oz);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,i*l.each*32);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,i*l.each*32+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,l.n,Math.ceil(l.each*thick));});}
+   set(blades);for(const l of lawns){gl.uniform4f(blades.u.puff,l.W/2-l.c*.5,l.from,0,0);gl.bindVertexArray(l.vao);gl.bindBuffer(gl.ARRAY_BUFFER,l.b);l.tiles.forEach(([x,z],i)=>{const ox=l.W*Math.floor((eye[0]-x)/l.W+.5),oz=l.W*Math.floor((eye[2]-z)/l.W+.5),X=x+ox,Y=z+oz;if(Math.hypot(X-DX,Y-Z)>19+l.c||!inView(X,hill(X,Y)+.15,Y,l.c*.75+.4))return;gl.uniform2f(blades.u.span,ox,oz);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,i*l.each*32);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,i*l.each*32+16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,l.n,Math.ceil(l.each*thick));});}
    set(place);gl.uniform4f(place.u.puff,open,0,0,CY);gl.bindVertexArray(floor.vao);gl.drawArrays(gl.TRIANGLES,0,floor.n);
    set(sky);gl.uniform1i(sky.u.skyT,10);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}};}

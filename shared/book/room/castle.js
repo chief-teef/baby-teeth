@@ -9,6 +9,7 @@ import {GLOSS} from './floor.js';
 import {createKinds,joined} from './kinds.js';
 import {createBake,UNITS} from './bake.js';
 import {BATHZONES,clearBath} from './bath-way.js';
+import {createBunny,clearBunny,BUNNY,BUNNYSHADE} from './bunny.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=DOOR.z,IN=HALF+DOOR.deep;
 // Metres. The hall and the room run away from the doorway along x, with the doorway's middle as their middle.
 export const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
@@ -19,7 +20,7 @@ export const BOX={x:CASTLE.x,z:Z,bx:CASTLE.hx+.3,bz:CASTLE.hz+.3},PIT={x:HOLE.x,
 export function within(x,z){let best=null,least=Infinity;for(const [a,b,c,d] of ZONES){const X=Math.max(a,Math.min(b,x)),Y=Math.max(c,Math.min(d,z)),far=(X-x)**2+(Y-z)**2;if(far<least){least=far;best=[X,Y];}}return best;}
 // Is there room for the camera here? A hand's width from every wall, over the grass, and outside the bounce house.
 export function open(x,y,z){const m=.2,w=Math.abs(z-Z);if(isBounce(x))return clearBounce(x,y,z);if(isBelow(x))return clearBelow(x,y,z);if(x<-HALF-.01)return clearSoap(x,y,z);if(y<.22||!clearDj(x,y,z))return false;
- return clearBath(x,y,z)||Math.abs(x)<HALF-m&&z>m&&y<TALL-m&&y>.5||x<-HALF+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALF-m-.05&&x<IN+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALL.x0+m&&x<HALL.x1+m+.05&&w<HALL.half-m&&y<HALL.h-m||x>ROOM.x0+m&&x<ROOM.x1-m&&w<ROOM.half-m&&y<ROOM.h-m&&!(Math.abs(x-CASTLE.x)<CASTLE.hx+.3&&w<CASTLE.hz+.3&&y<4.8);}
+ return clearBath(x,y,z)||Math.abs(x)<HALF-m&&z>m&&y<TALL-m&&y>.5||x<-HALF+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALF-m-.05&&x<IN+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALL.x0+m&&x<HALL.x1+m+.05&&w<HALL.half-m&&y<HALL.h-m||x>ROOM.x0+m&&x<ROOM.x1-m&&w<ROOM.half-m&&y<ROOM.h-m&&!(Math.abs(x-CASTLE.x)<CASTLE.hx+.3&&w<CASTLE.hz+.3&&y<4.8)&&clearBunny(x,y,z);}
 // The room's floor is blown up too: it sinks a little under your feet (poke: where, how deep) and swells around them, but never at the walls.
 const VERTEX=`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec3 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 poke;out vec3 at,nor;out vec2 q;flat out int kind;
 void main(){at=v;nor=n;q=a.yz;kind=int(a.x+.5);vec3 p=v;if(v.y>-.001&&(kind==1||kind==4)&&v.x>${f(ROOM.x0+.01)}){float d=length(v.xz-poke.xy);p.y+=poke.z*(.3*exp(-(d-1.25)*(d-1.25)*4.)-exp(-d*d*1.7))*smoothstep(0.,.6,min(min(v.x-${f(ROOM.x0)},${f(ROOM.x1)}-v.x),${f(ROOM.half)}-abs(v.z-${f(Z)})));}vec3 r=p-eye;float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}`;
@@ -34,14 +35,17 @@ const LAMPS=`vec3 neon(vec4 n){vec3 c=mix(vec3(1,.03,.93),vec3(.03,.85,.97),smoo
  else if(r<${f(7+ACROSS)}){float k=r-${f(7-FIRST)},z=x-4.;c=neon(textureLod(lawnS,vec2(z*.055+k*.137,k*.291+.13),0.))*beat(z*1.4+k*2.);}
  else{float m=r-${f(ROWS-5)},X=x+${f(FIRST)};c=neon(textureLod(lawnS,vec2(X*.055+m*.173+.4,m*.317+.57),0.))*beat(X*1.4+m*2.);}
  o=vec4(c/${f(BRIGHT)},1);`;
-const SHELL=[VERTEX,`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform vec4 poke,feet;uniform vec2 lifts;uniform vec3 R,D;uniform sampler2D sideT,glitchS,lampS;${GLOSS}
+// The colors that run through the tubes, from the picture LAMPS makes of them every frame: first the seven along the walls, then the floor's, across and lengthwise.
+const TUBES=`uniform sampler2D lampS;
+vec3 lamp(float along,float row){return textureLod(lampS,vec2((along-${f(ALONG[0])})/${f(ALONG[1])},(row-.5)/${f(ROWS)}),0.).rgb*${f(BRIGHT)};}
+vec3 across(float z,float k){return textureLod(lampS,vec2((z+4.)/${f(ALONG[1])},(k+${f(7.5-FIRST)})/${f(ROWS)}),0.).rgb*${f(BRIGHT)};}
+vec3 lengthwise(float x,float m){return textureLod(lampS,vec2((x-${f(FIRST)})/${f(ALONG[1])},(m+${f(ROWS-4.5)})/${f(ROWS)}),0.).rgb*${f(BRIGHT)};}`;
+const SHELL=[VERTEX,`in vec3 at,nor;in vec2 q;flat in int kind;out vec4 o;uniform vec4 poke,feet;uniform vec2 lifts;uniform vec3 R,D;uniform sampler2D sideT,glitchS;${GLOSS}
 // A neon tube at distance d: white-hot inside, its color around it, and a wide soft light on whatever is near. beat runs slowly along it.
 ${BEAT}
 vec3 tube(vec3 c,vec3 k,float d,float w){d=max(d,0.);float aa=fwidth(d)+1e-4;c+=k*.6*exp(-d*10.)+mix(k,vec3(.55,.2,.95),.8)*.46*exp(-d*1.6);return mix(c,k*.45+.62,(1.-smoothstep(w*.6,w+aa*1.3,d))*min(1.,w*2.5/aa));}
-// The colors that run through the tubes, from the picture LAMPS makes of them every frame: first the seven along the walls, then the floor's, across and lengthwise.
-vec3 lamp(float along,float row){return textureLod(lampS,vec2((along-${f(ALONG[0])})/${f(ALONG[1])},(row-.5)/${f(ROWS)}),0.).rgb*${f(BRIGHT)};}
-vec3 across(float z,float k){return textureLod(lampS,vec2((z+4.)/${f(ALONG[1])},(k+${f(7.5-FIRST)})/${f(ROWS)}),0.).rgb*${f(BRIGHT)};}
-vec3 lengthwise(float x,float m){return textureLod(lampS,vec2((x-${f(FIRST)})/${f(ALONG[1])},(m+${f(ROWS-4.5)})/${f(ROWS)}),0.).rgb*${f(BRIGHT)};}
+${TUBES}
+${BUNNYSHADE}
 float wire(float d,float aa){float e=max(aa,.02);return (1.-smoothstep(e*.55,e*1.45,d))*min(1.,.03/aa);}
 void main(){${THROUGH}
  float s=clamp((at.x-${f(IN)})/27.,0.,1.),far=length(at-eye),y=at.y;bool hall=at.x+nor.x*.01<${f(HALL.x1)};float H=hall?${f(HALL.h)}:${f(ROOM.h)},W=hall?${f(HALL.half)}:${f(ROOM.half)},side=at.z-${f(Z)};vec3 c;
@@ -66,7 +70,7 @@ void main(){${THROUGH}
   // Blown-up vinyl shines: each cell bends what it shows a little its own way.
   if(sheen>0.){float flat_=1.-abs(at.y-eye.y)/far;vec3 g=gloss(vec2(v-.5,u-.5)*.032/(1.+far*.12),R,D,.7);c=mix(c,g*1.12+c*.12,sheen*mix(.34,.72,flat_*flat_));}
   c=mix(c,B*1.15+.12,wb);c=mix(c,A*1.15+.12,wa);c+=vec3(.6)*max(wa*(1.-smoothstep(0.,.024,d1)),wb*(1.-smoothstep(0.,.024,d2)));
-  c*=1.-.6*exp(-max(ring-.12,0.)*4.5);{vec2 a=at.xz-feet.xy,b=at.xz-feet.zw,w=at.xz-who.xy;c*=1.-who.z*min(.85,.42*exp(-dot(w,w)*7.)+.7*lifts.x*exp(-dot(a,a)*60.)+.7*lifts.y*exp(-dot(b,b)*60.));}if(at.x>${f(IN)})c=tube(c,lamp(at.x,side<0.?1.:2.),W-abs(side),.028);if(!hall){c=tube(c,lamp(at.z,3.),${f(ROOM.x1)}-at.x,.028);vec2 o=(at.xz-vec2(${f(HOLE.x)},${f(Z)}))/vec2(${f(HOLE.a)},${f(HOLE.b)});float l=length(o);c=tube(c,mix(vec3(1,.04,.85),vec3(.1,.9,1),smoothstep(-.6,.6,o.y+.3*sin(time*.6)))*beat(o.y*2.),(l-1.)*l/max(.01,length(o/vec2(${f(HOLE.a)},${f(HOLE.b)}))),.03);}}
+  c*=1.-.6*exp(-max(ring-.12,0.)*4.5);if(!hall)c*=bunnyShade(at.xz);{vec2 a=at.xz-feet.xy,b=at.xz-feet.zw,w=at.xz-who.xy;c*=1.-who.z*min(.85,.42*exp(-dot(w,w)*7.)+.7*lifts.x*exp(-dot(a,a)*60.)+.7*lifts.y*exp(-dot(b,b)*60.));}if(at.x>${f(IN)})c=tube(c,lamp(at.x,side<0.?1.:2.),W-abs(side),.028);if(!hall){c=tube(c,lamp(at.z,3.),${f(ROOM.x1)}-at.x,.028);vec2 o=(at.xz-vec2(${f(HOLE.x)},${f(Z)}))/vec2(${f(HOLE.a)},${f(HOLE.b)});float l=length(o);c=tube(c,mix(vec3(1,.04,.85),vec3(.1,.9,1),smoothstep(-.6,.6,o.y+.3*sin(time*.6)))*beat(o.y*2.),(l-1.)*l/max(.01,length(o/vec2(${f(HOLE.a)},${f(HOLE.b)}))),.03);}}
  else if(kind==2){float m=textureLod(lawnS,at.xz/60.,0.).r;c=mix(vec3(.05,.27,.37),vec3(0.,.38,.45),smoothstep(.2,1.,abs(side)/W+(m-.5)));c=mix(c,vec3(.08,.4,.33),smoothstep(.75,1.2,abs(side)/W)*(1.-s)*.7);c*=.58;c=tube(c,lamp(at.x,side<0.?5.:6.),W-abs(side),.028);if(!hall)c=tube(c,lamp(at.z,7.),${f(ROOM.x1)}-at.x,.028);}
  else if(kind==3){float into=at.x-${f(HALF)};c=texture(sideT,vec2(at.z/26.+.43+sign(side)*into/26.,(5.-y)/5.)).rgb*(nor.y<-.5?.6:.74)*mix(vec3(1),vec3(.86,.62,.88),exp(-y*1.5));c+=vec3(.3,.04,.32)*smoothstep(0.,.25,into)*.5;}
  // Down the hole: torn color hanging from the rim, then purple, then nothing much.
@@ -172,13 +176,13 @@ function house(){const d=[],X=CASTLE.x;
  for(const [kind,x,z,R,H,lx=0,lz=0] of [[3,-1.12,0,.68,1.8],[4,-1.22,1.08,.47,1.34],[4,-1.22,-1.08,.47,1.34],...[-1,1].flatMap(z=>[[3,-bx,z*bz,.35,1.15],[3,bx,z*bz,.35,1.15],[5,-.55,z*1.58,.42,1.3],[4,.45,z*1.58,.42,1.2],[4,1.25,z*1.02,.46,1.3]]),[3,1.22,0,.5,1.45]])turned(kind,x,z,top,64,cone(R,H),[lx,lz]);
  return d;}
 // tools: gl and the helpers from room.js.
-export function createCastle({gl,program,fill,linked}){const outside=createKinds({gl,program},SHELL,[[3],[0],[1],[2],[4,5]],{lampS:UNITS.lampS}),castle=createKinds({gl,program},HOUSE,[[3,4,5],[6],[2],[1],[0]]),noise=program(...GLITCH),lamps=createBake({gl,program},{unit:UNITS.lampS,w:2048,h:ROWS,head:LAMPS,body:LIT});let lit=null;
+export function createCastle({gl,program,fill,linked}){const outside=createKinds({gl,program},SHELL,[[3],[0],[1],[2],[4,5]],{lampS:UNITS.lampS}),castle=createKinds({gl,program},HOUSE,[[3,4,5],[6],[2],[1],[0]]),noise=program(...GLITCH),lamps=createBake({gl,program},{unit:UNITS.lampS,w:2048,h:ROWS,head:LAMPS,body:LIT}),bunny=createBunny({gl,program,through:THROUGH,lamps:TUBES});let lit=null;
  const mesh=(kinds,d)=>{const vao=gl.createVertexArray(),{data,ix}=joined(d,9);gl.bindVertexArray(vao);fill(data);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,kinds.sort(ix,i=>data[i*9+6]),gl.STATIC_DRAW);gl.bindVertexArray(null);return vao;},room=mesh(outside,shell()),thing=mesh(castle,house());
  // The endless room's wall right around the doorway. It is drawn as a real edge, so the opening has clean sides.
  const rim=gl.createVertexArray();gl.bindVertexArray(rim);{const a=.5,x=HALF,D=DOOR.half,T=DOOR.h,d=[];for(const [z0,z1,y0,y1] of [[-D-a,-D,-.05,T+a],[D,D+a,-.05,T+a],[-D,D,T,T+a]])for(const [z,y] of [[z0,y0],[z1,y0],[z1,y1],[z0,y0],[z1,y1],[z0,y1]])d.push(x,y,Z+z);fill(d);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);}
  // How it moves: it breathes when you are near, gives where you touch it, and swings itself to rest again.
  let near=0,clock=0,touched=false,quick=0;const spring=()=>({x:0,v:0}),floor=spring(),foot=[0,0],dip=spring(),squash=spring(),leanX=spring(),leanZ=spring(),at=[CASTLE.x-3,Z],pull=(s,to,k,drag,dt)=>{s.v+=((to-s.x)*k-s.v*drag)*dt;s.x+=s.v*dt;};
- return {sink:()=>floor.x,
+ return {sink:()=>floor.x,load:bunny.load,
   // How high the floor is anywhere: the same swelling and sinking as in VERTEX.
   floorAt(x,z){if(x<=ROOM.x0+.01)return 0;const d=Math.hypot(x-foot[0],z-foot[1]),e=Math.max(0,Math.min(1,Math.min(x-ROOM.x0,ROOM.x1-x,ROOM.half-Math.abs(z-Z))/.6));return floor.x*(.3*Math.exp(-(d-1.25)*(d-1.25)*4)-Math.exp(-d*d*1.7))*e*e*(3-2*e);},moves:()=>({floor:floor.x,near,dip:dip.x,squash:squash.x,lean:[leanX.x,leanZ.x]}),
   step(dt,you,still){if(still){near=0;for(const s of [floor,dip,squash,leanX,leanZ])s.x=s.v=0;return;}
@@ -191,7 +195,8 @@ export function createCastle({gl,program,fill,linked}){const outside=createKinds
   async paint(quad){await linked(noise);const W=2048,H=1024,map=gl.createTexture(),fb=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,map);gl.texStorage2D(gl.TEXTURE_2D,12,gl.RGBA8,W,H);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,map,0);gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.useProgram(noise);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.generateMipmap(gl.TEXTURE_2D);},
   // sheen: see floor.js.
-  draw({set,inView,eye,t=0,sheen=0}){if(lit!==t){lit=t;lamps.paint(u=>gl.uniform1f(u.time,t));}
+  draw({set,inView,eye,t=0,sheen=0,tall}){if(lit!==t){lit=t;lamps.paint(u=>gl.uniform1f(u.time,t));}
+   bunny.draw({set,inView,eye,tall,sheen,y:this.floorAt(BUNNY.x,BUNNY.z)});
    if(inView(CASTLE.x,2.2,Z,3.9)){const more=u=>{gl.uniform4f(u.puff,near,squash.x,leanX.x,leanZ.x);gl.uniform4f(u.poke,at[0],at[1],dip.x,clock);};gl.bindVertexArray(thing);if(eye[0]>HALF)castle.before(set,more);castle.draw(set,more);}
    // The floor's own small reflection is painted without the floor and what lies under it.
    gl.bindVertexArray(room);outside.draw(set,u=>{gl.uniform4f(u.poke,foot[0],foot[1],floor.x,0);gl.uniform1i(u.sideT,1);gl.uniform1f(u.sheen,sheen);},k=>sheen>=0||k!==1&&k<4);}};}

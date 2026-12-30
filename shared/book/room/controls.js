@@ -1,6 +1,7 @@
 // Everything that moves you once you are up: keys, the mouse, touch, walking and bumping into the desk.
 import {DESK,CHAIR} from './shaders.js';
 import {within,BOX,PIT} from './castle.js';
+import {BUNNY} from './bunny.js';
 import {SOLID} from './below.js';
 import {GIRL,HAND} from './girl.js';
 import {ROUND,isDark} from './exit.js';
@@ -86,7 +87,7 @@ return {
  for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},TABLEBOX,TUBBOX,BOX,...SOLID]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
  const hitX=!pit&&x!==X,hitZ=!pit&&z!==Z;
  // The hole in the floor stops you at its rim, and the chair stops you too; you slide around them.
- let rx=pit?pit[2]:0,rz=pit?pit[3]:0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round},{x:HAND.x,z:HAND.z,a:HAND.r,b:HAND.r},{x:GIRL.x,z:GIRL.z,a:GIRL.r,b:GIRL.r},ROUNDDJ,...ROUND]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
+ let rx=pit?pit[2]:0,rz=pit?pit[3]:0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round},{x:HAND.x,z:HAND.z,a:HAND.r,b:HAND.r},{x:GIRL.x,z:GIRL.z,a:GIRL.r,b:GIRL.r},ROUNDDJ,{x:BUNNY.x,z:BUNNY.z,a:BUNNY.r,b:BUNNY.r},...ROUND]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
  // Wedged between a chair and the table: you stay where you were.
  if(isDark(x,z)&&ROUND.some(o=>Math.hypot(x-o.x,z-o.z)<o.a-.004)){x=you.x;z=you.z;}
  // The same between the DJ and his table.

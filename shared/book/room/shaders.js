@@ -9,6 +9,8 @@ export const CHAIR={x:1.02,out:.5,turn:-1.02,r:.42,seat:.5,h:1.24,back:-.27};
 export const MIRROR={x:0,half:.62,low:.16,arch:1.72};
 // The doorway in the right-hand wall: its middle, half its width, its height, and how thick the wall is there. What lies behind it is castle.js. Straight across, in the left-hand wall, is one just like it, to bubble.js.
 export const DOOR={z:11,half:1.2,h:2.9,deep:.25};
+// The middle of the third doorway, the same size, in the right-hand wall past the DJ: the bathtub room (bath.js).
+export const BATHZ=30;
 // One light: high on the left, a little behind the desk, where the painted sky is brightest. SLOPE is how far a shadow falls for each meter of height.
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
 const f=n=>n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,v2=a=>`vec2(${a.map(f)})`,RUN=Math.hypot(...SLOPE);
@@ -36,8 +38,8 @@ float past(vec3 p){float h=${f(DESK.h-.02)}-p.y;if(h<=0.)return 1.;vec2 q=p.xz-D
 float under(vec2 p){vec2 j=max(abs(p-DJT.xy)-DJT.zw,0.),d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt();return (1.-.5*exp(-dot(j,j)*9.))*(1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.4*who.z*exp(-dot(w,w)*8.))*(1.-.45*pet.z*exp(-dot(p-pet.xy,p-pet.xy)*14.));}
 // The shadow the person throws over the lawn: long, and softer towards the head. who: where they stand, and how much of them is there.
 float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.6*who.z*(1.-smoothstep(.04,.3+.2*t,length(d+S*t)));}
-// The light that spills out of the two doorways: pink on the right, pale on the left.
-vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.);float x=${HALF}-abs(p.x);return (p.x>0.?vec3(.17,.01,.19):vec3(.15,.11,.13))*exp(-(dot(w,w)*1.6+x*x*.35));}
+// The light that spills out of the doorways: pink on the right, pale on the left, and blue from the bathtub room.
+vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.),b=vec2(max(abs(p.z-${f(BATHZ)})-${f(DOOR.half)},0.),w.y);float x=${HALF}-abs(p.x);return (p.x>0.?vec3(.17,.01,.19):vec3(.15,.11,.13))*exp(-(dot(w,w)*1.6+x*x*.35))+(p.x>0.?vec3(.01,.09,.21)*exp(-(dot(b,b)*1.6+x*x*.35)):vec3(0));}
 vec3 grain(vec3 c,float a){// First the room's own finish (LOOKS in glow.js; all zero at the desk), then the grain, so grain is never colored or deepened.
  c=max(c,0.);float l=min(1.,dot(c,vec3(.3,.55,.15)));vec3 m=min(c,1.);c+=(m*m*(3.-2.*m)-m)*filmA.x;c=max(vec3(0),c+(c-l)*filmA.y);c+=filmB*(1.-l)*(1.-l)+filmC*l*l;vec2 v=gl_FragCoord.xy/size-.5;c*=1.-filmA.z*smoothstep(.12,.62,dot(v,v)*1.25);
  vec4 n=texelFetch(grainS,ivec2(floor(gl_FragCoord.xy*900./size.y)+grainT*vec2(17.,31.))&255,0);return c+(n.a*2.-1.)*a+(n.rgb-.5)*.035;}`;

@@ -2,8 +2,8 @@
 import {deskLayout,fitCamera} from '../camera.js';
 import {ART as VERSION} from '../art-version.js';
 import ART from './desk.json';
-const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href,person:new URL('./person.bin',import.meta.url).href,face:new URL('./person.webp',import.meta.url).href,dj:new URL('./dj.bin',import.meta.url).href,djArt:new URL('./dj.webp',import.meta.url).href,fish:new URL('./fish.webp',import.meta.url).href,girl:new URL('./girl.bin',import.meta.url).href,otis:new URL('./otis.bin',import.meta.url).href};
-import {COMMON,WALLS,WOOD,TOY,CARD,CAST,EYE,DESK,CHAIR,MIRROR,FOV,HALF,DOOR} from './shaders.js';
+const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href,person:new URL('./person.bin',import.meta.url).href,face:new URL('./person.webp',import.meta.url).href,dj:new URL('./dj.bin',import.meta.url).href,djArt:new URL('./dj.webp',import.meta.url).href,tiles:new URL('./bath-tiles.webp',import.meta.url).href,cats:new URL('./bath-cats.bin',import.meta.url).href,fish:new URL('./fish.webp',import.meta.url).href,girl:new URL('./girl.bin',import.meta.url).href,otis:new URL('./otis.bin',import.meta.url).href};
+import {COMMON,WALLS,WOOD,TOY,CARD,CAST,EYE,DESK,CHAIR,MIRROR,FOV,HALF,DOOR,BATHZ} from './shaders.js';
 import {GRASS,createLawn} from './grass.js';
 import {deskShade} from './light.js';
 import {createControls} from './controls.js';
@@ -15,6 +15,8 @@ import {createBelow,isBelow,LAND,ground} from './below.js';
 import {createBounce,isBounce,MIDDLE} from './bounce.js';
 import {createBubble,isSoap} from './bubble.js';
 import {isDark,TABLE,EXIT,DARK,taken} from './exit.js';
+import {createBath} from './bath.js';
+import {isBath} from './bath-way.js';
 import {createSit,LOWER} from './sit.js';
 import {createPerson} from './person.js';
 import {createDj} from './dj.js';
@@ -46,7 +48,7 @@ const programs=[],together=gl.getExtension('KHR_parallel_shader_compile'),wait=m
 const post=new MessageChannel(),queue=[];post.port1.onmessage=()=>queue.shift()?.();const breath=()=>new Promise(r=>{queue.push(r);post.port2.postMessage(0);});
 async function painted(){const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED)await breath();gl.deleteSync(s);}
 function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;'+COMMON.replace(/vec3 grain\(.*$/s,m=>t===gl.FRAGMENT_SHADER?m:'')+s);gl.compileShader(o);gl.attachShader(p,o);}gl.linkProgram(p);programs.push(p);return p;}
-async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','CHAIR','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4','filmA','filmB','filmC','from_','px','gain','stars','starC','kind_','spin','floorS','sheen','bentS','bend','trailS'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));gl.uniform1i(p.u.floorS,17);gl.uniform1i(p.u.bentS,18);gl.uniform1i(p.u.trailS,19);}
+async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','CHAIR','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4','filmA','filmB','filmC','from_','px','gain','stars','starC','kind_','spin','floorS','sheen','bentS','bend','trailS','tileA'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));gl.uniform1i(p.u.floorS,17);gl.uniform1i(p.u.bentS,18);gl.uniform1i(p.u.trailS,19);}
 const walls=program(...WALLS),grass=program(...GRASS),wood=program(...WOOD);
 // Everything has one fixed place and faces the long side, where you sit. deskSolid is the wood; things are what is on it.
 let deskSolid=[],things=[],seat={x:0,z:4,y:1.6},LEFT=0,DEEP=1,BACK=0,solidMesh=null,flatMesh=null,bookMesh=null;const TOP=DESK.h;
@@ -110,7 +112,9 @@ const quad=gl.createVertexArray();gl.bindVertexArray(quad);fill([-1,-1,1,-1,-1,1
  // The bubble room's water and the view through its bubbles are what the room is, so they stay when the glow is given up for speed.
  wet=()=>lifted;let shine=false,film=lookAt(0,0);
 const mesh=(d,use)=>{const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),use);buffer(0,0,3,28,0);buffer(0,1,4,28,12);return {vao,b,n:d.length/7};};
-let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),soap=createBubble({gl,program,fill,linked}),chair=createChair({gl,program,fill}),mirror=createMirror({gl,program,fill});
+let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),soap=createBubble({gl,program,fill,linked}),chair=createChair({gl,program,fill}),mirror=createMirror({gl,program,fill}),bath=createBath({gl,program,fill});
+// The doorways: which wall, where along it, and the room behind. roomAt: the one you are in, past one of them.
+const DOORS=[[1,DOOR.z,castle],[-1,DOOR.z,soap],[1,BATHZ,bath]],roomAt=(x,z)=>x<0?soap:isBath(x,z)?bath:castle,doorAt=(x,z)=>isBath(x,z)?BATHZ:DOOR.z;
 const floorAt=(x,z)=>isBounce(x)?bounce.floor(x,z):isBelow(x)?ground(x,z):isSoap(x)?soap.floorAt(x,z):castle.floorAt(x,z),person=createPerson({gl,program,floorAt});
 // you: where you stand and which way you look. cam: where the picture is taken from.
 const you={x:0,y:EYE,z:8.2,yaw:0,pitch:.02,vx:0,vz:0,step:0},cam={x:0,y:EYE,z:8.2,yaw:0,pitch:0},follow=createFollow({you,cam,person,depth:()=>DEEP,sink:castle.sink});
@@ -124,8 +128,8 @@ function set(p){const u=p.u;gl.useProgram(p);gl.uniform3fv(u.eye,eye);gl.uniform
 // The part of the picture that something flat takes up, given its corners. Too close to tell: all of it.
 function extent(corners){let a=1,b=1,c=-1,d=-1;for(const p of corners){const r=[p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]],f=r[0]*D[0]+r[1]*D[1]+r[2]*D[2];if(f<.12)return ALL;const u=(r[0]*R[0]+r[2]*R[2])/f/tx,v=(r[0]*U[0]+r[1]*U[1]+r[2]*U[2])/f/ty;a=Math.min(a,u);c=Math.max(c,u);b=Math.min(b,v);d=Math.max(d,v);}return [Math.max(a,-1),Math.max(b,-1),Math.min(c,1),Math.min(d,1)];}
 function only([a,b,c,d]){
- const at=(n,s)=>Math.max(0,Math.min(s,Math.round((n*.5+.5)*s))),x=at(a,w),y=at(b,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,at(c,w)-x,at(d,h)-y);}
-const doorway=side=>{const [a,b,c,d]=extent([-.1,DOOR.h+.2].flatMap(y=>[-DOOR.half-.2,DOOR.half+.2].map(z=>[side*HALF,y,DOOR.z+z]))),[x,y,X,Y]=part||ALL;only([Math.max(a,x),Math.max(b,y),Math.min(c,X),Math.min(d,Y)]);};
+ const at=(n,s)=>Math.max(0,Math.min(s,Math.round((n*.5+.5)*s))),x=at(a,w),y=at(b,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,Math.max(0,at(c,w)-x),Math.max(0,at(d,h)-y));}
+const doorway=(side,mid)=>{const [a,b,c,d]=extent([-.1,DOOR.h+.2].flatMap(y=>[-DOOR.half-.2,DOOR.half+.2].map(z=>[side*HALF,y,mid+z]))),[x,y,X,Y]=part||ALL;only([Math.max(a,x),Math.max(b,y),Math.min(c,X),Math.min(d,Y)]);};
 const GLASS=[MIRROR.low,MIRROR.arch+MIRROR.half].flatMap(y=>[-MIRROR.half,MIRROR.half].map(x=>[MIRROR.x+x,y,.012])),PANE=[(MIRROR.low+MIRROR.arch+MIRROR.half)/2,(MIRROR.arch+MIRROR.half-MIRROR.low)/2+.3];
 // The mirror: everything once more with your eyes behind the glass, only where the glass is. What is painted around the round top the wall covers later.
 function reflect(){const box=extent(GLASS);if(box[2]-box[0]<.004||box[3]-box[1]<.004)return;const turn=()=>{for(const v of [eye,D,R,U])v[2]=-v[2];};
@@ -161,11 +165,11 @@ function picture(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Mat
  if(isBelow(eye[0])){body();below.draw({set,inView,eye,thick});beams.light(set,'hill',spare(),clock);beams.mist(set,'hill',spare());float(1);return;}
  if(isBounce(eye[0])){body();bounce.draw(set);beams.mist(set,'pit',spare());beams.light(set,'pit',spare(),clock);return;}
  // Past the doorway you are among other walls, and the endless room is only what shows through it.
- const past=Math.abs(eye[0])>HALF,side=Math.sign(eye[0]),here=!past||!isDark(eye[0],eye[2])&&inView(side*HALF,DOOR.h/2,DOOR.z,1.95),glass=here&&inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();const sheen=past&&!isDark(eye[0],eye[2])?polish(side):0;if(past)(side>0?castle:soap).draw({set,inView,you,t,eye,sheen});view(here,past,glass);if(past&&side<0){const much=wet()*soft(Math.min(1,(Math.abs(eye[0])-HALF)/2.5));soap.air({set,inView,eye,t,bend:much>.01&&{much,take:()=>lens.take(w,h)}});if(isDark(eye[0],eye[2])||inView(EXIT.x,EXIT.h/2,DARK.z0,1.4)&&eye[0]<-HALF-6){if(isDark(eye[0],eye[2])){beams.mist(set,'dark',spare());beams.light(set,'dark',spare(),clock);}float(2);}}}
+ const past=Math.abs(eye[0])>HALF,side=Math.sign(eye[0]),here=!past||!isDark(eye[0],eye[2])&&inView(side*HALF,DOOR.h/2,doorAt(eye[0],eye[2]),1.95),glass=here&&inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();const sheen=past&&!isDark(eye[0],eye[2])?polish(side):0;if(past)roomAt(eye[0],eye[2]).draw({set,inView,you,t,eye,sheen,tall:h/(2*ty)});view(here,past,glass);if(past&&side<0){const much=wet()*soft(Math.min(1,(Math.abs(eye[0])-HALF)/2.5));soap.air({set,inView,eye,t,bend:much>.01&&{much,take:()=>lens.take(w,h)}});if(isDark(eye[0],eye[2])||inView(EXIT.x,EXIT.h/2,DARK.z0,1.4)&&eye[0]<-HALF-6){if(isDark(eye[0],eye[2])){beams.mist(set,'dark',spare());beams.light(set,'dark',spare(),clock);}float(2);}}}
 // What the shiny floors show: the room once more from under the floor, small. It comes up as you walk in, so nothing jumps at the doorway.
 function polish(side){const much=(side<0?wet():spare())*soft(Math.min(1,Math.max(0,(Math.abs(eye[0])-HALF)/2.5)));if(much<.01||eye[1]<.2)return 0;
  const was=[w,h,film],turn=()=>{for(const v of [eye,D,R,U])v[1]=-v[1];};[w,h]=floor.size(w,h);film=PLAIN;part=[...ALL];turn();
- floor.take(w,h,side>0?[.06,.04,.14]:[.5,.36,.4],()=>{const about={set,inView,you,t:clock,eye,sheen:-1};body();if(side>0)castle.draw(about);else{soap.draw(about);soap.air(about);}});
+ floor.take(w,h,side>0?[.06,.04,.14]:[.5,.36,.4],()=>{const about={set,inView,you,t:clock,eye,sheen:-1};body();if(side>0)roomAt(eye[0],eye[2]).draw(about);else{soap.draw(about);soap.air(about);}});
  turn();part=null;[w,h,film]=was;gl.viewport(0,0,w,h);return much;}
 // The endless room and what stands in it, seen from eye. In the mirror nothing of the mirror itself is drawn, and toys are far enough off to be drawn coarsely.
 function view(here,past,glass){if(part)here=true;body();
@@ -180,8 +184,8 @@ function view(here,past,glass){if(part)here=true;body();
  if(seen.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,0);gl.enable(gl.CULL_FACE);for(const t of seen){settle(toy,t);gl.bindVertexArray(t.toy.body.vao);paint(t.toy.body,part?2:t.fine);}gl.disable(gl.CULL_FACE);}
  if(glass)mirror.frame(set);
  const wall=()=>{set(walls);gl.uniform1i(walls.u.endT,0);gl.uniform1i(walls.u.sideT,1);gl.uniform1i(walls.u.ceilT,2);};
- // The two doorways, each with what shows through it, unless you are past it yourself.
- if(here)for(const side of [1,-1])if(eye[0]*side<=HALF&&inView(side*HALF,DOOR.h/2,DOOR.z,1.95)){const room=side>0?castle:soap;wall();gl.uniform1f(walls.u.layer,1);room.rim();doorway(side);room.draw({set,inView,you,t:clock,eye});if(side<0)soap.air({set,inView,eye,t:clock});if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
+ // The doorways, each with what shows through it, unless you are past it yourself.
+ if(here)for(const [side,mid,room] of DOORS)if(eye[0]*side<=HALF&&inView(side*HALF,DOOR.h/2,mid,1.95)){wall();gl.uniform1f(walls.u.layer,1);room.rim();doorway(side,mid);room.draw({set,inView,you,t:clock,eye});if(side<0)soap.air({set,inView,eye,t:clock});if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
  if(here){lawn.draw({set,eye,D,R,U,ty,w,h,thick:part?thick*.45:thick,part:part||ALL});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
  if(here)float(0);
  if(desk){set(wood);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flatMesh.vao);gl.drawArrays(gl.TRIANGLES,0,flatMesh.n);
@@ -202,7 +206,7 @@ function atDesk(p){return -Math.atan2(p.y-TOP,Math.hypot(p.x-seat.x,p.z-seat.z))
 const pose=()=>({...cam});
 function move(sit){seated=sit;table.clear();
  // From beyond the doorway you start back at it, or the way to the desk would lead through walls.
- if(sit&&Math.abs(you.x)>HALF-.7){const x=Math.sign(you.x)*(HALF-1.2);Object.assign(cam,{x,y:EYE,z:DOOR.z,yaw:Math.atan2(DESK.x-x,DOOR.z-DESK.z),pitch:-.1});}cam.yaw=Math.atan2(Math.sin(cam.yaw),Math.cos(cam.yaw));from=pose();controls.reset();to=deskView();
+ if(sit&&Math.abs(you.x)>HALF-.7){const x=Math.sign(you.x)*(HALF-1.2),z=doorAt(you.x,you.z);Object.assign(cam,{x,y:EYE,z,yaw:Math.atan2(DESK.x-x,z-DESK.z),pitch:-.1});}cam.yaw=Math.atan2(Math.sin(cam.yaw),Math.cos(cam.yaw));from=pose();controls.reset();to=deskView();
  // Getting up ends where the walking view begins: behind the person, who stands a step from the desk.
  if(!sit){way.up(still());follow.behind();Object.assign(you,{x:DESK.x,y:EYE,z:DESK.z+DEEP/2+1.35,yaw:0,pitch:-.13});stand(0,true);to=pose();Object.assign(cam,from);}if(sit)way.back(still());rise=calm?.999:0;}
 // The person and the view of them, for where you are now.
@@ -281,7 +285,7 @@ function start(){if(running)return;running=true;last=0;count=sum=bad=past=idle=0
 canvas.addEventListener('webglcontextlost',()=>fail(Error('The room lost its picture')),{signal});
 // Going back to another entry in the browser belongs to the journal, so it is shown at once.
 addEventListener('popstate',()=>{if(busy||!seated)restore();},{signal});
-const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),person.load({got,url:FILES.person,art:FILES.face}),dj.load({got,url:FILES.dj,art:FILES.djArt}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
+const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),bath.load({got,url:FILES.tiles,cats:FILES.cats}),person.load({got,url:FILES.person,art:FILES.face}),dj.load({got,url:FILES.dj,art:FILES.djArt}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
 gl.activeTexture(gl.TEXTURE4);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);{const n=new Uint8Array(256*256*4);for(let i=0;i<n.length;i+=4){n[i]=rnd()*256;n[i+1]=rnd()*256;n[i+2]=rnd()*256;n[i+3]=(rnd()+rnd())*127.99;}gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,n);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);}
 await castle.paint(quad);await soap.paint(quad);for(const p of programs)await linked(p);if(gl.isContextLost())throw Error('No picture');
 // Try the way up out of sight, and pick the finest picture this device draws in time. It also readies everything, so the first step doesn't stall.
@@ -289,7 +293,7 @@ await castle.paint(quad);await soap.paint(quad);for(const p of programs)await li
 {measure(root);const FRONT=DESK.z+DEEP/2,PLACES=[[1.62,.9,-.62,1],[1.52,4.05,-.13,1],[1.5,-.3,-1.5,.2],[1.62,-DEEP-.4,-.6,1,Math.PI]],go=([y,z,pitch,up,yaw=0])=>{Object.assign(cam,{x:DESK.x,y,z:FRONT+z,yaw,pitch});Object.assign(you,{x:DESK.x,z:cam.z-2.7});person.step(0,you,{snap:true});beside();lifted=shown=whole=up;};await breath();
  const cost=async()=>{let worst=0;for(const p of PLACES){let best=1e9;for(let k=0;k<3;k++){go(p);draw(k);await painted();const s=performance.now();go(p);draw(k+.1);draw(k+.2);await painted();best=Math.min(best,(performance.now()-s)/2);}worst=Math.max(worst,best);}return worst;};
  // The page goes on drawing meanwhile, so what is measured already holds the window's own share.
- {lifted=shown=whole=1;shine=true;for(const [x,z] of [[HALF-3,DOOR.z],[HALF+6,DOOR.z],[-HALF-10,DOOR.z],[TABLE.x+2,TABLE.z],[LAND.x,LAND.z],[MIDDLE.x,MIDDLE.z]]){Object.assign(cam,{x,y:EYE,z,yaw:isSoap(x)?-Math.PI/2:Math.PI/2,pitch:0});Object.assign(you,{x:isSoap(x)?x-2:x+2,z});person.step(0,you,{snap:true});beside();draw(0);await painted();}shine=false;}
+ {lifted=shown=whole=1;shine=true;for(const [x,z] of [[HALF-3,DOOR.z],[HALF+6,DOOR.z],[HALF+4,BATHZ],[-HALF-10,DOOR.z],[TABLE.x+2,TABLE.z],[LAND.x,LAND.z],[MIDDLE.x,MIDDLE.z]]){Object.assign(cam,{x,y:EYE,z,yaw:isSoap(x)?-Math.PI/2:Math.PI/2,pitch:0});Object.assign(you,{x:isSoap(x)?x-2:x+2,z});person.step(0,you,{snap:true});beside();draw(0);await painted();}shine=false;}
  const goal=Math.max(pace,8.3)*.8;let slow=-1;use(0);for(let k=0;k<6;k++){const at=level,c=await cost(),guess=n=>c*LEVELS[n][2]/LEVELS[at][2];if(c<=goal){if(at-1<=slow||guess(at-1)>goal*1.1)break;use(at-1);}else{slow=at;if(at===LEVELS.length-1)break;let n=at+1;while(n<LEVELS.length-1&&guess(n)>goal)n++;use(n);}}
  if(level<=slow&&level<LEVELS.length-1)use(slow+1);
  // The glow comes on top only if there is still time for it; the sharpness is never lowered for it. If pictures come late it is also the first thing to go (judge).

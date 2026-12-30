@@ -1,12 +1,13 @@
 // The person you walk around as: the author, from their own two drawings. Their shapes are modelled by scripts/room/person.mjs; here they are
 // unpacked, posed (feet stay where they touch the ground), and painted: airbrushed colors, inked edges, a face that melts.
+import {TUB} from './bath-way.js';
 import {BONES,JOINTS,PARENT,KIND} from './person-rig.js';
-import {HALF,DOOR,DESK} from './shaders.js';
+import {HALF,DOOR,DESK,BATHZ} from './shaders.js';
 import {END} from './exit.js';
 import {LAMPS,shineStars} from './lamps.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 // Seen through a doorway, nothing of a body shows beside it. at: the point, eye: where you look from.
-export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(DOOR.z)})>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
+export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-(at.z>18.&&at.x<60.?${f(BATHZ)}:${f(DOOR.z)}))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
  if(eye.x>${f(-HALF)}&&at.x<${f(-HALF-.001)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(DOOR.z)})>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}`;
 // The light of every room on a body: from at, foot (where it stands), its facing n, the way to your eye e, shade_ (how open the spot is), shadow and wrap. Gives l, and the pieces shine is made of.
 export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, the one sun. In the hall: neon from the floor and both walls.
@@ -19,12 +20,16 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  night=mix(night,vec3(.74,.70,.74)+vec3(.02,.24,.34)*(.5-.5*n.y)*(.35+low)+vec3(.2,.12,.14)*abs(n.z)+vec3(.24,.26,.22)*max(0.,n.y)+vec3(.12)*face_*face_,soap);
  // In the static behind the exit: hardly any light, and what there is is pink.
  night=mix(night,vec3(.46,.37,.45)+vec3(.24,.17,.23)*max(0.,dot(n,normalize(vec3(.74,.72,.20))))+vec3(.20,.17,.20)*face_*face_,soap*smoothstep(${f(END-.2)},${f(END+1.1)},at.z));
+ // In the bathtub room: blue and teal off the glass tiles, violet from below.
+ float bath=step(18.,at.z)*step(at.x,60.)*step(0.,at.x);night=mix(night,vec3(.56,.58,.74)+vec3(.30,.12,.40)*(.5-.5*n.y)*(.35+low)+vec3(.02,.26,.34)*pow(max(0.,n.z),1.3)+vec3(.10,.10,.42)*pow(max(0.,-n.z),1.3)+vec3(.2,.24,.26)*max(0.,n.y)+vec3(.18)*face_*face_,bath);
+ // The water in the tub lights whoever stands by it, violet and teal by turns.
+ {vec2 tub_=max(vec2(${f(TUB.x0)}-at.x,abs(at.z-${f(BATHZ)})-${f(TUB.half)}),0.);float off=length(tub_);vec2 to_=vec2(tub_.x,-sign(at.z-${f(BATHZ)})*tub_.y)/(off+.05);night+=bath*mix(vec3(.42,.12,.62),vec3(.02,.44,.52),.5+.5*sin(at.z*1.3+at.x*1.1+time*.4))*exp(-off*.8-max(0.,at.y-.75)*.9)*(.45+.55*max(0.,dot(n.xz,to_)));}
  // On the hill: a blue night from above, bands of violet behind the door, green off the grass.
  day=mix(day,vec3(.5,.5,.64)+vec3(.1,.12,.3)*n.y+vec3(.24,.06,.16)*max(0.,n.z)+vec3(.04,.24,.08)*max(0.,-n.y+.25)+vec3(.24,.23,.3)*face_*face_,below);
  // Airbrushed: the side away from the light melts into a colored dark.
  float turn=mix(smoothstep(-.55,.35,s),smoothstep(-.7,.5,n.y*.5+dot(n,normalize(vec3(-.4,.2,.6)))),max(inside_,below));vec3 l=mix(day,night,inside_)*mix(shadow*.75+.25,vec3(1),.45+.55*turn)*hollow;
  // The colored lamps of the room, on top; the room's own even light steps back a little for them, so nothing burns out.
- vec3 hue_=lampsOn(at,n,inside_,soap,below)*mix(.35,1.,dim);l=l*(1.-.45*min(1.,max(hue_.r,max(hue_.g,hue_.b))))+hue_*1.05;`;
+ vec3 hue_=lampsOn(at,n,inside_*(1.-bath),soap,below)*mix(.35,1.,dim);l=l*(1.-.45*min(1.,max(hue_.r,max(hue_.g,hue_.b))))+hue_*1.05;`;
 // Where the eyes are, standing: as high as the author's own, in these boots.
 export const LOOK=[0,1.495,.1];
 export const PERSON=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec2 a;layout(location=5) in vec4 more;

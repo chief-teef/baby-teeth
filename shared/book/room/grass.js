@@ -1,5 +1,5 @@
 // The lawn: three layers of blades in tiles, planted around you as you go. Tiles out of view are skipped.
-import {HALF,DESK,DOOR,LAWN,LAWNLIGHT} from './shaders.js';
+import {HALF,DESK,DOOR,BATHZ,LAWN,LAWNLIGHT} from './shaders.js';
 import {between} from './see.js';
 import {TRAIL} from './trail.js';
 import {lawnPictures} from './light.js';
@@ -12,7 +12,7 @@ void main(){vec2 root=a.xy;
  if(rim<.02||dist>reach||dot(vec3(away.x,-eye.y,away.y),D)<-.6){gl_Position=vec4(2,2,2,1);return;}
  vec4 m=textureLod(lawnS,root/${LAWN}.,0.);vec2 w=wind(root);
  // Nothing grows wild in the doorway.
- float wild=exp(-rim*1.9)*smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.)),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.6,dist);
+ float wild=exp(-rim*1.9)*smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.))*(root.x>0.?smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${BATHZ}.)):1.),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*smoothstep(reach,reach*.6,dist);
  // Under the chair it is trodden down, so its wheels show.
  h*=mix(.26,1.,smoothstep(.3,.62,length(root-chairAt())));
  float push=smoothstep(.3,.85,w.x),blow=.16+.6*push+.13*sin(root.x*1.05+root.y*.45-time*1.9+2.*m.r)+(.05+.06*push)*sin(time*(3.+b.w*2.4)+b.w*40.);

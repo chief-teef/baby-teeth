@@ -12,7 +12,7 @@ import {GLOSS} from './floor.js';
 import {createKinds,joined} from './kinds.js';
 import {createBake,UNITS} from './bake.js';
 import {BATHZONES,clearBath} from './bath-way.js';
-import {createBunny,clearBunny,BUNNY,BUNNYSHADE} from './bunny.js';
+import {createBunny,clearBunny,BUNNYAT,BUNNYSHADE} from './bunny.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=DOOR.z,IN=HALF+DOOR.deep;
 // Metres. The hall and the room run away from the doorway along x, with the doorway's middle as their middle.
 export const HALL={x0:IN,x1:IN+12,half:1.7,h:3.7},ROOM={x0:IN+12,x1:IN+27,half:4,h:6.6},HOLE={x:25.2,a:.85,b:1.25,deep:2.6},CASTLE={x:30.4,hx:2.1,hz:2.6};
@@ -179,7 +179,7 @@ function house(){const d=[],X=CASTLE.x;
  for(const [kind,x,z,R,H,lx=0,lz=0] of [[3,-1.12,0,.68,1.8],[4,-1.22,1.08,.47,1.34],[4,-1.22,-1.08,.47,1.34],...[-1,1].flatMap(z=>[[3,-bx,z*bz,.35,1.15],[3,bx,z*bz,.35,1.15],[5,-.55,z*1.58,.42,1.3],[4,.45,z*1.58,.42,1.2],[4,1.25,z*1.02,.46,1.3]]),[3,1.22,0,.5,1.45]])turned(kind,x,z,top,64,cone(R,H),[lx,lz]);
  return d;}
 // tools: gl and the helpers from room.js.
-export function createCastle({gl,program,fill,linked}){const outside=createKinds({gl,program},SHELL,[[3],[0],[1],[2],[4,5]],{lampS:UNITS.lampS}),castle=createKinds({gl,program},HOUSE,[[3,4,5],[6],[2],[1],[0]]),noise=program(...GLITCH),lamps=createBake({gl,program},{unit:UNITS.lampS,w:2048,h:ROWS,head:LAMPS,body:LIT}),bunny=createBunny({gl,program,through:THROUGH,lamps:TUBES});let lit=null;
+export function createCastle({gl,program,fill,linked}){const outside=createKinds({gl,program},SHELL,[[3],[0],[1],[2],[4,5]],{lampS:UNITS.lampS}),castle=createKinds({gl,program},HOUSE,[[3,4,5],[6],[2],[1],[0]]),noise=program(...GLITCH),lamps=createBake({gl,program},{unit:UNITS.lampS,w:2048,h:ROWS,head:LAMPS,body:LIT}),bunny=createBunny({gl,program,through:THROUGH,lamps:TUBES,enter:ROOM.x0,gate:GATE});let lit=null;
  const mesh=(kinds,d)=>{const vao=gl.createVertexArray(),{data,ix}=joined(d,9);gl.bindVertexArray(vao);fill(data);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,kinds.sort(ix,i=>data[i*9+6]),gl.STATIC_DRAW);gl.bindVertexArray(null);return vao;},room=mesh(outside,shell()),thing=mesh(castle,house());
  // The endless room's wall right around the doorway. It is drawn as a real edge, so the opening has clean sides.
  const rim=gl.createVertexArray();gl.bindVertexArray(rim);{const a=.5,x=HALF,D=DOOR.half,T=DOOR.h,d=[];for(const [z0,z1,y0,y1] of [[-D-a,-D,-.05,T+a],[D,D+a,-.05,T+a],[-D,D,T,T+a]])for(const [z,y] of [[z0,y0],[z1,y0],[z1,y1],[z0,y0],[z1,y1],[z0,y1]])d.push(x,y,Z+z);fill(d);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);}
@@ -187,9 +187,9 @@ export function createCastle({gl,program,fill,linked}){const outside=createKinds
  let near=0,clock=0,touched=false,quick=0;const spring=()=>({x:0,v:0}),floor=spring(),foot=[0,0],dip=spring(),squash=spring(),leanX=spring(),leanZ=spring(),at=[CASTLE.x-3,Z],pull=(s,to,k,drag,dt)=>{s.v+=((to-s.x)*k-s.v*drag)*dt;s.x+=s.v*dt;};
  return {sink:()=>floor.x,load:bunny.load,
   // How high the floor is anywhere: the same swelling and sinking as in VERTEX.
-  floorAt(x,z){if(x<=ROOM.x0+.01)return 0;const d=Math.hypot(x-foot[0],z-foot[1]),e=Math.max(0,Math.min(1,Math.min(x-ROOM.x0,ROOM.x1-x,ROOM.half-Math.abs(z-Z))/.6));return floor.x*(.3*Math.exp(-(d-1.25)*(d-1.25)*4)-Math.exp(-d*d*1.7))*e*e*(3-2*e);},moves:()=>({floor:floor.x,near,dip:dip.x,squash:squash.x,lean:[leanX.x,leanZ.x]}),
-  step(dt,you,still){if(still){near=0;for(const s of [floor,dip,squash,leanX,leanZ])s.x=s.v=0;return;}
-   const dx=you.x-CASTLE.x,dz=you.z-Z,far=Math.hypot(Math.max(0,Math.abs(dx)-BOX.bx),Math.max(0,Math.abs(dz)-BOX.bz)),touch=far<.03;near+=(Math.max(0,Math.min(1,(2.9-far)/2.1))-near)*(1-Math.exp(-dt*2.2));if(near<.001&&!touch)near=0;
+  floorAt(x,z){if(x<=ROOM.x0+.01)return 0;const d=Math.hypot(x-foot[0],z-foot[1]),e=Math.max(0,Math.min(1,Math.min(x-ROOM.x0,ROOM.x1-x,ROOM.half-Math.abs(z-Z))/.6));return floor.x*(.3*Math.exp(-(d-1.25)*(d-1.25)*4)-Math.exp(-d*d*1.7))*e*e*(3-2*e);},moves:()=>({floor:floor.x,near,dip:dip.x,squash:squash.x,lean:[leanX.x,leanZ.x],bunny:bunny.act.busy()?1:0}),bunny:()=>({...bunny.act.now,...BUNNYAT}),
+  step(dt,you,still){if(still){near=0;bunny.act.reset();for(const s of [floor,dip,squash,leanX,leanZ])s.x=s.v=0;return;}
+   bunny.act.step(dt,you);const dx=you.x-CASTLE.x,dz=you.z-Z,far=Math.hypot(Math.max(0,Math.abs(dx)-BOX.bx),Math.max(0,Math.abs(dz)-BOX.bz)),touch=far<.03;near+=(Math.max(0,Math.min(1,(2.9-far)/2.1))-near)*(1-Math.exp(-dt*2.2));if(near<.001&&!touch)near=0;
    if(touch){at[0]=CASTLE.x+Math.max(-CASTLE.hx+.2,Math.min(CASTLE.hx-.2,dx));at[1]=Z+Math.max(-CASTLE.hz+.2,Math.min(CASTLE.hz-.2,dz));if(!touched){const l=Math.hypot(dx,dz)||1,k=.35+quick*.3;squash.v-=.42*k;leanX.v-=dx/l*.3*k;leanZ.v-=dz/l*.3*k;}}
    // Your weight, and a little more with each step.
    const on=you.x>ROOM.x1?0:Math.max(0,Math.min(1,(you.x-ROOM.x0+.1)/.8)),load=on*(.05+.06*(you.push||0));foot[0]=you.x;foot[1]=you.z;
@@ -199,7 +199,7 @@ export function createCastle({gl,program,fill,linked}){const outside=createKinds
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,map,0);gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.useProgram(noise);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.generateMipmap(gl.TEXTURE_2D);},
   // sheen: see floor.js.
   draw({set,inView,eye,t=0,sheen=0,tall}){if(lit!==t){lit=t;lamps.paint(u=>gl.uniform1f(u.time,t));}
-   bunny.draw({set,inView,eye,tall,sheen,y:this.floorAt(BUNNY.x,BUNNY.z)});
+   bunny.draw({set,inView,eye,tall,sheen,y:this.floorAt(BUNNYAT.x,BUNNYAT.z)});
    if(inView(CASTLE.x,2.2,Z,3.9)){const more=u=>{gl.uniform4f(u.puff,near,squash.x,leanX.x,leanZ.x);gl.uniform4f(u.poke,at[0],at[1],dip.x,clock);};gl.bindVertexArray(thing);if(eye[0]>HALF)castle.before(set,more);castle.draw(set,more);}
    // The floor's own small reflection is painted without the floor and what lies under it.
-   gl.bindVertexArray(room);outside.draw(set,u=>{gl.uniform4f(u.poke,foot[0],foot[1],floor.x,0);gl.uniform1i(u.sideT,1);gl.uniform1f(u.sheen,sheen);},k=>sheen>=0||k!==1&&k<4);}};}
+   gl.bindVertexArray(room);outside.draw(set,u=>{gl.uniform4f(u.poke,foot[0],foot[1],floor.x,0);gl.uniform1i(u.sideT,1);gl.uniform1f(u.sheen,sheen);bunny.shade(u);},k=>sheen>=0||k!==1&&k<4);}};}

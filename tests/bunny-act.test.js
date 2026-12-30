@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createAct,WAVE,HOPS} from '../shared/book/room/bunny-act.js';
+const home={x:27,z:12.7,turn:.3,r:.64},make=()=>{const at={x:0,z:0},a=createAct({home,enter:19.05,gate:{x:28.9,z:11},at});a.reset();const run=(you,s,seen=()=>{})=>{for(let i=0;i<s*60;i++){a.step(1/60,you);seen(a.now,at);}};return {a,at,run};};
+test('the jester waves once as you come in from the hall, and again on the next visit',()=>{const {a,run}=make();let most=0;const see=n=>most=Math.max(most,n.wave);
+ run({x:12,z:11},1,see);assert.equal(most,0);run({x:19.5,z:11},WAVE.long+.2,see);assert.ok(most>.99);assert.equal(a.now.wave,0);most=0;run({x:22,z:11},5,see);assert.equal(most,0);run({x:15,z:11},.1);run({x:19.5,z:11},1,see);assert.ok(most>.9);});
+test('coming back out of the portal is not coming in',()=>{const {a,run}=make();run({x:27.5,z:11},.5);assert.equal(a.now.wave,0);});
+test('at the portal he hops once around and ends where he stood',()=>{const {a,at,run}=make();let high=0,far=0,turn=0,was=null,jump=0;const you={x:27.6,z:10.6};
+ run(you,HOPS.n*HOPS.long+HOPS.rest+2,(n,p)=>{high=Math.max(high,n.high);far=Math.max(far,Math.hypot(p.x-27,p.z-12.7));turn=Math.min(turn,n.turn);if(was)jump=Math.max(jump,Math.hypot(p.x-was[0],p.z-was[1]));was=[p.x,p.z];assert.ok(p.x>26&&p.x<27.7&&p.z<14.3);if(!n.high)assert.ok(n.kick===0);});
+ assert.ok(high>.3&&far>1.2&&turn<-5.9&&jump<.06,[high,far,turn,jump].join());assert.deepEqual([at.x,at.z,a.now.turn],[27,12.7,.3]);assert.equal(a.busy(),false);run(you,1);assert.equal(a.busy(),false);run({x:23,z:11},.2);run(you,.2);assert.equal(a.busy(),true);});
+test('he never hops into you',()=>{const {run}=make(),you={x:26.3,z:13.4};let least=9;run({x:27.6,z:11},.1);run(you,6,(n,p)=>least=Math.min(least,Math.hypot(p.x-you.x,p.z-you.z)));assert.ok(least>.64,String(least));});

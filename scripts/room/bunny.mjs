@@ -36,11 +36,11 @@ const frill=({at,r0,r1,n,wave,fall,rows,steps,axis=[0,1,0],flat=1})=>{const up=u
 const whiskers=()=>{const points=[],normals=[],quads=[];for(const side of [-1,1])for(const [y,z,rise,len] of [[16,4.9,-.5,3.6],[16.3,5.1,-.1,4.1],[16.6,4.9,.35,3.8],[16.75,4.6,.8,3]]){const at=t=>[10+side*(1.7+len*t),y+rise*t*1.6+1.1*t*t,z+.35*t-1.5*t*t],from=points.length;for(let i=0;i<=6;i++){const t=i/6,w=.036*(1-t*.8);for(let k=0;k<3;k++){const a=k*2.094,q=at(t);points.push([q[0],q[1]+Math.cos(a)*w,q[2]+Math.sin(a)*w]);normals.push([0,Math.cos(a),Math.sin(a)]);}}for(let i=0;i<6;i++)for(let k=0;k<3;k++)quads.push([from+i*3+k,from+i*3+(k+1)%3,from+i*3+3+(k+1)%3,from+i*3+3+k]);}return {points,normals,quads};};
 const both=f=>union(f,flip(f)),front=(f,x,y)=>{let z=9;while(f([x,y,z])>.01)z-=Math.max(.01,f([x,y,z])*.6);return z;};
 const plate=(y)=>{const z=front(body,10,y);return less(ellipsoid(10,y,z+.02,.72,.72,.26),p=>.05*Math.exp(-((Math.hypot(p[0]-10,p[1]-y)-.55)**2)*90)-.16*Math.exp(-(((Math.abs(p[0]-10)-.17)**2+(p[1]-y)**2)*160)));};
-// kind: the pattern or cloth bunny.js draws. move: 0 body, 1 head, 2 and 3 his ears, 4 the lids that blink, 5 the nose. mask: how much of the second color (alt). fur: how long, and which way it lies.
+// kind: the pattern or cloth bunny.js draws. move: 0 body, 1 head, 2 and 3 his ears, 4 the lids that blink, 5 the nose, 6 the arm that waves, 7 the other arm. mask: how much of the second color (alt). fur: how long, and which way it lies.
 const ear=(i)=>({fur:p=>({long:.3+.3*soft(8,10,p[1])+(EARS[i].into(p)[2]>.05?-.17:0),way:[(p[0]-(i?12.5:7.5))*.25,-1,-.15]}),cell:.35,kind:1,move:2+i,shape:EARS[i].shape,ramp:SNOW,alt:SKIN,mask:(p,n)=>{const q=EARS[i].into(p),w=1.62*Math.sqrt(Math.max(0,1-((q[1]-5.6)/4.75)**2));return n[2]>-.1?clamp(.5+(w*.74-Math.abs(q[0]))*1.6):0;}});
 const parts=[ear(0),ear(1),
  {fur:p=>{const c=Math.hypot(p[0]-10,p[1]-15.7,(p[2]-5)*.7);return {long:.16+.75*soft(1.6,5.2,c)+.25*soft(15.5,17.5,p[1])*soft(2.4,4,Math.abs(p[0]-10)),way:[p[0]-10,(p[1]-14.6)*1.1+.4,(p[2]-6.2)*.9]};},cell:.56,kind:2,move:1,shape:headShape,ramp:SNOW,alt:PINK.slice(1),mask:p=>p[2]>-1.5?.95*Math.max(near(p,[6.1,16.3,3.4],1.45),near(p,[13.9,16.3,3.4],1.45)):0},
- ...[0,1].map(i=>({fur:()=>({long:.13,way:[i?-.4:.1,1,i?.5:.2]}),cell:.3,held:WRIST[i][1],shape:paw(WRIST[i],i?[-.25,-.2,.95]:[-.1,.05,1],unit(i?[-.25,.75,.6]:[-.12,1,.25])),ramp:SNOW})),
+ ...[0,1].map(i=>({fur:()=>({long:.13,way:[i?-.4:.1,1,i?.5:.2]}),cell:.3,move:i?6:7,held:WRIST[i][1],shape:paw(WRIST[i],i?[-.25,-.2,.95]:[-.1,.05,1],unit(i?[-.25,.75,.6]:[-.12,1,.25])),ramp:SNOW})),
  {fur:p=>({long:1.5,way:[p[0]-10,(p[1]-28.4)+.5,p[2]+3.6]}),cell:.8,held:28.4,shape:sphere(10,28.4,-4.1,1.35),ramp:SNOW},
  {cell:.24,kind:8,move:1,shape:both(sphere(...EYE,R)),ramp:INK,gloss:.95,plain:true},
  {sheet:lids(true,.98),move:4,kind:12,ramp:LID,alt:INK},{sheet:lids(false,.86),move:1,kind:12,ramp:LID,alt:INK},
@@ -50,15 +50,15 @@ const parts=[ear(0),ear(1),
  {cell:.38,kind:4,move:1,shape:hat,ramp:COAL,alt:SNOW},
  {cell:.24,kind:5,move:1,shape:union(...BELLS.map(b=>bell(b,1.12))),ramp:SNOW.slice(1),opal:true,gloss:.8,shine:18},
  {cell:.46,kind:6,shape:body,ramp:COAL,alt:SNOW},
- {cell:.42,kind:10,shape:arms[0],ramp:SNOW},{cell:.42,kind:10,shape:arms[1],ramp:COAL},
+ {cell:.42,kind:10,move:7,shape:arms[0],ramp:SNOW},{cell:.42,kind:10,move:6,shape:arms[1],ramp:COAL},
  {cell:.5,kind:10,shape:leg,ramp:COAL},{cell:.5,kind:10,shape:flip(leg),ramp:SNOW},
  {cell:.38,kind:13,held:33.9,shape:shoe,ramp:COAL,gloss:.34},{cell:.38,kind:13,held:33.9,shape:flip(shoe),ramp:LEATHER,gloss:.34},
  {cell:.17,kind:5,held:33.9,shape:both(bell([6.05,30.45,4.75],.5)),ramp:SNOW.slice(1),opal:true,gloss:.8,shine:18},
  {cell:.17,kind:14,held:p=>[23.6,26,28.3].reduce((a,b)=>Math.abs(b-p[1])<Math.abs(a-p[1])?b:a),shape:union(...[23.6,26,28.3].map(plate)),ramp:SNOW.slice(2),opal:true,gloss:.7},
  {sheet:frill({at:[10,20.1,-.1],r0:2.3,r1:6.5,n:15,wave:.5,fall:1.6,rows:5,steps:8,flat:.9}),kind:7,ramp:COAL,alt:COAL},
  {sheet:frill({at:[10,19.35,-.1],r0:2.2,r1:5.7,n:14,wave:.62,fall:1.15,rows:5,steps:8,flat:.92}),kind:7,ramp:SNOW.slice(1),alt:COAL,opal:true},
- {held:WRIST[0][1],sheet:frill({at:WRIST[0],r0:.8,r1:1.75,n:9,wave:.2,fall:.55,rows:2,steps:6,axis:[-.1,1,.3]}),kind:7,ramp:SNOW.slice(1),alt:COAL,opal:true},
- {held:WRIST[1][1],sheet:frill({at:WRIST[1],r0:.8,r1:1.75,n:9,wave:.2,fall:.55,rows:2,steps:6,axis:[-.25,.45,.85]}),kind:7,ramp:SNOW.slice(1),alt:COAL,opal:true},
+ {move:7,held:WRIST[0][1],sheet:frill({at:WRIST[0],r0:.8,r1:1.75,n:9,wave:.2,fall:.55,rows:2,steps:6,axis:[-.1,1,.3]}),kind:7,ramp:SNOW.slice(1),alt:COAL,opal:true},
+ {move:6,held:WRIST[1][1],sheet:frill({at:WRIST[1],r0:.8,r1:1.75,n:9,wave:.2,fall:.55,rows:2,steps:6,axis:[-.25,.45,.85]}),kind:7,ramp:SNOW.slice(1),alt:COAL,opal:true},
  {sheet:s=>s>1?null:whiskers(),kind:11,move:1,ramp:['#cfc8d6','#ffffff']}];
 // The frills throw their shade as flat rings.
 const ghost=([x,y,z],r,t)=>p=>Math.max(Math.hypot(p[0]-x,(p[2]-z)*1.08)-r,Math.abs(p[1]-y-.03*(p[0]-x)**2)-t),solid=parts.filter(p=>p.shape),shapes=solid.map(p=>p.shape),ruff=ghost([10,20.5,-.1],5.3,.3);
@@ -84,7 +84,7 @@ function colors(part,p,n,own){let open=0;for(let s=1;s<=4;s++){const l=s*.9;open
  return {open:occlusion,both:[part.ramp,part.alt||part.ramp].map(r=>{let c=opal(shade(r,tone),u,v,{keep:1,lift:.24,flash:0});if(part.opal)c=opal(c,u,v,o.opal);const q=lab(c);q[0]=clamp(q[0]*1.05-.03);q[1]*=1.12;q[2]*=1.12;return rgb(q).map(x=>clamp(Math.round(x),0,255));})};}
 // He is drawn squat and then pulled up tall: his legs most, his body and arms a little. h: height above the floor. Paws, frills, tail, buttons and all of his head are only moved up, so they keep their shape. LIFT in bunny.js is how far his head goes up.
 const pulled=h=>h+Math.max(0,Math.min(h,4.2)-2)*1.4+Math.max(0,Math.min(h,12.5)-4.2)*.23,steep=h=>h<2||h>12.5?1:h<4.2?2.4:1.23,LIFT=pulled(20)-20;
-const tall=(part,p,n)=>{const h=FOOT-p[1],by=typeof part.held==='function'?part.held(p):part.held;if(part.move)return {h:h+LIFT,n};if(by!==undefined)return {h:h+pulled(FOOT-by)-(FOOT-by),n};return {h:pulled(h),n:unit([n[0],n[1]/steep(h),n[2]])};};
+const tall=(part,p,n)=>{const h=FOOT-p[1],by=typeof part.held==='function'?part.held(p):part.held;if(part.move&&part.move<6)return {h:h+LIFT,n};if(by!==undefined)return {h:h+pulled(FOOT-by)-(FOOT-by),n};return {h:pulled(h),n:unit([n[0],n[1]/steep(h),n[2]])};};
 // The fur grows short wherever something sits on it.
 const TOPS=solid.filter(p=>!p.fur).map(p=>p.shape);
 function fur(part,p,n){if(!part.fur)return {long:0,way:[0,0,0]};let {long,way}=part.fur(p),room=9;for(const t of TOPS)room=Math.min(room,t(p));long*=soft(.02,.8,room);const d=dot(way,n);return {long,way:unit(way.map((v,i)=>v-n[i]*d+1e-6))};}
@@ -92,7 +92,7 @@ const V=[],T=[],starts=[];
 for(const scale of [1,1.7,2.9]){const first=T.length;let furry=0;
  for(const part of [...parts].sort((a,b)=>!!b.fur-!!a.fur)){const {cell,kind=0,move=0}=part;let made;
   if(part.sheet){made=part.sheet(scale);if(!made)continue;}else{made=net(part.shape,Math.min(cell*scale,Math.max(.24,cell*1.6)*(scale>2?1.6:1)));made.normals=made.points.map(p=>grad(part.shape,p));}
-  const {points,normals,quads,masks,rim}=made,hidden=points.map(p=>{if(part.sheet)return false;return solid.some(q=>q!==part&&q.shape(p)<((q.move||0)===move?-.12:-.6));});
+  const {points,normals,quads,masks,rim}=made,hidden=points.map(p=>{if(part.sheet)return false;return solid.some(q=>q!==part&&q.shape(p)<((q.move||0)===move?-.12:move>5||q.move>5?-.3:-.6));});
   const used=new Map();for(const q of quads){if(q.every(i=>hidden[i]))continue;const ids=q.map(i=>{if(!used.has(i)){const p=points[i],n=normals[i],c=colors(part,p,n,!!part.sheet),h=fur(part,p,n);let open=c.open,mask=part.mask?part.mask(p,n):rim?rim[i]:0;
     // Deep in a fold of a frill it is dark.
     if(masks){const [s,w]=masks[i];mask=s;const k=clamp(.80-.36*w+.1*s,.3,1.08)*(.6+.4*s);open*=k;for(const a of c.both)for(let x=0;x<3;x++)a[x]=Math.round(a[x]*(.42+.58*k));}
@@ -103,7 +103,8 @@ for(const scale of [1,1.7,2.9]){const first=T.length;let furry=0;
  starts.push(first*3,furry*3,T.length*3);}
 // ---- Written like bath-cats.bin: a line of numbers per kind of number, each as the step from the one before, low bytes first.
 const n=V.length,ix=T.flat(),cols=[],col=(wide,f)=>{for(let k=0;k<wide;k++)cols.push(V.map(v=>Math.round(f(v)[k])&65535));};if(n>65535)throw Error('Too many points');
-const small=a=>a.map(x=>x*127);col(3,v=>v.p.map(x=>x*800));col(1,v=>[v.kind]);col(3,v=>small(v.n));col(1,v=>small([v.shine]));col(3,v=>small(v.way));col(1,v=>small([Math.min(1,v.long/2)]));col(3,v=>v.a);col(1,v=>[v.open*255]);col(3,v=>v.b);col(1,v=>[v.mask*255]);cols.push(ix);
+const small=a=>a.map(x=>x*127);// Places to 0.15 mm: finer only makes the file bigger.
+col(3,v=>v.p.map(x=>Math.round(x*400)*2));col(1,v=>[v.kind]);col(3,v=>small(v.n));col(1,v=>small([v.shine]));col(3,v=>small(v.way));col(1,v=>small([Math.min(1,v.long/2)]));col(3,v=>v.a);col(1,v=>[v.open*255]);col(3,v=>v.b);col(1,v=>[v.mask*255]);cols.push(ix);
 const top=[n,ix.length,...starts],out=cols.flatMap(a=>{let was=0;const lo=Buffer.alloc(a.length),hi=Buffer.alloc(a.length);a.forEach((x,i)=>{const d=x-was&65535;was=x;lo[i]=d&255;hi[i]=d>>8;});return [lo,hi];}),head=Buffer.alloc(top.length*4);top.forEach((x,i)=>head.writeUInt32LE(x,i*4));
 const file=gzipSync(Buffer.concat([head,...out]),{level:9});writeFileSync(new URL('../../shared/book/room/bunny.bin',import.meta.url),file);
 console.log('lift',LIFT.toFixed(3),n,'points; faces fine to coarse (furry/all):',[0,1,2].map(l=>`${(starts[l*3+1]-starts[l*3])/3}/${(starts[l*3+2]-starts[l*3])/3}`).join(', '),'; bytes',file.length,'; lowest',Math.min(...V.map(v=>v.p[1])).toFixed(2),'highest',Math.max(...V.map(v=>v.p[1])).toFixed(2));

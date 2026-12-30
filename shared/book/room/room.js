@@ -212,7 +212,7 @@ function move(sit){seated=sit;queued='';if(!sit)leap.stop();table.clear();
 // The person and the view of them, for where you are now.
 let stood=[0,0];function stand(dt,snap,way=0){const quiet=still();if(Math.hypot(you.x-stood[0],you.z-stood[1])>.7)snap=true;stood=[you.x,you.z];if(snap&&rise<1)person.yaw=you.yaw;const pit=isBounce(you.x),on=pit||isBelow(you.x);const g=on?you.y-EYE:0,{high}=leap;up=g+high;air=pit?bounce.air():leap.air;figure(dt,way,snap);
  // The camera takes a jump a little softer than the body, except through their own eyes; with less movement it stays down.
- const to=quiet&&!follow.eyes?0:high;raised=snap||quiet||follow.eyes?to:raised+(to-raised)*(1-Math.exp(-dt*16));if(!high&&raised<.002)raised=0;sight=(pit?bounce.view():g)+raised;follow.place(dt,snap||quiet,sight,leap.duck);}
+ const to=quiet&&!follow.eyes?0:high;raised=snap||quiet||follow.eyes?to:raised+(to-raised)*(1-Math.exp(-dt*16));if(!high&&raised<.002)raised=0;sight=(pit?bounce.view():g)+raised;follow.place(dt,snap||quiet,sight,leap.duck,raised);}
 // Only the body. In the air it needs to know how high; on a level floor it finds the ground by itself.
 let raised=0,sight=0;function figure(dt,way=0,snap=false){const {high,duck}=leap;person.step(dt,you,{...follow.wish(),way,still:still(),snap,up:isBounce(you.x)||isBelow(you.x)?up:high?floorAt(you.x,you.z)+high:null,air,duck});}
 // The same while the hole or the door takes you somewhere. Seen from behind, the camera stays and watches; from the new place on it is behind them again.

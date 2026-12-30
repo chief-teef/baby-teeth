@@ -2,7 +2,7 @@
 // He stands at DJ in the endless room, past the two doorways, square to his table against the right-hand wall. turn: where he faces, 0 towards +z.
 // back: how far he steps away from the table when he turns round to talk.
 // Everything below is measured from the grass right under him, along the room's own directions; +x is towards the wall.
-export const DJ={x:5.66,z:17.5,turn:Math.PI/2,back:.24,h:1.9,near:2};
+export const DJ={x:5.66,z:21,turn:Math.PI/2,back:.24,h:1.9,near:2};
 export const TABLE={x0:.20,x1:.81,z0:-.685,z1:.755,h:.88},DECK={x0:.215,x1:.735,z0:-.465,z1:.535,h:.95};
 // The two big wheels: across the deck and down it (0 to 1, as the operator sees it), and how large.
 const wheel=(u,v)=>[DECK.x1+(DECK.x0-DECK.x1)*v,DECK.h,DECK.z0+(DECK.z1-DECK.z0)*u];

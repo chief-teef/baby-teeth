@@ -8,7 +8,7 @@ try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm
  const put=(x,z,yaw=Math.PI)=>p.evaluate(a=>{Object.assign(bookRoom.room.you,{x:a[0],z:a[1],yaw:a[2],pitch:0});},[x,z,yaw]);
  await p.goto(url);await p.waitForFunction(()=>window.bookRoom);await up();await p.locator('.room-view').focus();
  await put(1,10);await p.waitForTimeout(400);assert.ok(await jump.isHidden(),'no button far from him');assert.ok(await say.isHidden());
- await put(4.6,16.3,2.5);await jump.waitFor({state:'visible'});assert.match(await jump.textContent(),/talk/i);
+ await put(DJ.x-1.06,DJ.z-1.2,2.5);await jump.waitFor({state:'visible'});assert.match(await jump.textContent(),/talk/i);
  const shown=()=>say.waitFor({state:'visible'}),gone=()=>say.waitFor({state:'hidden'}),line=async i=>{await shown();assert.equal(await say.textContent(),LINES[i%LINES.length],'line '+i);};
  // A press: nothing at once, presses while he turns do not count, then one line; it ends by itself and he goes back to his records.
  let n=0;await p.keyboard.press('Space');if(!calm){assert.ok(await say.isHidden(),'he turns before he speaks');await p.waitForTimeout(250);await p.keyboard.press('Space');assert.ok(await say.isHidden(),'still turning');}
@@ -17,7 +17,7 @@ try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm
  await p.keyboard.press('Space');await line(++n);for(let i=0;i<LINES.length;i++){if(i%2)await p.keyboard.press('Space');else await jump.click();n++;await p.waitForFunction(w=>document.querySelector('.room-say').textContent===w,LINES[n%LINES.length]);await line(n);}
  const speak=async()=>{if(await say.isHidden()){await p.waitForTimeout(100);await p.keyboard.press('Space');await shown();}};
  // The bubble stays in the picture, also on a phone and with your back to him.
- for(const [w,h] of [[1200,760],[390,780],[780,360]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(700);for(const yaw of [2.5,1.2,3.6,-.6]){await put(4.6,16.3,yaw);await p.waitForTimeout(250);await speak();const r=await say.boundingBox();assert.ok(r&&r.x>=0&&r.y>=0&&r.x+r.width<=w&&r.y+r.height<=h,`bubble at ${w}x${h}, yaw ${yaw}: ${JSON.stringify(r)}`);}}
+ for(const [w,h] of [[1200,760],[390,780],[780,360]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(700);for(const yaw of [2.5,1.2,3.6,-.6]){await put(DJ.x-1.06,DJ.z-1.2,yaw);await p.waitForTimeout(250);await speak();const r=await say.boundingBox();assert.ok(r&&r.x>=0&&r.y>=0&&r.x+r.width<=w&&r.y+r.height<=h,`bubble at ${w}x${h}, yaw ${yaw}: ${JSON.stringify(r)}`);}}
  await p.setViewportSize({width:1200,height:760});await p.waitForTimeout(500);
  await speak();await put(1,10);await p.waitForTimeout(400);assert.ok(await say.isHidden(),'gone when you leave');assert.ok(await jump.isHidden());
  // Walking at him and the table from every side, one step at a time: never inside, and always able to walk away again.
@@ -30,6 +30,6 @@ try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm
  assert.ok(least>.38,'walks through him: '+least);assert.equal(stuck,0,'can walk away again');
  await p.evaluate(()=>bookRoom.room.hold(false));
  // Sitting down ends it too.
- await put(4.6,16.3,2.5);await jump.waitFor({state:'visible'});await p.waitForTimeout(calm?100:1800);await p.keyboard.press('Space');await shown();await p.keyboard.press('Escape');await p.waitForFunction(()=>bookRoom.room.state().seated&&!bookRoom.room.state().busy,null,{timeout:15000});assert.ok(await say.isHidden(),'gone when you sit');assert.ok(await jump.isHidden());
+ await put(DJ.x-1.06,DJ.z-1.2,2.5);await jump.waitFor({state:'visible'});await p.waitForTimeout(calm?100:1800);await p.keyboard.press('Space');await shown();await p.keyboard.press('Escape');await p.waitForFunction(()=>bookRoom.room.state().seated&&!bookRoom.room.state().busy,null,{timeout:15000});assert.ok(await say.isHidden(),'gone when you sit');assert.ok(await jump.isHidden());
  const real=errors.filter(e=>!/cloudflareinsights/.test(e));assert.deepEqual(real,[]);console.log(`DJ: all fine${calm?' (calm)':''}, you came within ${least.toFixed(2)} and Otis within ${cat.toFixed(2)}`);
 }catch(e){bad=1;console.log('FAILED',e.message,errors);}await b.close();process.exit(bad);

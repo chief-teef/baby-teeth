@@ -2,6 +2,7 @@
 // and light.js makes the small pictures of shade these read: lawnS (the lawn's looks), windS (gusts and drifting shade), toyS (the desk top).
 import {DJ} from './dj-rig.js';
 import {COUCH} from './couch-rig.js';
+import {TABLE,DARREN} from './darren-rig.js';
 export const HALF=6.5,TALL=5,EYE=1.65,DESK={x:0,z:4,w:1.7,d:1,h:.76},FOV=64*Math.PI/180;
 // The chair: how far its middle stands to the side of the desk's and out from its front edge, how far it is turned (0 faces away from the desk),
 // how much room it takes up all around, how high its seat and its back are, and where the back stands behind the middle.
@@ -16,7 +17,7 @@ export const BATHZ=30;
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
 const f=n=>n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,v2=a=>`vec2(${a.map(f)})`,RUN=Math.hypot(...SLOPE);
 export const COMMON=`uniform vec3 eye;uniform vec2 size;uniform float time,grainT;uniform highp sampler2D grainS;uniform sampler2D lawnS,windS;uniform vec2 deskHalf;uniform vec4 who,perch,pet;uniform vec3 filmA,filmB,filmC;
-const vec3 SUN=${v3(SUN)};const vec2 SLOPE=${v2(SLOPE)},DESK=${v2([DESK.x,DESK.z])};const vec4 DJT=vec4(${[DJ.x+.36,DJ.z+.035,.6,.62].map(f)}),COUCHT=vec4(${[COUCH.x+.14,COUCH.z+.06,COUCH.deep-.02,COUCH.wide-.14].map(f)});
+const vec3 SUN=${v3(SUN)};const vec2 SLOPE=${v2(SLOPE)},DESK=${v2([DESK.x,DESK.z])};const vec4 DJT=vec4(${[DJ.x+.36,DJ.z+.035,.6,.62].map(f)}),COUCHT=vec4(${[COUCH.x+.14,COUCH.z+.06,COUCH.deep-.02,COUCH.wide-.14].map(f)}),STASHT=vec4(${[TABLE.x,TABLE.z,TABLE.rx,TABLE.rz].map(f)}),SOCKST=vec4(${[DARREN.x+.44,DARREN.z,.08,.15].map(f)});
 // The room stays bright around you; further on the light gives out, to a murky teal and then a dim slate, never black.
 float fogged(float d){return 1.-exp(-max(0.,d-9.)/27.);}vec3 gloom(float f){return mix(vec3(.38,.48,.49),vec3(.225,.235,.3),smoothstep(.45,.97,f));}
 vec3 turf(float k){return k<.33?mix(vec3(.25,.07,.27),vec3(.46,.13,.46),max(k,0.)/.33):k<.66?mix(vec3(.46,.13,.46),vec3(.68,.28,.64),(k-.33)/.33):mix(vec3(.68,.28,.64),vec3(.9,.48,.86),min(1.,(k-.66)/.34));}
@@ -36,7 +37,10 @@ float past(vec3 p){float h=${f(DESK.h-.02)}-p.y;if(h<=0.)return 1.;vec2 q=p.xz-D
  vec4 x=vec4(-1,1,-1,1)*(deskHalf.x-.09)-q.x,z=vec4(-1,-1,1,1)*(deskHalf.y-.09)-q.y,a=x*${f(SLOPE[0]/RUN)}+z*${f(SLOPE[1]/RUN)},b=abs(x*${f(SLOPE[1]/RUN)}-z*${f(SLOPE[0]/RUN)}),w=.012+.11*max(a,0.),l=(1.-smoothstep(.045-w,.045+w,b))*smoothstep(-.04,.04,a)*step(a,vec4(h*${f(RUN)}));
  return perched(p)*(1.-max(k.x*k.y,.85*max(max(l.x,l.y),max(l.z,l.w))));}
 // The desk and the chair also hide the sky from the grass right beneath them, and so do the person and Otis (pet: where he is, and how much of him is there).
-float under(vec2 p){vec2 c=max(abs(p-COUCHT.xy)-COUCHT.zw,0.),j=max(abs(p-DJT.xy)-DJT.zw,0.),d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt();return (1.-.5*exp(-dot(j,j)*9.))*(1.-.62*exp(-dot(c,c)*11.))*(1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.4*who.z*exp(-dot(w,w)*8.))*(1.-.45*pet.z*exp(-dot(p-pet.xy,p-pet.xy)*14.));}
+// Darren's flower table: 1 at the edge of its petals, less within, a lot where it is far.
+const vec2 PETAL[5]=vec2[5](${TABLE.petals.map(v2).join()});
+float petals(vec2 p){float d=9.;vec2 q=p-STASHT.xy;if(dot(q,q)<2.)for(int i=0;i<5;i++){q=(p-PETAL[i])/STASHT.zw;d=min(d,dot(q,q));}return d;}
+float under(vec2 p){float b=petals(p);vec2 c=max(abs(p-COUCHT.xy)-COUCHT.zw,0.),a=max(abs(p-SOCKST.xy)-SOCKST.zw,0.),j=max(abs(p-DJT.xy)-DJT.zw,0.),d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt();return (1.-.5*exp(-dot(j,j)*9.))*(1.-.62*exp(-dot(c,c)*11.))*(1.-.52*smoothstep(2.3,.35,b))*(1.-.3*exp(-b*30.))*(1.-.4*exp(-dot(a,a)*70.))*(1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.4*who.z*exp(-dot(w,w)*8.))*(1.-.45*pet.z*exp(-dot(p-pet.xy,p-pet.xy)*14.));}
 // The shadow the person throws over the lawn: long, and softer towards the head. who: where they stand, and how much of them is there.
 float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.6*who.z*(1.-smoothstep(.04,.3+.2*t,length(d+S*t)));}
 // The light that spills out of the doorways: pink on the right, pale on the left, and blue from the bathtub room.

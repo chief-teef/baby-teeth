@@ -3,7 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 import {ROOMS,roomAt} from '../shared/book/room/rooms.js';import {HALF} from '../shared/book/room/shaders.js';import {PLACES,OWN,SHARED} from './room-places.mjs';
 const DIR=fileURLToPath(new URL('../shared/book/room/',import.meta.url)),plain=s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$|([;{}),]\s*)\/\/ .*$/gm,'$1'),FILES=fs.readdirSync(DIR).filter(f=>f.endsWith('.js')).map(f=>[f,plain(fs.readFileSync(DIR+f,'utf8'))]);
 const none=(bad,what)=>assert.ok(!bad.length,'\n'+bad.join('\n')+'\n'+what);
-test('every room in rooms.js is filled in',()=>{const is={id:v=>typeof v==='string'&&v,has:v=>typeof v==='function',floor:v=>typeof v==='function',warm:v=>Array.isArray(v)&&v.length&&v.every(p=>p.length===2&&p.every(Number.isFinite)),budget:v=>v>0&&v<=40,draw:v=>typeof v==='function'},bad=[];
+test('every room in rooms.js is filled in',()=>{const is={id:v=>typeof v==='string'&&v,has:v=>typeof v==='function',floor:v=>typeof v==='function',warm:v=>Array.isArray(v)&&v.length&&v.every(p=>(p.length===2||p.length===3)&&p.every(Number.isFinite)),budget:v=>v>0&&v<=40,draw:v=>typeof v==='function'},bad=[];
  // The endless room is painted by room.js itself, so it has no draw.
  for(const r of ROOMS)for(const k in is)if(!(k==='draw'&&r.id==='open')&&!is[k](r[k]))bad.push(`The room "${r.id||'without a name'}" has no proper "${k}".`);
  none(bad,'Add it to that room in shared/book/room/rooms.js; the top of that file says what each one means. A budget is the ms it may cost on the weak chip, 40 at the very most.');

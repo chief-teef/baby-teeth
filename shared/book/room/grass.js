@@ -1,6 +1,7 @@
 // The lawn: three layers of blades in tiles, planted around you as you go. Tiles out of view are skipped.
 import {HALF,DESK,DOOR,BATHZ,LAWN,LAWNLIGHT} from './shaders.js';
 import {COUCH} from './couch-rig.js';
+import {DARREN} from './darren-rig.js';
 import {between} from './see.js';
 import {TRAIL} from './trail.js';
 import {lawnPictures} from './light.js';
@@ -19,7 +20,9 @@ void main(){vec2 root=a.xy;
  // Under the chair it is trodden down, so its wheels show.
  h*=mix(.26,1.,smoothstep(.3,.62,length(root-chairAt())));
  // None grows up through the couch, and in front of it the lawn is worn short.
- {vec2 c=abs(root-vec2(${COUCH.x},${COUCH.z.toFixed(2)}))-vec2(${COUCH.deep},${COUCH.wide});if(max(c.x+.06,c.y+.13)<0.){gl_Position=vec4(2,2,2,1);return;}h*=mix(.24,1.,smoothstep(.05,.85,length(max(c,0.))));}
+ {vec2 c=abs(root-vec2(${COUCH.x},${COUCH.z.toFixed(2)}))-vec2(${COUCH.deep},${COUCH.wide});if(max(c.x+.06,c.y+.13)<0.){gl_Position=vec4(2,2,2,1);return;}float worn=smoothstep(.05,.85,length(max(c,0.)));
+  // None under Darren's table; round it and at his feet it is worn too.
+  float leaf=petals(root);if(leaf<.85){gl_Position=vec4(2,2,2,1);return;}worn=min(worn,smoothstep(1.,3.4,leaf));c=abs(root-vec2(${(DARREN.x+.45).toFixed(3)},${DARREN.z.toFixed(3)}))-vec2(.14,.2);h*=mix(.24,1.,worn)*mix(.45,1.,smoothstep(0.,.12,max(c.x,c.y)));}
  float push=smoothstep(.3,.85,w.x),blow=.16+.6*push+.13*sin(root.x*1.05+root.y*.45-time*1.9+2.*m.r)+(.05+.06*push)*sin(time*(3.+b.w*2.4)+b.w*40.);
  vec2 lean=vec2(cos(a.w),sin(a.w))*b.z+vec2(.94,.34)*blow;lean+=normalize(away+1e-4)*.7*exp(-dist*dist*2.)*smoothstep(1.3,.8,eye.y);vec2 by=root-who.xy;lean+=normalize(by+1e-4)*1.3*who.z*exp(-dot(by,by)*9.);by=root-pet.xy;float near_=pet.z*exp(-dot(by,by)*13.);lean+=normalize(by+1e-4)*1.2*near_;h*=1.-.45*near_;
  // Where you just walked they are still getting up again.

@@ -4,7 +4,9 @@ import {HALF,TALL,DOOR} from './shaders.js';
 import {UNDER,isBelow,clearBelow} from './below.js';
 import {isBounce,clearBounce} from './bounce.js';
 import {clearDj} from './dj-rig.js';
-import {clearCouch} from './couch-rig.js';
+import {clearDarren} from './darren-rig.js';
+import {clearBung} from './bung-rig.js';
+import {clearCouch,COUCH} from './couch-rig.js';
 import {SOAPZONES,clearSoap} from './bubble.js';
 import {GLOSS} from './floor.js';
 import {createKinds,joined} from './kinds.js';
@@ -20,7 +22,7 @@ export const BOX={x:CASTLE.x,z:Z,bx:CASTLE.hx+.3,bz:CASTLE.hz+.3},PIT={x:HOLE.x,
 // The nearest place to x, z where you can stand.
 export function within(x,z){let best=null,least=Infinity;for(const [a,b,c,d] of ZONES){const X=Math.max(a,Math.min(b,x)),Y=Math.max(c,Math.min(d,z)),far=(X-x)**2+(Y-z)**2;if(far<least){least=far;best=[X,Y];}}return best;}
 // Is there room for the camera here? A hand's width from every wall, over the grass, and outside the bounce house.
-export function open(x,y,z){const m=.2,w=Math.abs(z-Z);if(isBounce(x))return clearBounce(x,y,z);if(isBelow(x))return clearBelow(x,y,z);if(x<-HALF-.01)return clearSoap(x,y,z);if(y<.22||!clearDj(x,y,z)||!clearCouch(x,y,z))return false;
+export function open(x,y,z){const m=.2,w=Math.abs(z-Z);if(isBounce(x))return clearBounce(x,y,z);if(isBelow(x))return clearBelow(x,y,z);if(x<-HALF-.01)return clearSoap(x,y,z);if(y<.22||!clearDj(x,y,z)||!clearCouch(x,y,z)||!clearDarren(x,y,z)||!clearBung(x,y,z))return false;
  return clearBath(x,y,z)||Math.abs(x)<HALF-m&&z>m&&y<TALL-m&&y>.5||x<-HALF+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALF-m-.05&&x<IN+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x>HALL.x0+m&&x<HALL.x1+m+.05&&w<HALL.half-m&&y<HALL.h-m||x>ROOM.x0+m&&x<ROOM.x1-m&&w<ROOM.half-m&&y<ROOM.h-m&&!(Math.abs(x-CASTLE.x)<CASTLE.hx+.3&&w<CASTLE.hz+.3&&y<4.8)&&clearBunny(x,y,z);}
 // The room's floor is blown up too: it sinks a little under your feet (poke: where, how deep) and swells around them, but never at the walls.
 const VERTEX=`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec3 a;uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 poke;out vec3 at,nor;out vec2 q;flat out int kind;

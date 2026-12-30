@@ -9,9 +9,12 @@ import {isBounce} from './bounce.js';
 import {TABLEBOX,ROUNDDJ} from './dj-rig.js';
 import {TUBBOX} from './bath-way.js';
 import {COUCHBOX} from './couch-rig.js';
+import {TABLE,FEET,DARREN} from './darren-rig.js';
 import {createHop} from './hop.js';
 // Metres and radians per second, how quickly each settles (per second), and radians per point of mouse or finger.
 const WALK=2.5,RUN=4.8,LOW=1.2,TURN=1.9,START=25,STOP=35,MOUSE=.0024,FINGER=.005;
+// Darren's table and his feet: its petals, its middle and he, each a round you slide along. Several times, for out of one you may come into the next.
+const PETALS=[...TABLE.petals.map(([x,z])=>({x,z,a:TABLE.rx+FEET,b:TABLE.rz+FEET})),{x:TABLE.x,z:TABLE.z,a:TABLE.core[0]+FEET,b:TABLE.core[1]+FEET},{x:DARREN.x+.38,z:DARREN.z,a:.46,b:.5}],FLOWER=[1,2,3].flatMap(()=>PETALS),into=(x,z,m=1)=>PETALS.filter(o=>Math.hypot((x-o.x)/o.a,(z-o.z)/o.b)<m).length;
 // seated(): are you at the desk; depth(): how deep the desk is; sitDown and hint are called from here. act(): does what the prompt on the screen says; false when there is none, and then Space jumps.
 export function createControls({canvas,pad,signal,you,seated,depth,sitDown,act,hint,keep,flying}){
 const keys=new Set(),on=(...k)=>k.some(c=>keys.has(c)),listen=(to,names,f)=>{for(const n of names.split(' '))to.addEventListener(n,f,{signal});};
@@ -88,11 +91,13 @@ return {
  for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},TABLEBOX,COUCHBOX,TUBBOX,BOX,...SOLID]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
  const hitX=!pit&&x!==X,hitZ=!pit&&z!==Z;
  // The hole in the floor stops you at its rim, and the chair stops you too; you slide around them.
- let rx=pit?pit[2]:0,rz=pit?pit[3]:0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round},{x:HAND.x,z:HAND.z,a:HAND.r,b:HAND.r},{x:GIRL.x,z:GIRL.z,a:GIRL.r,b:GIRL.r},ROUNDDJ,{x:BUNNY.x,z:BUNNY.z,a:BUNNY.r,b:BUNNY.r},...ROUND]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
+ let rx=pit?pit[2]:0,rz=pit?pit[3]:0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round},{x:HAND.x,z:HAND.z,a:HAND.r,b:HAND.r},{x:GIRL.x,z:GIRL.z,a:GIRL.r,b:GIRL.r},ROUNDDJ,...FLOWER,{x:BUNNY.x,z:BUNNY.z,a:BUNNY.r,b:BUNNY.r},...ROUND]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
  // Wedged between a chair and the table: you stay where you were.
  if(isDark(x,z)&&ROUND.some(o=>Math.hypot(x-o.x,z-o.z)<o.a-.004)){x=you.x;z=you.z;}
  // The same between the DJ and his table.
  if(Math.abs(x-TABLEBOX.x)<TABLEBOX.bx-.004&&Math.abs(z-TABLEBOX.z)<TABLEBOX.bz-.004){x=you.x;z=you.z;}
+ // And where two petals meet, or between them and the couch: there you stand still instead of being pushed to and fro.
+ if(into(x,z,.99)||into(X,Z)>1&&Math.hypot(x-you.x,z-you.z)<.35*Math.hypot(X-you.x,Z-you.z)||into(x,z,1.01)&&Math.abs(x-COUCHBOX.x)<COUCHBOX.bx-.004&&Math.abs(z-COUCHBOX.z)<COUCHBOX.bz-.004){x=you.x;z=you.z;}
  // Whatever stopped you takes the speed that went into it and leaves the rest.
  const sn=Math.sin(you.yaw),cs=Math.cos(you.yaw);let vx=sn*ahead+cs*side,vz=sn*side-cs*ahead;if(hitX)vx=0;if(hitZ)vz=0;{const into=Math.min(0,vx*rx+vz*rz);vx-=into*rx;vz-=into*rz;}if(!f&&!s&&Math.hypot(vx,vz)<.01)vx=vz=0;ahead=sn*vx-cs*vz;side=cs*vx+sn*vz;you.vx=vx;you.vz=vz;
  const way=Math.hypot(x-you.x,z-you.z);you.x=x;you.z=z;stepped+=way;you.step+=way*.55;if(stepped>3)hint();

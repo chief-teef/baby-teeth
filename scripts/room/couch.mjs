@@ -1,6 +1,7 @@
 // node scripts/room/couch.mjs : makes shared/book/room/couch.bin, the torn couch across from the DJ, after ../art/couch/torn-couch.webp.
 // Every cloth is a grid that is really hung, pulled and dropped here (hang), so its folds fall as cloth does; where it is torn, each point carries how far
 // it is from the tear and couch.js frays the edge per dot. Metres: x to the right as you look at it, y up, z towards you; the floor is 0, the wall z -.5.
+import {LONGER} from '../../shared/book/room/couch-rig.js';
 import {gzipSync} from 'node:zlib';import {writeFileSync} from 'node:fs';
 import {hypot,min,max,abs,sin,cos,PI,exp,sqrt,floor,clamp,mix,step,add,sub,dot,cross,unit,lerp,rnd,A,noise,curve} from './sculpt.mjs';
 export const KIND={cover:0,loose:1,fluff:2,slat:3,dark:4,leaf:5,thread:6,piping:7,wood:8};
@@ -96,7 +97,7 @@ grid(97,13,(u,v)=>{const x=mix(-.49,.25,u),g=v*PI*2,k=(.7+.5*noise(x*9,0,3)+.35*
 grid(65,9,(u,v)=>{const x=mix(-.5,.26,u);return [x,TOP-.012+.010*noise(x*13,v*3,5)+.006*noise(x*40,v*9,2),mix(-.285,-.495,v)];},{kind:KIND.fluff,tint:.5,out:()=>[0,1,0],uv:(i,j)=>[i*.0119,j*.026+2]});
 for(const [x,y,z,r] of [[.745,.80,-.27,.035],[.765,.755,-.26,.036],[.80,.715,-.26,.038],[.845,.69,-.25,.036],[.90,.685,-.24,.034],[.76,.68,-.25,.03],[.75,.60,-.24,.034],[.80,.47,-.17,.05],[.86,.50,-.12,.04],[.89,.60,-.16,.036],[.90,.55,-.08,.034],[-.86,.55,-.24,.055],[-.84,.50,-.2,.05],[-.88,.59,-.19,.04]])lump([x,y,z],[r*1.1,r,r*.95],x*31+y*7);
 // ---- Rays: for the shade everything throws on everything, and to find what lies under a point.
-const CELL=.05,LO=[-1.3,-.05,-.6],DIM=[53,24,28];let cells,tris;
+const CELL=.05,LO=[-1.5,-.05,-.6],DIM=[61,24,28];let cells,tris;
 function gather(){tris=[];cells=new Map();for(const s of sheets){if(s.kind===KIND.thread)continue;const g=s.thin&&s.nu>20?2:1,id=(i,j)=>i+s.nu*j;for(let j=0;j+g<s.nv;j+=g)for(let i=0;i+g<s.nu;i+=g){const q=[id(i,j),id(i+g,j),id(i+g,j+g),id(i,j+g)];for(const t of [[0,1,2],[0,2,3]]){const k=t.map(n=>q[n]);if((s.t[k[0]]+s.t[k[1]]+s.t[k[2]])<0)continue;const [a,b,c]=k.map(n=>s.p[n]),n=tris.length;tris.push([a,sub(b,a),sub(c,a)]);const l=[0,1,2].map(x=>floor((min(a[x],b[x],c[x])-LO[x])/CELL)),h=[0,1,2].map(x=>floor((max(a[x],b[x],c[x])-LO[x])/CELL));for(let z=l[2];z<=h[2];z++)for(let y=l[1];y<=h[1];y++)for(let x=l[0];x<=h[0];x++){const key=x+DIM[0]*(y+DIM[1]*z);let o=cells.get(key);if(!o)cells.set(key,o=[]);o.push(n);}}}}}
 function hit(o,d,far){const at=o.map((n,x)=>floor((n-LO[x])/CELL)),st=d.map(n=>n>0?1:-1),dt=d.map(n=>abs(CELL/(n||1e-9))),nx=o.map((n,x)=>((d[x]>0?at[x]+1:at[x])*CELL+LO[x]-n)/(d[x]||1e-9));let best=far,when=0;for(let g=0;g<90;g++){if(at.some((n,x)=>n<0||n>=DIM[x]))break;const l=cells.get(at[0]+DIM[0]*(at[1]+DIM[1]*at[2]));if(l)for(const n of l){const [a,e,f]=tris[n],px=d[1]*f[2]-d[2]*f[1],py=d[2]*f[0]-d[0]*f[2],pz=d[0]*f[1]-d[1]*f[0],D=e[0]*px+e[1]*py+e[2]*pz;if(abs(D)<1e-12)continue;const tx=o[0]-a[0],ty=o[1]-a[1],tz=o[2]-a[2],u=(tx*px+ty*py+tz*pz)/D;if(u<0||u>1)continue;const qx=ty*e[2]-tz*e[1],qy=tz*e[0]-tx*e[2],qz=tx*e[1]-ty*e[0],v=(d[0]*qx+d[1]*qy+d[2]*qz)/D;if(v<0||u+v>1)continue;const t=(f[0]*qx+f[1]*qy+f[2]*qz)/D;if(t>.004&&t<best)best=t;}
   const x=nx[0]<nx[1]?nx[0]<nx[2]?0:2:nx[1]<nx[2]?1:2;when=nx[x];if(when>best)break;nx[x]+=dt[x];at[x]+=st[x];}return best;}
@@ -119,6 +120,12 @@ say('leaves');
 {const T=(pts,r,near=false)=>tube(curve(pts,12),r,KIND.thread,{around:3,near});T([[-.47,.85,-.24],[-.41,.75,-.225],[-.36,.68,-.215],[-.28,.60,-.21]],.0014);T([[.235,.80,-.23],[.21,.70,-.2],[.225,.62,-.19],[.2,.55,-.18]],.0011);T([[-.28,.60,-.21],[-.31,.545,-.195],[-.27,.50,-.18]],.0011);
  for(const s of sheets.slice())if((s.kind===KIND.cover||s.kind===KIND.loose||s.kind===KIND.fluff)&&s.nv>20){const at=[];for(let k=0;k<s.p.length-s.nu-1;k++){const i=k%s.nu;if(i&&i<s.nu-1&&s.t[k]>0&&(s.t[k+1]<=0||s.t[k-1]<=0||s.t[k+s.nu]<=0||s.t[k-s.nu]<=0))at.push(k);}const every=s.kind===KIND.fluff?3:4;for(let i=0;i<at.length;i+=1+floor(rnd()*every*2)){const k=at[i],a=s.p[k];let d=[0,0,0];for(const m of [k+1,k-1,k+s.nu,k-s.nu])if(s.t[m]<s.t[k])d=add(d,sub(s.p[m]??a,a));d=unit(add(unit(d),[A(-.7,.7),A(-.6,.3),A(-.1,.8)]));const l=A(.012,.05)*(rnd()<.12?2:1),b=add(a,d,l*.4),c=add(add(a,d,l*.75),[A(-.3,.3),-.35,A(-.1,.3)],l),e=add(c,[A(-.4,.4),-.6,A(-.1,.2)],l*.6);tube(curve([a,b,c,e],2),.00075,KIND.thread,{around:3,near:true,tint:s.kind===KIND.cover?0:s.kind===KIND.loose?.5:1});}}}
 say('threads');
+// ---- Longer, so Bung Bung fits between two people: everything past the hollows moves out by LONGER and the middle is drawn out, its weave with it so the
+// threads stay as fine. Leaves, lumps and threads move whole. Everything above is still in the measures of the short couch.
+{const far=x=>{const t=min(1,abs(x)/.42);return Math.sign(x)*LONGER*(1.5*t-.5*t**3);},slope=x=>{const t=abs(x)/.42;return t<1?1+LONGER/.42*1.5*(1-t*t):1;};
+ for(const s of sheets){const whole=s.kind===KIND.leaf||s.kind===KIND.thread||s.kind===KIND.fluff&&s.nu===17,c=whole?far(s.p.reduce((a,p)=>a+p[0],0)/s.p.length):0;
+  s.p=s.p.map((p,k)=>{if(whole)return [p[0]+c,p[1],p[2]];const d=far(p[0]);if(s.nu>20&&s.kind!==KIND.piping)s.uv[k]=[s.uv[k][0]+d,s.uv[k][1]];const n=s.n[k];s.n[k]=unit([n[0]/slope(p[0]),n[1],n[2]]);return [p[0]+d,p[1],p[2]];});}}
+gather();
 // ---- Shade. ao: how much of the sky and the room a point sees; sun: how much of the light from over the back (SUN in shaders.js, seen from here) reaches it.
 const SUN=unit([.42,.7,-.6]),RAYS=56,dirs=[...Array(RAYS)].map((_,i)=>{const z=sqrt((i+.5)/RAYS),g=i*2.39996,r=sqrt(1-z*z);return [cos(g)*r,sin(g)*r,z];});
 for(const s of sheets){s.ao=[];s.sun=[];s.p.forEach((p,k)=>{if(s.t[k]<-.05){s.ao.push(1);s.sun.push(1);return;}const n=s.n[k],a=unit(cross(n,abs(n[1])>.9?[1,0,0]:[0,1,0])),b=cross(n,a),o=add(p,n,.004);let open=0,all=0;

@@ -8,7 +8,7 @@
 //  back    the doorway you start from when you sit down in there, if it isn't its own door.
 //  apart   it is a world of its own, far off: nothing of the endless room is drawn with it. sky: the color behind everything.
 //  floor   how high the ground is.
-//  warm    where to try it out while everything loads: [x, z]; you look away from the endless room. Put the dearest view in.
+//  warm    where to try it out while everything loads: [x, z]; you look away from the endless room, or as a third number says (yaw). Put the dearest view in.
 //  draw    paints it, from the front to the back. over: what is seen through (bubbles, mist) and comes after everything else. through: how it is drawn when seen
 //          through its doorway, or mirrored in its own floor, if that is not just draw.
 //  gloss   the floor shines: back, the color where nothing stands over it, and always, if it stays when the glow is given up for speed.
@@ -24,6 +24,7 @@ import {HALL as SOAPHALL,EXIT,DARK,TABLE,isDark} from './exit.js';
 import {isBath,HALLWAY,BATH} from './bath-way.js';
 import {isBelow,ground,LAND} from './below.js';
 import {isBounce,MIDDLE} from './bounce.js';
+import {COUCH} from './couch-rig.js';
 const Z=DOOR.z,IN=HALF+DOOR.deep;
 export const ROOMS=[
  {id:'pit',apart:true,sky:[.009,.004,.028],back:{side:1,z:Z},has:x=>isBounce(x),floor:(x,z,a)=>a.bounce.floor(x,z),warm:[[MIDDLE.x,MIDDLE.z]],budget:27,
@@ -39,7 +40,7 @@ export const ROOMS=[
  {id:'bubble',door:{side:-1,z:Z},way:[[-IN,DOOR.half,DOOR.h],[SOAPHALL.x1,SOAPHALL.half,SOAPHALL.h]],has:x=>x<-HALF,floor:(x,z,a)=>a.soap.floorAt(x,z),warm:[[-HALF-10,Z]],budget:24,
   gloss:{back:[.5,.36,.4],always:true},late:true,rim:a=>a.soap.rim(),draw:a=>a.soap.draw(a),through(a){a.soap.draw(a);a.soap.air(a);},
   over(a){a.soap.air(a);if(a.eye[0]<-HALF-6&&a.inView(EXIT.x,EXIT.h/2,DARK.z0,1.4))a.specks(2);}},
- {id:'open',has:()=>true,floor:(x,z,a)=>x<-HALF?a.soap.floorAt(x,z):a.castle.floorAt(x,z),warm:[[HALF-3,Z]],budget:18}];
+ {id:'open',has:()=>true,floor:(x,z,a)=>x<-HALF?a.soap.floorAt(x,z):a.castle.floorAt(x,z),warm:[[HALF-3,Z],[-HALF+3.6,COUCH.z,-Math.PI/2]],budget:18}];
 export const DOORS=ROOMS.filter(r=>r.door);
 export const roomAt=(x,z)=>ROOMS.find(r=>r.has(x,z));
 // The doorway that leads back to the endless room from here.

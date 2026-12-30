@@ -2,7 +2,7 @@
 import {deskLayout,fitCamera} from '../camera.js';
 import {ART as VERSION} from '../art-version.js';
 import ART from './desk.json';
-const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href,person:new URL('./person.bin',import.meta.url).href,face:new URL('./person.webp',import.meta.url).href,dj:new URL('./dj.bin',import.meta.url).href,djArt:new URL('./dj.webp',import.meta.url).href,tiles:new URL('./bath-tiles.webp',import.meta.url).href,cats:new URL('./bath-cats.bin',import.meta.url).href,bunny:new URL('./bunny.bin',import.meta.url).href,couch:new URL('./couch.bin',import.meta.url).href,fish:new URL('./fish.webp',import.meta.url).href,girl:new URL('./girl.bin',import.meta.url).href,otis:new URL('./otis.bin',import.meta.url).href};
+const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href,person:new URL('./person.bin',import.meta.url).href,face:new URL('./person.webp',import.meta.url).href,dj:new URL('./dj.bin',import.meta.url).href,djArt:new URL('./dj.webp',import.meta.url).href,tiles:new URL('./bath-tiles.webp',import.meta.url).href,cats:new URL('./bath-cats.bin',import.meta.url).href,bunny:new URL('./bunny.bin',import.meta.url).href,couch:new URL('./couch.bin',import.meta.url).href,bung:new URL('./bung.bin',import.meta.url).href,darren:new URL('./darren.bin',import.meta.url).href,darrenArt:new URL('./darren.webp',import.meta.url).href,stash:new URL('./stash.bin',import.meta.url).href,stashArt:new URL('./stash.webp',import.meta.url).href,fish:new URL('./fish.webp',import.meta.url).href,girl:new URL('./girl.bin',import.meta.url).href,otis:new URL('./otis.bin',import.meta.url).href};
 import {COMMON,WALLS,WOOD,TOY,CARD,CAST,EYE,DESK,CHAIR,MIRROR,FOV,HALF,DOOR} from './shaders.js';
 import {GRASS,createLawn} from './grass.js';
 import {deskShade} from './light.js';
@@ -24,7 +24,15 @@ import {createPerson} from './person.js';
 import {createDj} from './dj.js';
 import {DJ} from './dj-rig.js';
 import {createCouch} from './couch.js';
+import {createBung} from './bung.js';
+import {BUNG} from './bung-rig.js';
 import {COUCH} from './couch-rig.js';
+import {DARREN,TABLE as STASHTABLE} from './darren-rig.js';
+import {createDarren} from './darren.js';
+import {createStash} from './stash.js';
+import {createSmoke} from './smoke.js';
+import {outside} from './couch-sit.js';
+import {clearCouch} from './couch-rig.js';
 import {createFollow} from './follow.js';
 import {createOtis} from './otis.js';
 import {createWay} from './otis-way.js';
@@ -35,7 +43,7 @@ import {createBeams} from './beams.js';
 import {createFloor} from './floor.js';
 import {createBend} from './bend.js';
 import {createTrail} from './trail.js';
-const UNIT=1.7/3900;
+const UNIT=1.7/3900,NEARBY=24;
 const soft=t=>t*t*t*(t*(t*6-15)+10);
 // Builds the room over the page in root. Any failure here throws, and any failure later calls onBreak: the journal underneath is never touched
 // except for being hidden while you are up, and restore() always brings it back. The caller owns the canvas and the buttons (index.js).
@@ -55,7 +63,7 @@ const programs=[],together=gl.getExtension('KHR_parallel_shader_compile'),wait=m
 const post=new MessageChannel(),queue=[];post.port1.onmessage=()=>queue.shift()?.();const breath=()=>new Promise(r=>{queue.push(r);post.port2.postMessage(0);});
 async function painted(){const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED)await breath();gl.deleteSync(s);}
 function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;'+COMMON.replace(/vec3 grain\(.*$/s,m=>t===gl.FRAGMENT_SHADER?m:'')+s);gl.compileShader(o);gl.attachShader(p,o);}gl.linkProgram(p);programs.push(p);return p;}
-async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','CHAIR','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4','filmA','filmB','filmC','from_','px','gain','stars','starC','kind_','spin','floorS','sheen','bentS','bend','trailS','tileA'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));gl.uniform1i(p.u.floorS,17);gl.uniform1i(p.u.bentS,18);gl.uniform1i(p.u.trailS,19);}
+async function linked(p){while(together&&!gl.isContextLost()&&!gl.getProgramParameter(p,together.COMPLETION_STATUS_KHR))await wait(8);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getAttachedShaders(p)?.map(o=>gl.getShaderInfoLog(o)).join()||'No program');const names=['eye','CHAIR','line','size','time','grainT','R','U','D','tanF','endT','sideT','ceilT','layer','span','deskT','woodT','deskHalf','up','flat_','foot','lie','turn_','wide','pivot','drop','pass','card','grainS','lawnS','windS','toyS','glitchS','skyT','slope','puff','poke','who','feet','lifts','bones','swing','ink','thin','faceT','fleeceT','pile','skins','perch','star','soapS','fishT','foot4','pet','drawn','page','from','pawT','uv4','filmA','filmB','filmC','from_','px','gain','stars','starC','kind_','spin','mood','floorS','sheen','bentS','bend','trailS','tileA'];p.u=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));/* and what a painter has besides, by its own name */for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name.replace('[0]','');p.u[n]??=gl.getUniformLocation(p,n);}gl.useProgram(p);['grainS','lawnS','windS','toyS','glitchS'].forEach((n,i)=>gl.uniform1i(p.u[n],5+i));gl.uniform1i(p.u.floorS,17);gl.uniform1i(p.u.bentS,18);gl.uniform1i(p.u.trailS,19);}
 const walls=program(...WALLS),grass=program(...GRASS),wood=program(...WOOD);
 // Everything has one fixed place and faces the long side, where you sit. deskSolid is the wood; things are what is on it.
 let deskSolid=[],things=[],seat={x:0,z:4,y:1.6},LEFT=0,DEEP=1,BACK=0,solidMesh=null,flatMesh=null,bookMesh=null;const TOP=DESK.h;
@@ -144,7 +152,7 @@ const GLASS=[MIRROR.low,MIRROR.arch+MIRROR.half].flatMap(y=>[-MIRROR.half,MIRROR
 function reflect(){const box=meet(extent(GLASS),pane),was=pane;if(!box||box[2]-box[0]<.004||box[3]-box[1]<.004)return;const turn=()=>{for(const v of [eye,D,R,U])v[2]=-v[2];};
  part=pane=box;only(box);turn();gl.frontFace(gl.CW);view(false);turn();gl.frontFace(gl.CCW);only(box);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);part=null;pane=was;mirror.glass(set);}
 // Otis, who follows you around. He keeps out of the furniture, the walls and the hole.
-const way=createWay({ground:floorAt,even:x=>!isBounce(x),keep:(x,z,h)=>isBounce(x)?bounce.keep(x,z,h,.3):[x,z],free:(x,z,h=0)=>!(taken.chair&&[taken.chair,taken.out].some(c=>Math.hypot(x-c.x,z-c.z)<.42))&&(h>0&&bounce.going()||open(x,floorAt(x,z)+.55+h,z))&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
+const way=createWay({ground:floorAt,even:x=>!isBounce(x),keep:(x,z,h)=>isBounce(x)?bounce.keep(x,z,h,.3):[x,z],free:(x,z,h=0)=>!(taken.chair&&[taken.chair,taken.out].some(c=>Math.hypot(x-c.x,z-c.z)<.42))&&(h>0&&bounce.going()||open(x,floorAt(x,z)+.55+h,z)&&/* he doesn't jump onto the couch or the table */outside(x,z)&&clearCouch(x,.1,z))&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
  spots(){const {R,z}=paw,front=DESK.z+DEEP/2,back=DESK.z-DEEP/2-.4,left=DESK.x-DESK.w/2-.4,right=Math.max(R+.75,DESK.x+CHAIR.x+CHAIR.r+.35),route=[{x:right,z:front+CHAIR.out},{x:DESK.x+CHAIR.x+.2,z:front+1.3}];
   return {spot:{x:R+.32,z:z-.07,yaw:-Math.PI/2},route,nodes:[...route,{x:R+.7,z:z-.07},{x:R+.45,z:back},{x:left,z:back},{x:left,z:front+.4}]};}}),pet=way.state,otis=createOtis({gl,program,ground:floorAt});
 function beside(){way.join({x:you.x,z:you.z,yaw:Math.PI/2});pet.thin=1;otis.step(0,pet,null);}
@@ -162,11 +170,13 @@ function otisToo(only=false){const at=otis.state;if(!pet.thin||!inView(at.x,at.y
 const shadow=()=>{const x=otis.state.x;if(Math.abs(x)>HALF&&!isBelow(x))otisToo(true);};
 // The person. The mirror shows all of them, also when you look through their eyes or stand so close behind that they fade.
 let ground_=false;function body(){otisToo();const much=part?whole:shown;if(much>0&&inView(you.x,.85+up,you.z,1.2))person.draw({set,time:clock},you,much,!part&&follow.within,h/(2*ty*Math.max(.3,Math.hypot(eye[0]-you.x,eye[1]-1-up,eye[2]-you.z))));}
-const far=t=>Math.hypot(t.x-eye[0],t.up-eye[2]);
-const couch=createCouch({gl,program}),dj=createDj({gl,program});let said='';
-// What the DJ says hangs over his head, and stays inside the picture; walking off ends it.
-function hush(){said='';dj.hush();if(say){say.hidden=true;say.textContent='';}}
-function bubble(){if(!say)return;if(rise<1||seated||!dj.near(you)){if(said||dj.state().on)hush();return;}if(dj.words!==said){said=dj.words;say.textContent=said;say.hidden=!said;}if(!said)return;const [x,y,z]=dj.head,a=x-eye[0],b=y+.06-eye[1],c=z-eye[2],f=Math.max(.2,a*D[0]+b*D[1]+c*D[2]),u=(a*R[0]+c*R[2])/f/tx,v=(a*U[0]+b*U[1]+c*U[2])/f/ty,W=innerWidth,H=innerHeight,w2=say.offsetWidth/2+10,h2=say.offsetHeight+10;say.style.left=Math.max(w2,Math.min(W-w2,(u*.5+.5)*W))+'px';say.style.top=Math.max(h2+8,Math.min(H-110,(.5-v*.5)*H-14))+'px';}
+const STASH=[COUCH.x+1.02,.75,COUCH.z+.1,1.35],far=t=>Math.hypot(t.x-eye[0],t.up-eye[2]);
+const couch=createCouch({gl,program}),bung=createBung({gl,program}),dj=createDj({gl,program}),darren=createDarren({gl,program}),stash=createStash({gl,program}),smoke=createSmoke({gl,program});let said='',with_=null;
+// Whom you could talk to here.
+const talker=()=>rise<1||seated?null:dj.near(you)?dj:darren.near(you)&&Math.abs(you.x)<HALF?darren:null;
+// What the DJ or Darren says hangs over his head, and stays inside the picture; walking off ends it.
+function hush(){said='';dj.hush();darren.hush();if(say){say.hidden=true;say.textContent='';}}
+function bubble(){if(!say)return;const who=talker();if(who!==with_){hush();with_=who;}if(!who)return;if(who.words!==said){said=who.words;say.textContent=said;say.hidden=!said;}if(!said)return;const [x,y,z]=who.head,a=x-eye[0],b=y+.06-eye[1],c=z-eye[2],f=Math.max(.2,a*D[0]+b*D[1]+c*D[2]),u=(a*R[0]+c*R[2])/f/tx,v=(a*U[0]+b*U[1]+c*U[2])/f/ty,W=innerWidth,H=innerHeight,w2=say.offsetWidth/2+10,h2=say.offsetHeight+10;const to=(u*.5+.5)*W,left=Math.max(w2,Math.min(W-w2,to)),most=Math.max(0,w2-36);say.style.left=left+'px';say.style.setProperty('--tail',Math.max(-most,Math.min(most,to-left))+'px');/* its point stays on whoever speaks, also at the picture's edge */say.style.top=Math.max(h2+8,Math.min(H-(table.mode==='seated'?168:110),(.5-v*.5)*H-14))+'px';}
 function draw(t){bubble();film=lookAt(cam.x,cam.z);picture(t);if(shine)glow.draw(w,h,film,lifted);}
 function picture(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Math.floor(t*9)%64;
  const dpr=Math.min(sharp,devicePixelRatio);w=Math.round((canvas.clientWidth||innerWidth)*dpr);h=Math.round((canvas.clientHeight||innerHeight)*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -195,7 +205,12 @@ function view(glass,people=true){if(people)body();
   const px=t.w*t.toy.body.edge*h/(2*ty)/Math.max(.1,Math.hypot(t.x-eye[0],TOP-eye[1],t.up-eye[2]));while(t.fine<2&&px*2**(t.fine+1)<most)t.fine++;while(t.fine&&px*2**t.fine>most*1.2)t.fine--;seen.push(t);if(t.toy.glass&&lifted>0)glazed.push(t);}
  if(inView(chair.at.x,CHAIR.h/2,chair.at.z,.8))chair.draw(set,{near:(level>2?2.8:1)*Math.hypot(eye[0]-chair.at.x,eye[1]-.8,eye[2]-chair.at.z),thick,part});
  if(inView(DJ.x+.3,.95,DJ.z,1.2))dj.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-DJ.x,eye[1]-1.2,eye[2]-DJ.z)))/(part?2:1));
- if(inView(COUCH.x,.43,COUCH.z,1.3))couch.draw({set},h/(2*ty*Math.max(.3,Math.hypot(Math.max(0,eye[0]-COUCH.x-.5),eye[1]-.45,Math.max(0,Math.abs(eye[2]-COUCH.z)-1))))/(part?2:1));
+ // Darren, his table and all he smokes with; what is seen through comes last (haze).
+ if(inView(DARREN.x+.2,.66,DARREN.z,.85))darren.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-DARREN.x,eye[1]-1,eye[2]-DARREN.z)))/(part?2:1));
+ const stash_=inView(...STASH)&&h/(2*ty*Math.max(.25,Math.hypot(Math.max(0,Math.abs(eye[0]-STASHTABLE.x)-.4),eye[1]-.45,Math.max(0,Math.abs(eye[2]-STASHTABLE.z)-.55))))/(part?2:1);if(stash_)stash.draw({set},stash_);
+ // Bung Bung before the couch: what she hides of it is then never colored.
+ if(inView(BUNG.x,BUNG.y,BUNG.z,BUNG.wide))bung.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-BUNG.x,eye[1]-BUNG.y,eye[2]-BUNG.z)))/(part?2:1));
+ if(inView(COUCH.x,.43,COUCH.z,1.5))couch.draw({set},h/(2*ty*Math.max(.3,Math.hypot(Math.max(0,eye[0]-COUCH.x-.5),eye[1]-.45,Math.max(0,Math.abs(eye[2]-COUCH.z)-1.24))))/(part?2:1));
  if(desk){set(wood);gl.uniform1i(wood.u.deskT,3);gl.uniform1i(wood.u.woodT,4);gl.uniform1f(wood.u.up,lifted);gl.uniform1f(wood.u.flat_,.02+.98*lifted);gl.bindVertexArray(solidMesh.vao);gl.drawArrays(gl.TRIANGLES,0,solidMesh.n);gl.bindVertexArray(bookMesh.vao);gl.drawArrays(gl.TRIANGLES,0,bookMesh.n);}
  if(seen.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,0);gl.enable(gl.CULL_FACE);for(const t of seen){settle(toy,t);gl.bindVertexArray(t.toy.body.vao);paint(t.toy.body,part?2:t.fine);}gl.disable(gl.CULL_FACE);}
  if(glass)mirror.frame(set);
@@ -203,6 +218,8 @@ function view(glass,people=true){if(people)body();
  // The doorways, each with what shows through it, unless you are past it yourself.
  for(const r of DOORS){if(eye[0]*r.door.side>HALF)continue;const box=meet(doorway(r.door),pane),was=pane;if(!box)continue;wall();gl.uniform1f(walls.u.layer,1);r.rim(made);pane=box;only(box);(r.through||r.draw)({...made,t:clock});pane=was;awake.add(r);if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
  lawn.draw({set,eye,D,R,U,ty,w,h,thick,coarse:!!part,pane});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ // Not in the mirror, which is far off.
+ if(!part){if(stash_)stash.glass({set,eye},stash_);if(inView(COUCH.x+1.07,1.1,COUCH.z,1.9))smoke.draw({set},clock);}
  float(0);
  if(desk){set(wood);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flatMesh.vao);gl.drawArrays(gl.TRIANGLES,0,flatMesh.n);
  // Glass last, farthest jar first: the far wall, then the near one.
@@ -216,12 +233,12 @@ const awake=new Set(),seen=[],glazed=[],PLAIN=lookAt(0,0).map(()=>0);
 const hint=()=>hintLine.classList.add('gone');
 const controls=createControls({canvas,pad,signal,you,seated:()=>seated,depth:()=>DEEP,sitDown:()=>sitDown(),act:()=>{if(!spot||spot==='hop')return false;jump();return true;},hint,keep:bounce.keep,flying:()=>isBounce(you.x)&&bounce.flying()}),leap=controls.leap;
 // Sitting is the real page. Getting up puts this room over it, exactly in place, lifts your head and takes you back a few steps.
-let seated=true,rise=1,from=null,to=null,busy=false,running=false,last=0,broken=false,frame=0,trip=0,hold=false,close=true,spot='',queued='',low=false,tick=performance.now()/1000%1000;
+let seated=true,rise=1,from=null,to=null,busy=false,running=false,last=0,broken=false,frame=0,trip=0,hold=false,close=true,spot='',chat=false,queued='',low=false,tick=performance.now()/1000%1000;
 function deskView(){return {...seat,yaw:0,pitch:-Math.PI/2};}
 // Your eyes stay on the desk while you move, and lift only at the end.
 function atDesk(p){return -Math.atan2(p.y-TOP,Math.hypot(p.x-seat.x,p.z-seat.z));}
 const pose=()=>({...cam});
-function move(sit){seated=sit;queued='';if(!sit)leap.stop();table.clear();
+function move(sit){seated=sit;queued='';if(!sit)leap.stop();table.clear();leaving=false;
  // From beyond the doorway you start back at it, or the way to the desk would lead through walls.
  if(sit&&Math.abs(you.x)>HALF-.7){const x=Math.sign(you.x)*(HALF-1.2),{z}=wayOut(you.x,you.z);Object.assign(cam,{x,y:EYE,z,yaw:Math.atan2(DESK.x-x,z-DESK.z),pitch:-.1});}cam.yaw=Math.atan2(Math.sin(cam.yaw),Math.cos(cam.yaw));from=pose();controls.reset();to=deskView();
  // Getting up ends where the walking view begins: behind the person, who stands a step from the desk.
@@ -241,15 +258,24 @@ function carried(dt){const {x,z}=you,ride=bounce.going()?bounce:below,done=ride.
  if(how.watch&&!follow.eyes){if(far_){const y=you.y,fx=you.x;Object.assign(you,{x:GATE.x-1.75,y:EYE});follow.place(dt,true,0);Object.assign(you,{x:fx,y});}follow.watch(far_?1:dt,up);}
  else if(how.there||follow.eyes)follow.place(dt,far_||quiet,up,duck);else if(!quiet)follow.watch(dt,up);return false;}
 // At the table in the dark room, or on the couch. Meanwhile you can look around; asking to walk gets them up.
-const table=createSeats(you);let calmKeys=false,swing=false,had=false;
-function atTable(dt){controls.step(dt,true);dt=Math.min(.1,dt);const quiet=still();if(table.mode==='seated'){if(!controls.walks)calmKeys=true;else if(calmKeys){getOff();}}
- const a=table.step(dt,quiet),far_=quiet&&!!a.done,{duck}=leap,wish=follow.wish();wish.facing=a.facing;if(follow.eyes)wish.look=wish.nod=0;up=air=0;/* sitting down on the couch turns your back to it: through their own eyes the view turns along, once */if(table.turn===undefined||!follow.eyes||table.mode==='out')swing=had=false;else{if(!had)swing=had=true;if(swing){const d=Math.atan2(Math.sin(table.turn-you.yaw),Math.cos(table.turn-you.yaw));you.yaw+=quiet?d:d*(1-Math.exp(-dt*4.5));if(quiet||Math.abs(d)<.03)swing=false;}}stood=[you.x,you.z];
- person.step(dt,{...you,vx:a.vx,vz:a.vz},{...wish,way:a.way,still:quiet,snap:far_,sit:a.done==='up'?null:a.sit,duck});follow.place(dt,far_||quiet,-LOWER*a.k,duck);shown=follow.thin(-LOWER*a.k,duck);
- if(a.done){busy=false;calmKeys=false;if(a.done==='up'){controls.pause();stand(0,quiet);}spot=offer();onChange();}}
-function getOff(){busy=true;spot='';table.rise();controls.pause();onChange();}
+const table=createSeats(you);let calmKeys=false,swing=false,had=false,leaving=false,crane=0,both=0,roomy=0;
+function atTable(dt){controls.step(dt,true);dt=Math.min(.1,dt);const quiet=still();if(leaving&&person.free){leaving=false;table.rise();}else if(table.mode==='seated'&&!leaving){if(!controls.walks)calmKeys=true;else if(calmKeys){getOff();}}
+ const a=table.step(dt,quiet),far_=quiet&&!!a.done,{duck}=leap,wish=follow.wish();wish.facing=a.facing;if(follow.eyes)wish.look=wish.nod=0;up=air=0;/* on the couch the view turns once to where Darren shows: beside you through their own eyes, else from the front */if(!table.look||!table.mode||table.mode==='out')swing=had=false;else{if(had!==follow.eyes+1){had=follow.eyes+1;swing=true;}if(swing){const turn=a=>Math.atan2(Math.sin(a),Math.cos(a)),{look,watch}=table,off=turn(you.yaw-watch.yaw),d=follow.eyes?turn(look.yaw+(innerWidth<innerHeight?.2:0)-you.yaw):Math.max(-watch.far,Math.min(watch.far,off))-off,up_=(follow.eyes?look.pitch:Math.max(watch.low,Math.min(watch.high,you.pitch)))-you.pitch,k=quiet?1:1-Math.exp(-dt*3.2);you.yaw+=d*k;you.pitch+=up_*k;if(quiet||Math.abs(d)+Math.abs(up_)<.03)swing=false;}}stood=[you.x,you.z];
+ person.step(dt,{...you,vx:a.vx,vz:a.vz},{...wish,way:a.way,still:quiet,snap:far_,sit:a.done==='up'?null:a.sit,duck,smoke:!table.couch||table.mode!=='seated'?'':darren.words?'wait':'go'});follow.place(dt,far_||quiet,-LOWER*a.k,duck);
+ /* their eyes go along when they lean to the ashtray */crane+=(+follow.eyes-crane)*(1-Math.exp(-dt*9));if(crane>.01&&person.crane)peer(crane);
+ both+=((table.couch&&table.mode!=='out'&&!follow.eyes?a.k:0)-both)*(quiet?1:1-Math.exp(-dt*3));if(both>.002)widen(both);else roomy=0;shown=follow.thin(-LOWER*a.k,duck);
+ if(a.done){busy=false;calmKeys=false;if(a.done==='seated'&&table.couch){with_=darren;darren.greet();}if(a.done==='up'){controls.pause();stand(0,quiet);}spot=offer();onChange();}}
+// Whatever is in their hand goes back first.
+function getOff(){busy=true;spot='';leaving=true;person.leave();controls.pause();onChange();}
+function peer(k){const [x,y]=person.crane;cam.x+=Math.sin(person.yaw)*x*k;cam.z-=Math.cos(person.yaw)*x*k;cam.y+=y*k;}
+// From outside the picture takes in both of them: to the middle of the couch and further back, as far as nothing is in the way.
+function widen(k){const cp=Math.cos(cam.pitch),far=innerWidth<innerHeight?1.5:.45,to=[-Math.sin(cam.yaw)*cp*far,-Math.sin(cam.pitch)*far-.3,(DARREN.z-you.z)*.5+Math.cos(cam.yaw)*cp*far];let t=0;while(t<1&&open(cam.x+to[0]*(t+.05),cam.y+to[1]*(t+.05),cam.z+to[2]*(t+.05)))t+=.05;roomy=Math.min(t,roomy+.03);cam.x+=to[0]*k*roomy;cam.y+=to[1]*k*roomy;cam.z+=to[2]*k*roomy;}
+const away={};
+// Darren, his table and the smoke go on while you are anywhere near.
+function life(dt){dt=Math.min(.1,dt);if(rise<1&&seated)person.putBack(dt);if(Math.hypot(you.x-DARREN.x,you.z-DARREN.z)>NEARBY)return;const quiet=still();darren.step(dt,you,quiet,table.couch&&table.mode==='seated');/* so close that they are not drawn: nor is what they hold */const mine=person.smoking;away.joint=!shown&&!follow.within&&rise===1&&person.state().smoke.held?{...mine.joint,p:[mine.joint.p[0],-9,mine.joint.p[2]]}:mine.joint;stash.step(dt,darren,Object.assign(away,{mouth:mine.mouth,aim:mine.aim,exhale:mine.exhale}),quiet);smoke.step(dt,{darren,you:person.smoking},quiet);}
 const gone=mine=>mine!==trip;
 // Shows the journal again at once, whatever was going on up here.
-function restore(){trip++;queued='';low=false;raised=0;hush();trail.clear();way.home();table.clear();chair.slide(0,DEEP);below.stop();bounce.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}
+function restore(){trip++;queued='';low=false;raised=0;hush();trail.clear();way.home();table.clear();leaving=false;with_=null;person.putBack();chair.slide(0,DEEP);below.stop();bounce.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}
 function fail(error){if(broken)return;broken=true;restore();onBreak(error);}
 async function getUp(){if(busy||!seated||broken)return;busy=true;const mine=++trip;root.inert=true;onChange();try{
  if(scene.controller.state!=='closed'){await scene.close();for(let i=0;i<30&&scene.controller.state!=='closed'&&!gone(mine);i++)await wait(60);}
@@ -262,15 +288,15 @@ function sitDown(){if(busy||seated||broken)return;busy=true;move(true);onChange(
 // Jump into the hole, or take the door back to the desk: only when asked, and only right beside it.
 function jump(){if(busy||seated||broken||!spot||spot==='hop')return;
  // In the air you come down first; if it is still in reach then, it happens.
- if(leap.high&&spot!=='talk'){queued=spot;return;}queued='';if(spot==='stand'){getOff();return;}if(spot==='talk'){dj.talk();return;}busy=true;if(spot==='sit'){spot='';controls.pause();table.sit();onChange();return;}if(spot==='portal')bounce.go(false,still());else below.go(spot,still());spot='';controls.pause();onChange();}
+ if(leap.high&&spot!=='talk'){queued=spot;return;}queued='';if(spot==='stand'){getOff();return;}if(spot==='talk'){talker()?.talk();return;}busy=true;if(spot==='sit'){spot='';controls.pause();table.sit();onChange();return;}if(spot==='portal')bounce.go(false,still());else below.go(spot,still());spot='';controls.pause();onChange();}
 async function arrived(){const mine=trip;if(!seated){busy=false;onChange();return;}
  root.style.visibility='';await wait(30);if(gone(mine))return;canvas.classList.remove('shown');await wait(calm?20:320);if(!gone(mine))restore();}
 // What a press would do from here. hop: Space is for bouncing.
-const offer=()=>table.mode==='seated'?'stand':isBounce(you.x)?'hop':table.near()>=0?'sit':bounce.spot()||below.spot()||(dj.near(you)?'talk':'');
+const offer=()=>table.mode==='seated'?table.couch?'talk':'stand':isBounce(you.x)?'hop':table.near()>=0?'sit':bounce.spot()||below.spot()||(talker()?'talk':'');
 const near=()=>Math.hypot(Math.max(0,Math.abs(you.x-DESK.x)-DESK.w/2),Math.max(0,Math.abs(you.z-DESK.z)-DEEP/2))<1;
 // How high you are jumping: in the giant bounce house, and on the way in and out of it. Otis jumps along.
 const hop=()=>bounce.going()?Math.max(0,you.y-EYE):isBounce(you.x)?bounce.over():leap.high;
-function walk(dt){const sway=go(dt);tread(Math.min(.1,dt));if(pet.mode!=='desk'){const t=Math.min(.1,dt);const f=below.fall();if(f)way.fall(t,you,f,you.y-EYE);else way.step(t,you,hop(),table.wait,table.nodes);cat(t);}return sway;}
+function walk(dt){const sway=go(dt);bung.step(Math.min(.1,dt),{x:you.x,y:table.mode==='seated'?1.15:1.5,z:you.z},still());tread(Math.min(.1,dt));life(dt);if(pet.mode!=='desk'){const t=Math.min(.1,dt);const f=below.fall();if(f)way.fall(t,you,f,you.y-EYE);else way.step(t,you,hop(),table.wait,table.nodes);cat(t);}return sway;}
 // The path through the grass. Nobody leaves one in the air, on the way down the hole, or at the desk.
 function tread(dt){const up_=rise<1||seated||below.going()||bounce.going();if(!isBelow(you.x)&&Math.abs(you.x)>HALF+4){trail.clear();return;}trail.step(dt,still(),you,{you:{x:you.x,z:you.z,wide:.4,much:up_?0:1-air},pet:{x:pet.x,z:pet.z,wide:.24,much:up_||pet.mode==='desk'?0:.75*pet.thin*(1-pet.air)}});}
 function go(dt){
@@ -285,7 +311,7 @@ function go(dt){
  if(seated)return 0;
  if(below.going()||bounce.going()){const there=carried(dt);shown=follow.thin(up);if(there){busy=false;close=near();spot=offer();onChange();}return 0;}
  if(table.mode){atTable(dt);return 0;}
- if(near()!==close){close=!close;onChange();}const {x,z}=you,sway=controls.step(dt),t=Math.min(.1,dt);/* a floor that gives comes up again while you are off it */you.push=person.push*(1-leap.air)-.8*leap.air;below.move(t,still());below.climb(dt);if(isBounce(you.x)&&bounce.move(t,leap,still())){busy=true;spot='';bounce.go(true,still());controls.pause();onChange();return 0;}const at=offer();if(at!==spot||leap.low!==low){spot=at;low=leap.low;onChange();}if(queued&&!leap.high){const mine=queued;queued='';if(mine===spot){jump();return 0;}}
+ if(near()!==close){close=!close;onChange();}const {x,z}=you,sway=controls.step(dt),t=Math.min(.1,dt);/* a floor that gives comes up again while you are off it */you.push=person.push*(1-leap.air)-.8*leap.air;below.move(t,still());below.climb(dt);if(isBounce(you.x)&&bounce.move(t,leap,still())){busy=true;spot='';bounce.go(true,still());controls.pause();onChange();return 0;}const at=offer(),too=at==='sit'&&!!talker();if(at!==spot||leap.low!==low||too!==chat){spot=at;low=leap.low;chat=too;onChange();}if(queued&&!leap.high){const mine=queued;queued='';if(mine===spot){jump();return 0;}}
  {const at=roomAt(you.x,you.z);sleep(t,made,r=>r===at||awake.has(r)||!!at.keeps?.includes(r.id));}dj.step(t,you,still());stand(t,false,Math.hypot(you.x-x,you.z-z));shown=follow.thin(sight,leap.duck);return sway;}
 // Pictures are unpacked beside the page and handed over one at a time.
 const load=async(src,unit,wrap,art)=>{const i=await createImageBitmap(await (await got(src)).blob(),{premultiplyAlpha:art?'premultiply':'none'});gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texStorage2D(gl.TEXTURE_2D,art?4:Math.floor(Math.log2(Math.max(i.width,i.height)))+1,gl.RGBA8,i.width,i.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);i.close();if(art)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);await breath();};
@@ -303,7 +329,7 @@ function start(){if(running)return;running=true;last=0;let [ox,oz]=[cam.x,cam.z]
 canvas.addEventListener('webglcontextlost',()=>fail(Error('The room lost its picture')),{signal});
 // Going back to another entry in the browser belongs to the journal, so it is shown at once.
 addEventListener('popstate',()=>{if(busy||!seated)restore();},{signal});
-const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),bath.load({got,url:FILES.tiles,cats:FILES.cats}),castle.load({got,url:FILES.bunny}),person.load({got,url:FILES.person,art:FILES.face}),dj.load({got,url:FILES.dj,art:FILES.djArt}),couch.load({got,url:FILES.couch}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
+const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),bath.load({got,url:FILES.tiles,cats:FILES.cats}),castle.load({got,url:FILES.bunny}),person.load({got,url:FILES.person,art:FILES.face}),dj.load({got,url:FILES.dj,art:FILES.djArt}),couch.load({got,url:FILES.couch}),bung.load({got,url:FILES.bung}),darren.load({got,url:FILES.darren,art:FILES.darrenArt}),stash.load({got,url:FILES.stash,art:FILES.stashArt}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
 gl.activeTexture(gl.TEXTURE4);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);{const n=new Uint8Array(256*256*4);for(let i=0;i<n.length;i+=4){n[i]=rnd()*256;n[i+1]=rnd()*256;n[i+2]=rnd()*256;n[i+3]=(rnd()+rnd())*127.99;}gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,n);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);}
 await castle.paint(quad);await soap.paint(quad);for(const p of programs)await linked(p);if(gl.isContextLost())throw Error('No picture');
 // Try the way up out of sight, and pick the finest picture this device draws in time. It also readies everything, so the first step doesn't stall.
@@ -314,7 +340,7 @@ await castle.paint(quad);await soap.paint(quad);for(const p of programs)await li
  // Ordinary places decide, not the dearest one; judging while you walk looks after that. Without a graphics chip there is no time to give away, so there it is the dearest.
  const cost=async goal=>{const all=[];for(const p of PLACES)all.push(await time(()=>go(p),3,goal));return all.sort((a,b)=>b-a)[software?0:1];};
  // Every room is drawn once, which readies it.
- const visit=([x,z])=>{lifted=shown=whole=1;const left=x<-HALF;Object.assign(cam,{x,y:EYE,z,yaw:left?-Math.PI/2:Math.PI/2,pitch:0});Object.assign(you,{x:left?x-2:x+2,z});person.step(0,you,{snap:true});beside();};
+ const visit=([x,z,yaw=x<-HALF?-Math.PI/2:Math.PI/2])=>{lifted=shown=whole=1;const left=x<-HALF;Object.assign(cam,{x,y:EYE,z,yaw,pitch:0});Object.assign(you,{x:left?x-2:x+2,z});person.step(0,you,{snap:true});beside();};
  shine=true;for(const r of ROOMS)for(const at of r.warm){visit(at);draw(0);await painted();}shine=false;
  // The page goes on drawing meanwhile, so what is measured already holds the window's own share.
  const measured=async(n,goal)=>{use(n);return cost(goal);},found=software?{target:Math.max(pace,8.3),...await seek(measured,Math.max(pace,8.3)*SHARE)}:await choose(measured,pace),goal=found.target*SHARE;use(found.level);
@@ -327,7 +353,7 @@ await castle.paint(quad);await soap.paint(quad);for(const p of programs)await li
  Object.assign(cam,deskView());way.there();for(const l of [0,.1,.3]){lifted=l;cat(0);draw(0);await painted();}
  counting=false;way.home();lifted=shown=whole=0;}
 let later;addEventListener('resize',()=>{clearTimeout(later);later=setTimeout(()=>{if(canvas.hidden||seated||broken)return;try{measure(root);}catch(error){fail(error);}},350);},{signal});
-const state=()=>({eyes:follow.eyes,sat:table.mode,shown,far:follow.far,seated,busy,rise,lifted,running,near:close,spot,duck:leap.duck,high:leap.high,low:leap.low,thick,sharp,level,pace,glow:shine});
+const state=()=>({eyes:follow.eyes,sat:table.mode,shown,far:follow.far,seated,busy,rise,lifted,running,near:close,spot,chat:chat&&spot==='sit',duck:leap.duck,high:leap.high,low:leap.low,thick,sharp,level,pace,glow:shine});
 const size=()=>({w:DESK.w,d:DEEP});
 const list=()=>things.map(t=>({n:t.n,x:t.x,z:t.up??t.z,w:t.w,h:t.h,a:t.a}));
-return {getUp,sitDown,jump,state,size,list,you,cam,person:person.state,otis:pet,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,use(n){use(n);quality.force({level});},shine(on){shine=on;quality.force({glow:on});},castle:castle.moves,below:below.moves,bounce:bounce.state,bubbles:soap.state,table:table.state,rooms:ROOMS,hop:leap.space,ground,hold(on){hold=on;}};}
+/* chat: Space sits you down here, but there is also someone to talk to. T talks wherever anyone is near, sitting or standing. */return {getUp,sitDown,jump,talk(){if(!busy&&!broken)talker()?.talk();},rise(){if(!busy&&table.mode==='seated')getOff();},state,size,list,you,cam,person:person.state,otis:pet,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,use(n){use(n);quality.force({level});},shine(on){shine=on;quality.force({glow:on});},castle:castle.moves,below:below.moves,bounce:bounce.state,bubbles:soap.state,table:table.state,smoking:person.smoking,darren,rooms:ROOMS,hop:leap.space,ground,hold(on){hold=on;}};}

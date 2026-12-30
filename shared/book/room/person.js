@@ -6,6 +6,8 @@ import {HALF,DOOR,DESK,BATHZ} from './shaders.js';
 import {END} from './exit.js';
 import {LAMPS,shineStars} from './lamps.js';
 import {SOFT2,UNITS,samplers} from './bake.js';
+import {JOINTREST} from './darren-rig.js';
+import {createJoint,hold,frame,cross} from './joint.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 // Seen through a doorway, nothing of a body shows beside it. at: the point, eye: where you look from.
 export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-(at.z>18.&&at.x<60.?${f(BATHZ)}:${f(DOOR.z)}))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
@@ -31,6 +33,8 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  float turn=mix(smoothstep(-.55,.35,s),smoothstep(-.7,.5,n.y*.5+dot(n,normalize(vec3(-.4,.2,.6)))),max(inside_,below));vec3 l=mix(day,night,inside_)*mix(shadow*.75+.25,vec3(1),.45+.55*turn)*hollow;
  // The colored lamps of the room, on top; the room's own even light steps back a little for them, so nothing burns out.
  vec3 hue_=lampsOn(at,n,inside_*(1.-bath),soap,below)*mix(.35,1.,dim);l=l*(1.-.45*min(1.,max(hue_.r,max(hue_.g,hue_.b))))+hue_*1.05;`;
+// The same light for what never leaves the endless room's left side: the hill, the bathtub room and the colored lamps are always nothing there, so they are left out.
+export const indoors=light=>[[/float below=[^;]*?\),soap/,'float below=0.,soap'],[/float bath=[^;]*;/,'float bath=0.;'],[/ \{vec2 tub_=.*\n/,''],[/lampsOn\([^)]*\(1\.-bath\)[^)]*\)/,'vec3(0)']].reduce((s,[a,b])=>{if(!a.test(s))throw Error('indoors: '+a);return s.replace(a,b);},light);
 // Where the eyes are, standing: as high as the author's own, in these boots.
 export const LOOK=[0,1.495,.1];
 // How far the eyes come down in a full crouch.
@@ -111,6 +115,9 @@ export const mul=(a,b)=>{const o=Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j+
 export const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return [1,0,0,0,c,-s,0,s,c];},ry=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,0,s,0,1,0,-s,0,c];},rz=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,-s,0,s,c,0,0,0,1];},add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],size=a=>Math.hypot(a[0],a[1],a[2]);
 // The smallest turn that takes direction a to b.
 export function aim(a,b){const la=size(a),lb=size(b),x=a.map(n=>n/la),y=b.map(n=>n/lb),v=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],c=x[0]*y[0]+x[1]*y[1]+x[2]*y[2],k=1/(1+c);return [v[0]*v[0]*k+c,v[0]*v[1]*k-v[2],v[0]*v[2]*k+v[1],v[1]*v[0]*k+v[2],v[1]*v[1]*k+c,v[1]*v[2]*k-v[0],v[2]*v[0]*k-v[1],v[2]*v[1]*k+v[0],v[2]*v[2]*k+c];}
+// Smoking along: where the lips meet, how far they lean to the ashtray and reach with that shoulder, how the joint lies between the lips and the fingers there; and the arm as it is modelled.
+const LIPS=[0,1.4235,.1115],LEAN=1.23,SWING=.62,LIPTO=[-.16,-.10,1],LIPD=[.72,.62,.1],unit=a=>{const l=size(a);return a.map(n=>n/l);},whole=(a,b)=>[0,1,2].flatMap(i=>[0,1,2].map(j=>b[0][i]*a[0][j]+b[1][i]*a[1][j]+b[2][i]*a[2][j]));
+const ARM=(()=>{const J=JOINTS,a=sub(J.foreR,J.armR),b=sub(J.handR,J.foreR),d=unit(b),out=cross(d,[0,0,1]);return {a:size(a),b:size(b),upper:frame(a,[-1,0,0]),fore:frame(b,[-1,0,0]),hand:frame(out,d)};})();
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x);},angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const J=JOINTS,THIGH=size(sub(J.shinL,J.thighL)),SHIN=size(sub(J.footL,J.shinL)),REACH=(THIGH+SHIN)*.994,BALL=.088,HEEL=-.055,
  // Sitting: how high the hips are, where the wrists rest from there (to the side, up, forward), and how far the palms turn down.
@@ -137,11 +144,14 @@ export async function mold(gl,got,url){const packed=await got(url),raw=await new
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());every.set(ix);every.set(few,t);every.set(least,t+few.length);every.set(mid,t+few.length+least.length);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,every,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,t,few:few.length,every:t+few.length+least.length,mid:mid.length,head};}
 // tools: gl and the helpers from room.js. floorAt(x,z) says how high the ground is there.
 export function createPerson({gl,program,floorAt}){const paint=program(...PERSON),inked=program(...INKED),M=new Float32Array(BONES.length*12);let mesh=null,face=null;
+ const puff=createJoint(),smoking={joint:{m:[...aim([0,1,0],JOINTREST.to)],p:[...JOINTREST.p],ember:.14},mouth:[0,LIPS[1],0],aim:[0,0,1],exhale:0};let laid=1;
  const s={yaw:0,phase:0,go:0,run:0,clock:0,look:0,nod:0,push:0,low:0,tail:null,tv:[0,0,0],swing:[0,0,0],feet:[],eyes:[0,LOOK[1],0],turn:0,hill:false,stride:null,aloft:0,give:0,/* the way they go (it swings round, so feet don't leap), the speed their weight still has, and how the body leans because of it: forward, to their left */way:[0,-1],late:[0,0],tilt:[[0,0],[0,0]],turning:[0,0]};
  // Other steps while someone walks (as they crouch): only while at most one foot is down, and so that this foot stays exactly where it is.
  function restride(want,share){const now=s.stride,d=now.down,p=[s.phase,(s.phase+.5)%1],held=p.map((n,i)=>n<d?i:-1).filter(i=>i>=0);if(held.length>1)return;
   for(const q of [share,share/2,share/4]){const long=mix(now.long,want.long,q),down=mix(now.down,want.down,q);if(!held.length){if(p.every(n=>n>=down)){s.stride={long,down};return;}continue;}
    const i=held[0],at=down/2-(d/2-p[i])*now.long/long;if(at<0||at>=down||(at+.5)%1<down)continue;s.phase=(at+i*.5)%1;s.stride={long,down};return;}}
+ // The joint as it lies in the ashtray, or on its way back there by itself (k).
+ function lay(k=1){const {joint}=smoking,to=k<1?unit(put(joint.m,[0,1,0]).map((n,i)=>mix(n,JOINTREST.to[i],k))):JOINTREST.to;joint.p=joint.p.map((n,i)=>mix(n,JOINTREST.p[i],k));joint.m=aim([0,1,0],to);joint.ember=mix(joint.ember,.14,k);smoking.exhale=0;}
  // Everything about the body for this moment, straight from s; nothing here remembers anything.
  function pose(you,vx,vz,calm,up=null,air=0,sit=null,duck=0){const low_=sit?sit.k:0;const fast=Math.hypot(vx,vz),{long,down}=s.stride||gait(fast,s.hill),phi=Math.PI-s.yaw,C=Math.cos(phi),S=Math.sin(phi),toBody=(x,z)=>[x*C-z*S,x*S+z*C],go=(calm?0:s.go)*(1-air),run=s.run*go,[dx,dz]=toBody(s.way[0],s.way[1]),a=down*long/2,t=s.clock,idle=calm?0:1-go;
   // up: how high they are on the hill, or in the air, smoothed; on the level it is simply the floor.
@@ -172,12 +182,12 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   if(sit)top=mix(top,base+(sit.high||SEAT)+idle*.002*Math.sin(t*1.5),low_);
   // Crouching: hips down and back over the feet, but never so low that a leg folds into itself. In the air that draws the knees up.
   const tall=top,back=-BACK*(1-.3*go)*duck;if(duck){let low=Math.min(top,base+SQUAT+.05*go+.1*air);for(const o of feet){const flat=Math.hypot(o.at[0]-J['thigh'+o.k][0],o.at[2]-back);low=Math.max(low,o.at[1]+Math.sqrt(Math.max(0,FOLD*FOLD-flat*flat)));}top=mix(top,Math.min(top,low),duck);}
-  const breath=idle*Math.sin(t*1.5),lean=go*mix(.06,.2,run)*mix(-.4,1,ease(-.6,.2,dz))+lf+.75*Math.sin(Math.PI*low_)-.03*low_+BOW*duck,B={};
+  const bow=puff.busy?puff.sway():0,sigh=puff.busy?puff.back:0,breath=idle*Math.sin(t*1.5),lean=go*mix(.06,.2,run)*mix(-.4,1,ease(-.6,.2,dz))+lf+.75*Math.sin(Math.PI*low_)-.03*low_+BOW*duck+LEAN*bow,B={};
   const place=(n,turn,from=PARENT[n])=>{const o=B[from];B[n]={m:mul(o.m,turn),at:add(o.at,put(o.m,sub(J[n],J[from])))};};
   const after=go*mix(.17,.25,run)*Math.cos(wave-.45),nod_=go*mix(.022,.03,run)*Math.cos(2*mid-.9);
   B.pelvis={m:mul(rz(-roll-ls*.3),mul(ry(-twist),rx(lean*.4))),at:[sway+ls*.22,top,back+lf*.22]};
-  place('spine',mul(rz(roll*.8-ls*.4),mul(ry(twist*.95),rx(lean*.35-.01*breath))));place('chest',mul(rz(roll*.65+idle*-.02-ls*.3),mul(ry(after),rx(lean*.25-.02*breath-nod_))));
-  place('neck',mul(ry(s.look*.4-after*.45),rx(-lean*.4+s.nod*.35+.03*idle+nod_*.6)));place('head',mul(mul(ry(s.look*.6-after*.4),rx(-lean*.5+s.nod*.65+.012*breath+nod_)),rz(idle*.075-roll*go*.45+ls*.7)));
+  place('spine',mul(rz(roll*.8-ls*.4),mul(ry(twist*.95),rx(lean*.35-.01*breath))));place('chest',mul(rz(roll*.65+idle*-.02-ls*.3),mul(ry(after+SWING*bow),rx(lean*.25-.02*breath-nod_))));
+  place('neck',mul(ry(s.look*.4-after*.45-SWING*.5*bow),rx(-lean*.4+s.nod*.35+.03*idle+nod_*.6-.1*sigh)));place('head',mul(mul(ry(s.look*.6-after*.4),rx(-lean*.5+s.nod*.65+.012*breath+nod_+.3*bow-.12*sigh)),rz(idle*.075-roll*go*.45+ls*.7)));
   // The arms fly out in the bounce house and in a long fall, half as far in a small jump.
   const wings=air&&you.x<200?mix(.55,1.05,ease(.6,1.3,Math.abs(base-groundAt(0,0)))):1.05;
   // Each arm swings from the shoulder; the elbow follows a moment later and the hand after that. In front the elbow closes and the hand comes in, behind it opens. The right one does a little less.
@@ -189,20 +199,30 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   if(low_)for(const [k,g] of [['L',1],['R',-1]]){const S_=B['arm'+k].at,E=B['fore'+k].at,W=B['hand'+k].at,A1=size(sub(E,S_)),A2=size(sub(W,E)),q=ease(.15,1,low_),goal=[g*LAP[0],top+LAP[1]+.002*breath,LAP[2]],want=W.map((n,j)=>mix(n,goal[j],q)),to=sub(want,S_),l=Math.min((A1+A2)*.995,size(to)),d=to.map(n=>n/size(to)),c=clamp((A1*A1+l*l-A2*A2)/(2*A1*l),-1,1),was=sub(E,S_),out=[g*.75,-.1,-.8];
    let ax=was.map((n,j)=>mix(n/A1,out[j],q));const dd=ax[0]*d[0]+ax[1]*d[1]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax)||1,sn=Math.sqrt(1-c*c),elbow=add(S_,d.map((n,j)=>(n*c+ax[j]/la*sn)*A1)),wrist=add(S_,d.map(n=>n*l)),fore=mul(aim(sub(W,E),sub(wrist,elbow)),B['fore'+k].m),R_=J['hand'+k],tip=sub(R_,J['fore'+k]),hand=mul(fore,ry(g*TWIST*q)),now=put(hand,tip),flat=[-g*.045,-.03,.21];
    B['arm'+k]={m:mul(aim(was,sub(elbow,S_)),B['arm'+k].m),at:S_};B['fore'+k]={m:mul(fore,ry(g*TWIST*.45*q)),at:elbow};B['hand'+k]={m:mul(aim(now,now.map((n,j)=>mix(n,flat[j],q))),hand),at:wrist};}
+  // The arm that smokes: from its lap to the ashtray and to the lips, always bent so that two fingers hold the joint.
+  if(puff.busy){const body=p=>{const [x,z]=toBody(p[0]-you.x,p[2]-you.z);return [x,p[1],z];},[tx_,tz_]=toBody(JOINTREST.to[0],JOINTREST.to[2]),lip=add(B.head.at,put(B.head.m,sub(LIPS,J.head))),now=puff.place({tray:{p:body(JOINTREST.p),to:[tx_,JOINTREST.to[1],tz_],d:[.35,-.52,.78]},lips:{p:lip,to:put(B.head.m,LIPTO),d:put(B.head.m,LIPD)}}),
+   {h,w}=hold(now),S_=B.armR.at,to=sub(w,S_),l=clamp(size(to),.12,(ARM.a+ARM.b)*.998),d=unit(to),pole=[-.42,-.9,-.2],along=pole[0]*d[0]+pole[1]*d[1]+pole[2]*d[2],ax=unit(pole.map((n,j)=>n-along*d[j])),c=clamp((ARM.a**2+l*l-ARM.b**2)/(2*ARM.a*l),-1,1),sn=Math.sqrt(1-c*c),E=d.map((n,j)=>(n*c+ax[j]*sn)*ARM.a),F=sub(d.map(n=>n*l),E),n=unit(cross(E,F)),much=puff.w;
+   // Between the lap and this, each piece turns on its own; the wrist and the elbow follow from that.
+   const part=(k,m,at)=>{const o=B[k+'R'].m,a=o.map((v,j)=>mix(v,m[j],much)),x=unit([a[0],a[3],a[6]]),y=[a[1],a[4],a[7]],dot=x[0]*y[0]+x[1]*y[1]+x[2]*y[2],Y_=unit(y.map((v,j)=>v-x[j]*dot)),z=cross(x,Y_);B[k+'R']={m:[x[0],Y_[0],z[0],x[1],Y_[1],z[1],x[2],Y_[2],z[2]],at};},end=(k,next)=>add(B[k+'R'].at,put(B[k+'R'].m,sub(J[next+'R'],J[k+'R'])));
+   s.short=Math.max(0,size(to)-l);s.elbow=add(S_,E);part('arm',whole(ARM.upper,frame(E,n)),S_);part('fore',whole(ARM.fore,frame(F,add(n,h[0]))),end('arm','fore'));part('hand',whole(ARM.hand,h),end('fore','hand'));}
   for(const [i,o] of feet.entries()){const {k}=o,hip=add(B.pelvis.at,put(B.pelvis.m,sub(J['thigh'+k],J.pelvis))),to=sub(o.at,hip),l=Math.min(REACH,Math.max(.2,size(to))),d=to.map(n=>n/size(to)),bend=Math.acos(clamp((THIGH*THIGH+l*l-SHIN*SHIN)/(2*THIGH*l),-1,1)),kn=(i?-1:1)*(.1*idle+.03+.3*duck);
    // Knees go forward, a touch outward.
    let ax=[kn,0,1];const dd=ax[0]*d[0]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax),knee=add(hip,d.map((n,j)=>(n*Math.cos(bend)+ax[j]/la*Math.sin(bend))*THIGH)),ankle=add(hip,d.map(n=>n*l)),T=aim(sub(J['shin'+k],J['thigh'+k]),sub(knee,hip)),H=aim(sub(J['foot'+k],J['shin'+k]),sub(ankle,knee)),yaw=ry(-o.out);
    B['thigh'+k]={m:mul(T,ry(-o.out*.5)),at:hip};B['shin'+k]={m:mul(H,yaw),at:knee};B['foot'+k]={m:mul(yaw,rx(o.tip)),at:ankle};}
   const Y=ry(phi),world=p=>add([you.x,0,you.z],put(Y,p));
   BONES.forEach((n,i)=>{const {m,at}=B[n],r=mul(Y,m),o=sub(world(at),put(r,J[n]));for(let j=0;j<3;j++){M[i*12+j*4]=r[j*3];M[i*12+j*4+1]=r[j*3+1];M[i*12+j*4+2]=r[j*3+2];M[i*12+j*4+3]=o[j];}});
-  s.head=world(add(B.head.at,put(B.head.m,[0,.1,0])));s.top=top;s.tall=tall;s.base=base;s.feet=feet.map((o,i)=>{const w=world(o.touch);return {x:w[0],y:w[1],z:w[2],ground:o.g,down:o.hold&&air<.02,ankle:world(B['foot'+o.k].at),want:world(o.at)};});}
+  s.head=world(add(B.head.at,put(B.head.m,[0,.1,0])));if(!bow)s.upright=B.head.at;s.crane=bow&&s.upright?[B.head.at[2]-s.upright[2],B.head.at[1]-s.upright[1]]:null;
+  {const {joint}=smoking;smoking.mouth=world(add(B.head.at,put(B.head.m,sub(LIPS,J.head))));smoking.aim=put(Y,put(B.head.m,[0,-.06,.998]));smoking.exhale=puff.busy?puff.exhale:0;
+   // In the hand it goes where the hand goes; let go, it lies still.
+   if(puff.held){const h=B.handR,x=put(h.m,ARM.hand[0]),y=put(h.m,ARM.hand[1]),z=put(h.m,ARM.hand[2]),w=hold.grip;joint.p=world(h.at.map((n,j)=>n+x[j]*w[0]+y[j]*w[1]+z[j]*w[2]));joint.m=aim([0,1,0],put(Y,x));joint.ember=puff.ember;laid=0;}
+   else if(!laid){laid=1;lay();}else joint.ember=.14;}s.top=top;s.tall=tall;s.base=base;s.feet=feet.map((o,i)=>{const w=world(o.touch);return {x:w[0],y:w[1],z:w[2],ground:o.g,down:o.hold&&air<.02,ankle:world(B['foot'+o.k].at),want:world(o.at)};});}
  return {
   async load({got,url,art}){const {vao,t,few,every,mid,head}=await mold(gl,got,url);
    const i=await createImageBitmap(await (await got(art)).blob(),{premultiplyAlpha:'none'});face=gl.createTexture();gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,face);gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,i.width,i.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);i.close();gl.generateMipmap(gl.TEXTURE_2D);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);
    const body=l=>l.find(p=>p[0]==='body')[1];mesh={vao,near:{from:0,end:t,body:body(head.parts)},far:{from:t,end:t+few,body:t+body(head.far.parts)},tiny:{from:t+few,end:every,body:t+few+body(head.tiny.parts)},mid:{from:every,end:every+mid,body:every+body(head.mid.parts)}};},
   // up: how high their feet are, null for the floor. air: how much they are off the ground; it has to be 0 whenever a foot can touch it. duck: 0 to 1.
   // One step in time. way: how far you really came. facing: which way to turn, or null to stay. look, nod: where the head turns, from the body.
-  step(dt,you,{way=0,facing=null,look=0,nod=0,still=false,snap=false,up=null,air=0,sit=null,duck=0}){if(sit)duck=0;const vx=you.vx,vz=you.vz,fast=Math.hypot(vx,vz),k=r=>snap?1:1-Math.exp(-dt*r);
+  step(dt,you,{way=0,facing=null,look=0,nod=0,still=false,snap=false,up=null,air=0,sit=null,duck=0,smoke=''}){if(sit)duck=0;if(still||!sit)puff.rest();else puff.step(dt,!!smoke,smoke==='go');const vx=you.vx,vz=you.vz,fast=Math.hypot(vx,vz),k=r=>snap?1:1-Math.exp(-dt*r);
    if(facing===null)s.turning[1]=0;else{const d=angle(facing-s.yaw);if(still||snap){s.yaw=angle(facing);s.turning[1]=0;}else{s.turning[0]=-d;s.yaw=angle(facing+spring(s.turning,0,.085,dt));}}
    // The way they go turns quickly but not at once, so that turning back brings the feet round under them. Standing, it stays what it was.
    if(fast>.05){const q=snap||still||s.go<.05?1:k(26);s.way[0]+=(vx/fast-s.way[0])*q;s.way[1]+=(vz/fast-s.way[1])*q;}
@@ -221,7 +241,11 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
    pose(you,vx,vz,false,up,air,sit,duck);
    // Hair is pulled along behind the head like a weight on a soft spring.
    if(!s.tail||size(sub(s.tail,s.head))>.6||snap){s.tail=[...s.head];s.tv=[vx,0,vz];}const v=[vx,0,vz];for(let n=0;n<3;n++){const h=dt/3;for(let j=0;j<3;j++){s.tv[j]+=((s.head[j]-s.tail[j])*95+(v[j]*.68-s.tv[j])*9)*h;s.tail[j]+=s.tv[j]*h;}}const o=sub(s.tail,s.head),l=size(o),g=l>.15?.15/l:1;s.swing=o.map((n,j)=>n*g*(j===1?.7:1));},
-  state:()=>({yaw:s.yaw,phase:s.phase,go:s.go,run:s.run,clock:s.clock,swing:[...s.swing],feet:s.feet,head:s.head,hips:s.top}),
+  state:()=>({yaw:s.yaw,phase:s.phase,go:s.go,run:s.run,clock:s.clock,swing:[...s.swing],feet:s.feet,head:s.head,hips:s.top,smoke:{busy:puff.busy,held:puff.held,w:puff.w,short:s.short||0,elbow:s.elbow}}),
+  // The joint, their breath: what stash.js and smoke.js draw. leave: they want to get up; free: nothing in their hand (any more). putBack: it goes back by itself, when nobody poses them any longer.
+  smoking,leave(){puff.leave();},get free(){return puff.free;},putBack(dt=9){puff.rest();if(!laid)lay(1-Math.exp(-dt*9));if(dt>=9)laid=1;},
+  // How far the head has come forward and down with the body, when they reach for the ashtray.
+  get crane(){return s.crane;},
   get feet(){return s.feet;},get yaw(){return s.yaw;},set yaw(v){s.yaw=v;},get push(){return s.push;},get head(){return s.head;},get bob(){return s.go*(s.tall-s.base-J.pelvis[1]+.03);},
   // thin: how much of them is there, 1 all. eyes: seen through their own eyes, so without the head. dots: how many on the screen to a metre of them.
   draw({set,time=0},you,thin=1,eyes=false,dots=999){if(!mesh||thin<=0)return;gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);

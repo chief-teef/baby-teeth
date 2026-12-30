@@ -32,6 +32,8 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  vec3 hue_=lampsOn(at,n,inside_*(1.-bath),soap,below)*mix(.35,1.,dim);l=l*(1.-.45*min(1.,max(hue_.r,max(hue_.g,hue_.b))))+hue_*1.05;`;
 // Where the eyes are, standing: as high as the author's own, in these boots.
 export const LOOK=[0,1.495,.1];
+// How far the eyes come down in a full crouch.
+export const DUCK=.55;
 export const PERSON=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec2 a;layout(location=5) in vec4 more;
 uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];uniform vec3 swing,foot;uniform float ink;out vec3 at,nor,rest,back;out vec2 q;out vec3 tone;flat out int kind;
 void main(){vec3 p=v*(32767./16000.);kind=int(more.x*255.+.5);q=a*(32767./4000.);rest=p;tone=vec3(more.y,more.z,more.w*1.25);back=n.xyz;
@@ -109,11 +111,15 @@ export function aim(a,b){const la=size(a),lb=size(b),x=a.map(n=>n/la),y=b.map(n=
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x);},angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const J=JOINTS,THIGH=size(sub(J.shinL,J.thighL)),SHIN=size(sub(J.footL,J.shinL)),REACH=(THIGH+SHIN)*.994,BALL=.088,HEEL=-.055,
  // Sitting: how high the hips are, where the wrists rest from there (to the side, up, forward), and how far the palms turn down.
- SEAT=.505,LAP=[.088,.095,.2],TWIST=-1.35,ANKLE=J.footL[1];
+ SEAT=.505,
+ // Crouching: how high the hips are and how far back, how much the back leans, and how close a hip and an ankle may come.
+ SQUAT=.355,BACK=.22,BOW=.62,FOLD=.27,LAP=[.088,.095,.2],TWIST=-1.35,ANKLE=J.footL[1];
 // How far two steps take you at each speed, and for how much of that a foot is on the ground. Its way back under you is exactly the way you go.
 const level=v=>v<2.5?{long:mix(.8,1.75,v/2.5),down:mix(.62,.4,v/2.5)}:{long:mix(1.75,2.6,Math.min(1.2,(v-2.5)/2.3)),down:mix(.4,.27,Math.min(1.2,(v-2.5)/2.3))};
 // On the hill the steps are shorter, or the hips would drop at every stair.
 const gait=(v,hill)=>{const g=level(v);return hill?{long:g.long*.7,down:g.down}:g;};
+// Crouched they are shorter, with one foot always on the ground.
+const creep=(v,hill,duck)=>{const g=gait(v,hill);return {long:g.long*(1-.3*duck),down:mix(g.down,Math.max(g.down,.56),duck)};};
 // Unpacks a figure written by scripts/room/sculpt.mjs. t, few, every: where the full set of triangles ends, how many the coarser one has, and all of them.
 export async function mold(gl,got,url){const packed=await got(url),raw=await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),u=new Uint8Array(raw),long=new DataView(raw).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(u.subarray(4,4+long)));let o=4+long;const {n,t}=head;
    // Every row of numbers was stored as steps from the one before, its bytes sorted by size.
@@ -124,9 +130,13 @@ export async function mold(gl,got,url){const packed=await got(url),raw=await new
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());every.set(ix);every.set(few,t);every.set(least,t+few.length);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,every,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,t,few:few.length,every:every.length,head};}
 // tools: gl and the helpers from room.js. floorAt(x,z) says how high the ground is there.
 export function createPerson({gl,program,floorAt}){const paint=program(...PERSON),M=new Float32Array(BONES.length*12);let mesh=null,face=null;
- const s={yaw:0,phase:0,go:0,run:0,clock:0,look:0,nod:0,push:0,low:0,tail:null,tv:[0,0,0],swing:[0,0,0],feet:[],eyes:[0,LOOK[1],0],turn:0};
+ const s={yaw:0,phase:0,go:0,run:0,clock:0,look:0,nod:0,push:0,low:0,tail:null,tv:[0,0,0],swing:[0,0,0],feet:[],eyes:[0,LOOK[1],0],turn:0,hill:false,stride:null,aloft:0,give:0};
+ // Other steps while someone walks (as they crouch): only while at most one foot is down, and so that this foot stays exactly where it is.
+ function restride(want,share){const now=s.stride,d=now.down,p=[s.phase,(s.phase+.5)%1],held=p.map((n,i)=>n<d?i:-1).filter(i=>i>=0);if(held.length>1)return;
+  for(const q of [share,share/2,share/4]){const long=mix(now.long,want.long,q),down=mix(now.down,want.down,q);if(!held.length){if(p.every(n=>n>=down)){s.stride={long,down};return;}continue;}
+   const i=held[0],at=down/2-(d/2-p[i])*now.long/long;if(at<0||at>=down||(at+.5)%1<down)continue;s.phase=(at+i*.5)%1;s.stride={long,down};return;}}
  // Everything about the body for this moment, straight from s; nothing here remembers anything.
- function pose(you,vx,vz,calm,up=null,air=0,sit=null){const low_=sit?sit.k:0;const fast=Math.hypot(vx,vz),{long,down}=gait(fast,up!==null),phi=Math.PI-s.yaw,C=Math.cos(phi),S=Math.sin(phi),toBody=(x,z)=>[x*C-z*S,x*S+z*C],go=(calm?0:s.go)*(1-air),run=s.run*go,[dx,dz]=fast>.05?toBody(vx/fast,vz/fast):[0,1],a=down*long/2,t=s.clock,idle=calm?0:1-go;
+ function pose(you,vx,vz,calm,up=null,air=0,sit=null,duck=0){const low_=sit?sit.k:0;const fast=Math.hypot(vx,vz),{long,down}=s.stride||gait(fast,s.hill),phi=Math.PI-s.yaw,C=Math.cos(phi),S=Math.sin(phi),toBody=(x,z)=>[x*C-z*S,x*S+z*C],go=(calm?0:s.go)*(1-air),run=s.run*go,[dx,dz]=fast>.05?toBody(vx/fast,vz/fast):[0,1],a=down*long/2,t=s.clock,idle=calm?0:1-go;
   // up: how high they are on the hill, or in the air, smoothed; on the level it is simply the floor.
   const hill=up!==null,groundAt=(x,z)=>calm&&!hill?floorAt(you.x,you.z):floorAt(you.x+x*C+z*S,you.z-x*S+z*C),base=hill?up:groundAt(0,0),step=(1-down)*long,
    // A boot can't stand inside the next step: the highest point under it carries it.
@@ -134,7 +144,7 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   const feet=['L','R'].map((k,i)=>{const p=(s.phase+i*.5)%1,hold=p<down,rest=J['foot'+k];let off,lift=0,tip=0,u=0,near=1,g1=0,meet=0;
    if(hold){u=p/down;off=a*(1-2*u);tip=u<.22?-.24*(1-u/.22):.62*ease(.5,1,u)*(u>.5?1:0);}
    else{u=(p-down)/(1-down);near=1-ease(0,.4,u);const m=-2*a/down*(1-down),u2=u*u,u3=u2*u;off=(2*u3-3*u2+1)*-a+(u3-2*u2+u)*m+(-2*u3+3*u2)*a+(u3-u2)*m;lift=Math.sin(Math.PI*u)**1.3*mix(.07,.2,run)+.05*Math.sin(Math.PI*Math.min(1,u*1.6));tip=u<.4?mix(.62,mix(.75,1.25,run),ease(0,.4,u)):mix(mix(.75,1.25,run),-.24,ease(.4,.95,u));}
-   off*=go;lift*=go;tip*=go;if(air){lift+=air*(i?.13:.24);tip=mix(tip,.55,air);}if(dz<-.3)tip=-tip*.6;else tip*=Math.max(.35,Math.abs(dz));
+   off*=go;lift*=go*(1-.35*duck);tip*=go;if(air){lift+=air*(i?.13:.24);tip=mix(tip,.55,air);}if(dz<-.3)tip=-tip*.6;else tip*=Math.max(.35,Math.abs(dz));
    // The sole's touching point stays put while the foot rolls over heel and toe.
    const sx=rest[0]*(1-.35*go+.25*air),sz=rest[2]+(i?-.012:.022)*idle+(i?-.13:.07)*air,x=sx+dx*off,z=sz+dz*off,edge=tip>0?BALL:HEEL,real=(()=>{g1=0;if(!hill||hold||go<.02)return under(x,z);
     // On its way it rises or sinks evenly from the ground it left to the ground it will come down on, and over the edges between.
@@ -149,39 +159,50 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   else{const h=hipsAt(top);for(const [i,o] of feet.entries())if(o.hold){const flat=Math.hypot(o.at[0]-h[i][0],o.at[2]-h[i][2]),most=o.at[1]+Math.sqrt(Math.max(.05,REACH*REACH-flat*flat));top-=Math.max(0,h[i][1]-most);h[0][1]-=0;}}
   // On the seat. On the way there they bend forward a little.
   if(sit)top=mix(top,base+SEAT+idle*.002*Math.sin(t*1.5),low_);
-  const breath=idle*Math.sin(t*1.5),lean=go*mix(.05,.2,run)*(dz<-.3?-.4:1)+.75*Math.sin(Math.PI*low_)-.03*low_,B={};
+  // Crouching: hips down and back over the feet, but never so low that a leg folds into itself. In the air that draws the knees up.
+  const tall=top,back=-BACK*(1-.3*go)*duck;if(duck){let low=Math.min(top,base+SQUAT+.05*go+.1*air);for(const o of feet){const flat=Math.hypot(o.at[0]-J['thigh'+o.k][0],o.at[2]-back);low=Math.max(low,o.at[1]+Math.sqrt(Math.max(0,FOLD*FOLD-flat*flat)));}top=mix(top,Math.min(top,low),duck);}
+  const breath=idle*Math.sin(t*1.5),lean=go*mix(.05,.2,run)*(dz<-.3?-.4:1)+.75*Math.sin(Math.PI*low_)-.03*low_+BOW*duck,B={};
   const place=(n,turn,from=PARENT[n])=>{const o=B[from];B[n]={m:mul(o.m,turn),at:add(o.at,put(o.m,sub(J[n],J[from])))};};
-  B.pelvis={m:mul(rz(-roll),mul(ry(-twist),rx(lean*.4))),at:[sway,top,0]};
+  B.pelvis={m:mul(rz(-roll),mul(ry(-twist),rx(lean*.4))),at:[sway,top,back]};
   place('spine',mul(rz(roll*.8),mul(ry(twist*.8),rx(lean*.35-.01*breath))));place('chest',mul(rz(roll*.7+idle*-.02),mul(ry(twist*1.1),rx(lean*.25-.02*breath))));
   place('neck',mul(ry(s.look*.4),rx(-lean*.4+s.nod*.35+.03*idle)));place('head',mul(mul(ry(s.look*.6),rx(-lean*.5+s.nod*.65+.012*breath)),rz(idle*.075-go*.02*Math.sin(wave))));
-  for(const [k,g,w] of [['L',1,Math.cos(wave)],['R',-1,-Math.cos(wave)]]){const swingBy=go*mix(.5,.85,run)*w;place('arm'+k,mul(rx(swingBy+idle*(.04+.015*breath)-go*.05),rz(g*(-.235+.05*run+.012*breath+1.05*air))));place('fore'+k,mul(rx(-(.2*idle+.5*air+go*mix(.55,1.45,run)+go*.25*Math.max(0,-w))),rz(g*(-.03-.12*run))));place('hand'+k,mul(rx(-.1),rz(g*(-.1))));}
+  // The arms fly out in the bounce house and in a long fall, half as far in a small jump.
+  const wings=air&&you.x<200?mix(.55,1.05,ease(.6,1.3,Math.abs(base-groundAt(0,0)))):1.05;
+  for(const [k,g,w] of [['L',1,Math.cos(wave)],['R',-1,-Math.cos(wave)]]){const swingBy=go*mix(.5,.85,run)*w;place('arm'+k,mul(rx(swingBy*(1-.45*duck)+idle*(.04+.015*breath)-go*.05-(BOW+.12)*duck),rz(g*(-.235+.05*run+.012*breath+wings*air*(1-.4*duck)+.02*duck))));place('fore'+k,mul(rx(-(.5*duck+.2*idle+.5*air+go*mix(.55,1.45,run)*(1-.75*duck)+go*.25*Math.max(0,-w))),rz(g*(-.03-.12*run))));place('hand'+k,mul(rx(-.1),rz(g*(-.1))));}
   // Their hands go to their lap: elbows out and back, and everything turned only as far as it needs to be.
   if(low_)for(const [k,g] of [['L',1],['R',-1]]){const S_=B['arm'+k].at,E=B['fore'+k].at,W=B['hand'+k].at,A1=size(sub(E,S_)),A2=size(sub(W,E)),q=ease(.15,1,low_),goal=[g*LAP[0],top+LAP[1]+.002*breath,LAP[2]],want=W.map((n,j)=>mix(n,goal[j],q)),to=sub(want,S_),l=Math.min((A1+A2)*.995,size(to)),d=to.map(n=>n/size(to)),c=clamp((A1*A1+l*l-A2*A2)/(2*A1*l),-1,1),was=sub(E,S_),out=[g*.75,-.1,-.8];
    let ax=was.map((n,j)=>mix(n/A1,out[j],q));const dd=ax[0]*d[0]+ax[1]*d[1]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax)||1,sn=Math.sqrt(1-c*c),elbow=add(S_,d.map((n,j)=>(n*c+ax[j]/la*sn)*A1)),wrist=add(S_,d.map(n=>n*l)),fore=mul(aim(sub(W,E),sub(wrist,elbow)),B['fore'+k].m),R_=J['hand'+k],tip=sub(R_,J['fore'+k]),hand=mul(fore,ry(g*TWIST*q)),now=put(hand,tip),flat=[-g*.045,-.03,.21];
    B['arm'+k]={m:mul(aim(was,sub(elbow,S_)),B['arm'+k].m),at:S_};B['fore'+k]={m:mul(fore,ry(g*TWIST*.45*q)),at:elbow};B['hand'+k]={m:mul(aim(now,now.map((n,j)=>mix(n,flat[j],q))),hand),at:wrist};}
-  for(const [i,o] of feet.entries()){const {k}=o,hip=add(B.pelvis.at,put(B.pelvis.m,sub(J['thigh'+k],J.pelvis))),to=sub(o.at,hip),l=Math.min(REACH,Math.max(.2,size(to))),d=to.map(n=>n/size(to)),bend=Math.acos(clamp((THIGH*THIGH+l*l-SHIN*SHIN)/(2*THIGH*l),-1,1)),kn=(i?-1:1)*(.1*idle+.03);
+  for(const [i,o] of feet.entries()){const {k}=o,hip=add(B.pelvis.at,put(B.pelvis.m,sub(J['thigh'+k],J.pelvis))),to=sub(o.at,hip),l=Math.min(REACH,Math.max(.2,size(to))),d=to.map(n=>n/size(to)),bend=Math.acos(clamp((THIGH*THIGH+l*l-SHIN*SHIN)/(2*THIGH*l),-1,1)),kn=(i?-1:1)*(.1*idle+.03+.3*duck);
    // Knees go forward, a touch outward.
    let ax=[kn,0,1];const dd=ax[0]*d[0]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax),knee=add(hip,d.map((n,j)=>(n*Math.cos(bend)+ax[j]/la*Math.sin(bend))*THIGH)),ankle=add(hip,d.map(n=>n*l)),T=aim(sub(J['shin'+k],J['thigh'+k]),sub(knee,hip)),H=aim(sub(J['foot'+k],J['shin'+k]),sub(ankle,knee)),yaw=ry(-o.out);
    B['thigh'+k]={m:mul(T,ry(-o.out*.5)),at:hip};B['shin'+k]={m:mul(H,yaw),at:knee};B['foot'+k]={m:mul(yaw,rx(o.tip)),at:ankle};}
   const Y=ry(phi),world=p=>add([you.x,0,you.z],put(Y,p));
   BONES.forEach((n,i)=>{const {m,at}=B[n],r=mul(Y,m),o=sub(world(at),put(r,J[n]));for(let j=0;j<3;j++){M[i*12+j*4]=r[j*3];M[i*12+j*4+1]=r[j*3+1];M[i*12+j*4+2]=r[j*3+2];M[i*12+j*4+3]=o[j];}});
-  s.head=world(add(B.head.at,put(B.head.m,[0,.1,0])));s.top=top;s.base=base;s.feet=feet.map((o,i)=>{const w=world(o.touch);return {x:w[0],y:w[1],z:w[2],ground:o.g,down:o.hold,ankle:world(B['foot'+o.k].at),want:world(o.at)};});}
+  s.head=world(add(B.head.at,put(B.head.m,[0,.1,0])));s.top=top;s.tall=tall;s.base=base;s.feet=feet.map((o,i)=>{const w=world(o.touch);return {x:w[0],y:w[1],z:w[2],ground:o.g,down:o.hold&&air<.02,ankle:world(B['foot'+o.k].at),want:world(o.at)};});}
  return {
   async load({got,url,art}){const {vao,t,few,every,head}=await mold(gl,got,url);
    const i=await createImageBitmap(await (await got(art)).blob(),{premultiplyAlpha:'none'});face=gl.createTexture();gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,face);gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,i.width,i.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);i.close();gl.generateMipmap(gl.TEXTURE_2D);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);
    const body=l=>l.find(p=>p[0]==='body')[1];mesh={vao,near:{from:0,end:t,body:body(head.parts)},far:{from:t,end:t+few,body:t+body(head.far.parts)},tiny:{from:t+few,end:every,body:t+few+body(head.tiny.parts)}};},
+  // up: how high their feet are, null for the floor. air: how much they are off the ground; it has to be 0 whenever a foot can touch it. duck: 0 to 1.
   // One step in time. way: how far you really came. facing: which way to turn, or null to stay. look, nod: where the head turns, from the body.
-  step(dt,you,{way=0,facing=null,look=0,nod=0,still=false,snap=false,up=null,air=0,sit=null}){const vx=you.vx,vz=you.vz,fast=Math.hypot(vx,vz),k=r=>snap?1:1-Math.exp(-dt*r);
+  step(dt,you,{way=0,facing=null,look=0,nod=0,still=false,snap=false,up=null,air=0,sit=null,duck=0}){if(sit)duck=0;const vx=you.vx,vz=you.vz,fast=Math.hypot(vx,vz),k=r=>snap?1:1-Math.exp(-dt*r);
    if(facing!==null){const d=angle(facing-s.yaw);s.yaw=angle(s.yaw+d*(still?1:k(11)));}
-   if(still){s.go=s.run=s.look=s.nod=0;s.phase=0;s.push=s.low=0;s.tail=null;s.swing=[0,0,0];pose(you,0,0,true,up,air,sit);return;}
+   // Which steps they take is settled on the ground; a jump on the level doesn't make them hill steps.
+   if(!air||snap)s.hill=up!==null;
+   // The knees give a little after an ordinary jump (the bounce house and the long falls have their own landing).
+   if(air)s.aloft+=dt;else{if(s.aloft>.15&&s.aloft<1.2&&!still&&!snap&&you.x<200)s.give=.3;s.aloft=0;}
+   s.give=snap||still?0:Math.max(0,s.give-dt);if(s.give)duck=Math.max(duck,.24*Math.sin(Math.PI*(1-s.give/.3)**.75));
+   if(still){s.stride=null;s.go=s.run=s.look=s.nod=0;s.phase=0;s.push=s.low=0;s.tail=null;s.swing=[0,0,0];pose(you,0,0,true,up,air,sit,duck);return;}
    s.low=snap?0:Math.max(0,s.low-dt*1.1);s.clock+=dt;const going=fast>.15;s.go+=((going?1:0)-s.go)*k(going?16:11);if(s.go<.002)s.go=0;s.run+=(ease(2.6,4.6,fast)-s.run)*k(9);s.look+=(clamp(look,-1.05,1.05)-s.look)*k(6);s.nod+=(clamp(nod,-.45,.5)-s.nod)*k(6);
    // From standing, the first step begins at once with a foot already moving.
-   if(s.go===0)s.phase=.02;s.phase=(s.phase+way/gait(fast,up!==null).long)%1;const {down}=gait(fast);s.push=s.go*(1+s.run)*Math.max(0,Math.sin(Math.PI*2*(2*s.phase-.02)))*(down>0?1:0);
-   pose(you,vx,vz,false,up,air,sit);
+   if(s.go===0)s.phase=.02;{const plain=gait(fast,s.hill);if(duck||s.stride){const want=creep(fast,s.hill,duck);if(!s.stride)s.stride=plain;if(snap||s.go<.05||air>.9)s.stride=want;else restride(want,k(14));if(!duck&&Math.abs(s.stride.long-plain.long)<.01&&Math.abs(s.stride.down-plain.down)<.005)s.stride=null;}
+    s.phase=(s.phase+way/(s.stride||plain).long)%1;}const {down}=gait(fast);s.push=s.go*(1+s.run)*Math.max(0,Math.sin(Math.PI*2*(2*s.phase-.02)))*(down>0?1:0);
+   pose(you,vx,vz,false,up,air,sit,duck);
    // Hair is pulled along behind the head like a weight on a soft spring.
    if(!s.tail||size(sub(s.tail,s.head))>.6||snap){s.tail=[...s.head];s.tv=[vx,0,vz];}const v=[vx,0,vz];for(let n=0;n<3;n++){const h=dt/3;for(let j=0;j<3;j++){s.tv[j]+=((s.head[j]-s.tail[j])*95+(v[j]*.68-s.tv[j])*9)*h;s.tail[j]+=s.tv[j]*h;}}const o=sub(s.tail,s.head),l=size(o),g=l>.15?.15/l:1;s.swing=o.map((n,j)=>n*g*(j===1?.7:1));},
   state:()=>({yaw:s.yaw,phase:s.phase,go:s.go,run:s.run,clock:s.clock,swing:[...s.swing],feet:s.feet,head:s.head,hips:s.top}),
-  get feet(){return s.feet;},get yaw(){return s.yaw;},set yaw(v){s.yaw=v;},get push(){return s.push;},get head(){return s.head;},get bob(){return s.go*(s.top-s.base-J.pelvis[1]+.03);},
+  get feet(){return s.feet;},get yaw(){return s.yaw;},set yaw(v){s.yaw=v;},get push(){return s.push;},get head(){return s.head;},get bob(){return s.go*(s.tall-s.base-J.pelvis[1]+.03);},
   // thin: how much of them is there, 1 all. eyes: seen through their own eyes, so without the head. dots: how many on the screen to a metre of them.
   draw({set,time=0},you,thin=1,eyes=false,dots=999){if(!mesh||thin<=0)return;set(paint);shineStars(gl,paint.u,you.x,you.z,time);gl.uniform4fv(paint.u.bones,M);gl.uniform3fv(paint.u.swing,s.swing);gl.uniform3f(paint.u.foot,you.x,0,you.z);gl.uniform1f(paint.u.thin,thin);gl.uniform1i(paint.u.faceT,11);gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
    const m=dots<230?mesh.tiny:dots<300?mesh.far:mesh.near,from=eyes?m.body:m.from,go=()=>gl.drawElements(gl.TRIANGLES,m.end-from,gl.UNSIGNED_INT,from*4);gl.uniform1f(paint.u.ink,0);go();gl.cullFace(gl.FRONT);gl.uniform1f(paint.u.ink,1);go();gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);}

@@ -11,7 +11,8 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),turn=a=>Math.atan2(Math.sin(a
 // spots(): spot, where he stands at the desk {x,z,yaw}, route, the way from there round the chair [{x,z}], and nodes, corners he can go round by.
 // rear: 0 on all fours, 1 up at the desk with his paw on it. Modes: desk (you sit, nothing is drawn), stand, drop, follow, home, rise, there.
 // ground(x,z): how high the ground is; free(x,z,h): can he be there, h above it; keep(x,z,h): the nearest place he can be in the air.
-export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
+// even(x,z): the floor there has steps at most, so his body rises evenly also while he jumps; in the bounce house it moves, and he moves with it.
+export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
  const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'};let waits=false,high=0,past=[],trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1,dive=null;
  const swing=(yaw,k)=>{s.yaw=turn(s.yaw+turn(yaw-s.yaw)*k);};
  // The shortest way from a to b by the corners, clear of everything he can't walk through.
@@ -59,7 +60,7 @@ export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
     if(time===1){s.mode='rise';time=0;s.speed=0;}return s;}
    // The hole, the doors and the spiral take you somewhere else at once: he comes along.
    if(was&&Math.hypot(you.x-was.x,you.z-was.z)>LEAP){high=Math.max(0,hop);join(you);if(wait){s.x=wait.x;s.z=wait.z;}s.y+=high;s.air=clamp(high/.35);return s;}
-   high=leap(dt,hop);s.air=clamp(high/.35);s.dip=high?0:clamp(-hop/.6);if(hop)quiet=0;
+   const old=high;high=leap(dt,hop);s.air=clamp(high/.35);s.dip=high?0:clamp(-hop/.6);if(hop)quiet=0;
    s.thin=Math.min(1,s.thin+dt*2.5);const fast=was&&dt?Math.hypot(you.x-was.x,you.z-was.z)/dt:0;was={x:you.x,z:you.z};
    const mine=wait||beside(you),end=trail[trail.length-1]||s;if(!!wait!==waits){waits=!!wait;trail=road({x:s.x,z:s.z},mine,nodes).slice(1).map(p=>({...p}));}
    if(!wait&&(fast>.05||trail.length)&&Math.hypot(mine.x-end.x,mine.z-end.z)>CRUMB)trail.push(mine);
@@ -75,5 +76,5 @@ export function createWay({spots,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z]}){
    // You never step on him: he makes way.
    {const dx=s.x-you.x,dz=s.z-you.z,d=Math.hypot(dx,dz);if(d<.42){const k=Math.min(.42-d,dt*8)/(d||1),X=s.x+(d?dx:1)*k,Z=s.z+dz*k;if(free(X,Z,high)){s.x=X;s.z=Z;}}}
    // On stairs his body rises evenly.
-   if(high)[s.x,s.z]=keep(s.x,s.z,high);const base=ground(s.x,s.z);if(hop||high)s.y=base+high;else s.y+=(base-s.y)*(1-Math.exp(-dt*16));
+   if(high)[s.x,s.z]=keep(s.x,s.z,high);const base=ground(s.x,s.z);if((hop||high)&&!even(s.x,s.z))s.y=base+high;else if(hop||high||old){const low=s.y-old;s.y=low+(base-low)*(1-Math.exp(-dt*16))+high;}else s.y+=(base-s.y)*(1-Math.exp(-dt*16));
    quiet=s.speed?0:quiet+dt;s.sit=clamp(s.sit+(quiet>SIT?dt*1.8:-dt*5));if(!s.speed&&quiet>.4&&quiet<SIT+.5)face(you.x-Math.sin(you.yaw)*.9-s.x,you.z+Math.cos(you.yaw)*.9-s.z,dt*.35);return s;}};}

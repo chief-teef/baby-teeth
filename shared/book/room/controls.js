@@ -8,6 +8,7 @@ import {ROUND,isDark} from './exit.js';
 import {isBounce} from './bounce.js';
 import {TABLEBOX,ROUNDDJ} from './dj-rig.js';
 import {TUBBOX} from './bath-way.js';
+import {isMermaid,aside,wet} from './mermaid-way.js';
 import {COUCHBOX} from './couch-rig.js';
 import {TABLE,FEET,DARREN} from './darren-rig.js';
 import {createHop} from './hop.js';
@@ -81,7 +82,7 @@ return {
  // One step in time. Returns how much your head sways, 0 to 1.
  // sat: you only look around; walks says whether you ask to walk.
  get walks(){return on('KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown');},
- step(dt,sat=false){live=true;dt=Math.min(.1,dt);if(sat)low.clear();leap.step(dt,{pit:isBounce(you.x),sat});const fast=on('ShiftLeft','ShiftRight')?RUN:WALK,pace=flying()?fast*1.7:leap.high?fast:fast+(LOW-fast)*leap.duck;
+ step(dt,sat=false){live=true;dt=Math.min(.1,dt);if(sat)low.clear();leap.step(dt,{pit:isBounce(you.x),sat});const fast=on('ShiftLeft','ShiftRight')?RUN:WALK,pace=flying()?fast*1.7:leap.high?fast:(fast+(LOW-fast)*leap.duck)*(1-.3*wet(you.x,you.z));
  const f=on('KeyW','ArrowUp')-on('KeyS','ArrowDown'),s=on('KeyD')-on('KeyA'),turn=on('ArrowRight','KeyE')-on('ArrowLeft','KeyQ'),v=pace/(Math.hypot(f,s)||1),rate=f||s?START:STOP;
  let turned,df,ds;[spin,turned]=ease(spin,turn*TURN,turn?START:STOP,dt);[ahead,df]=ease(ahead,f*v,rate,dt);[side,ds]=ease(side,s*v,rate,dt);
  you.yaw+=lookX+turned;you.pitch=Math.max(-1.1,Math.min(1.1,you.pitch+lookY));lookX=lookY=0;if(sat){ahead=side=sway=you.vx=you.vz=0;return 0;}
@@ -92,6 +93,8 @@ return {
  const hitX=!pit&&x!==X,hitZ=!pit&&z!==Z;
  // The hole in the floor stops you at its rim, and the chair stops you too; you slide around them.
  let rx=pit?pit[2]:0,rz=pit?pit[3]:0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round},{x:HAND.x,z:HAND.z,a:HAND.r,b:HAND.r},{x:GIRL.x,z:GIRL.z,a:GIRL.r,b:GIRL.r},ROUNDDJ,...FLOWER,{x:BUNNYAT.x,z:BUNNYAT.z,a:BUNNYAT.r,b:BUNNYAT.r},...ROUND]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
+ // The coffin pool and the gravestones.
+ if(isMermaid(x,z)){const o=aside(x,z);if(o.push){const [a,b]=within(o.x,o.z);x=a;z=b;[rx,rz]=o.push;}}
  // Wedged between a chair and the table: you stay where you were.
  if(isDark(x,z)&&ROUND.some(o=>Math.hypot(x-o.x,z-o.z)<o.a-.004)){x=you.x;z=you.z;}
  // The same between the DJ and his table.

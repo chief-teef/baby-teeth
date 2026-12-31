@@ -6,18 +6,20 @@ import {isBelow} from './below.js';
 import {isBounce} from './bounce.js';
 import {END,EXIT} from './exit.js';
 import {isBath} from './bath-way.js';
+import {FROM} from './mermaid-way.js';
 // look: depth of the darks, extra color, darker corners. tint: what the darks lean to. high: what the lights lean to. from: how bright something must be to glow. gain: how much it does.
 const LOOKS={
  open:{look:[.22,.06,.34],tint:[.022,.004,.04],high:[.015,.0,.015],from:.9,gain:.13},
  neon:{look:[.3,.08,.42],tint:[.012,.0,.045],high:[.03,-.01,.03],from:.6,gain:.2},
  bath:{look:[.24,.12,.4],tint:[.012,.0,.05],high:[.02,.0,.03],from:.72,gain:.16},
+ mermaid:{look:[.2,.12,.42],tint:[.012,.0,.045],high:[.0,.012,.02],from:.7,gain:.2},
  soap:{look:[.2,.08,.3],tint:[.03,.0,.045],high:[.03,.0,.0],from:.93,gain:.1},
  dark:{look:[.12,.05,.42],tint:[.012,.0,.02],high:[.03,.0,.03],from:.5,gain:.3},
  hill:{look:[.25,.1,.45],tint:[.0,.006,.03],high:[.02,.0,.03],from:.55,gain:.13},
  pit:{look:[.28,.08,.42],tint:[.012,.0,.045],high:[.03,-.01,.03],from:.66,gain:.17}};
 const flat=Object.fromEntries(Object.entries(LOOKS).map(([n,l])=>[n,[...l.look,...l.tint,...l.high,l.from,l.gain]])),ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t)),mix=(a,b,t)=>a.map((n,i)=>n+(b[i]-n)*t);
 // Which look belongs where the picture is taken. Between rooms it changes over a few steps, only from the place, so standing still never shifts it.
-export function lookAt(x,z){if(isBelow(x))return flat.hill;if(isBounce(x))return flat.pit;const t=ease((Math.abs(x)-HALF+1.5)/4);if(x>0)return mix(flat.open,isBath(HALF+1,z)?flat.bath:flat.neon,t);return mix(flat.open,mix(flat.soap,flat.dark,ease((z-END+.8)/(EXIT.deep+1.6))),t);}
+export function lookAt(x,z){if(isBelow(x))return flat.hill;if(isBounce(x))return flat.pit;const t=ease((Math.abs(x)-HALF+1.5)/4);if(x>0)return mix(flat.open,isBath(HALF+1,z)?flat.bath:flat.neon,t);if(z>FROM)return mix(flat.open,flat.mermaid,t);return mix(flat.open,mix(flat.soap,flat.dark,ease((z-END+.8)/(EXIT.deep+1.6))),t);}
 const V='layout(location=0) in vec2 v;out vec2 uv;void main(){uv=v*.5+.5;gl_Position=vec4(v,0,1);}';
 const four='vec3 four(sampler2D m,vec2 p,vec2 d){return (textureLod(m,p-d,0.).rgb+textureLod(m,p+d,0.).rgb+textureLod(m,p+vec2(d.x,-d.y),0.).rgb+textureLod(m,p+vec2(-d.x,d.y),0.).rgb)*.25;}';
 const HEAD='in vec2 uv;out vec4 o;uniform sampler2D from_;uniform vec2 px;';

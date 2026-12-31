@@ -1,8 +1,8 @@
 // What the speed checks of the room share (room-budget.mjs measures time, room-limits.mjs counts, room-rooms.test.js reads the list): the places they stand at,
 // which files belong to which room, and the counters that sit between the page and the graphics chip.
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
-import {HALF,DOOR,BATHZ,COMMON} from '../shared/book/room/shaders.js';import {IN,HALL,ROOM as SOAPROOM,TABLE,DARK,EXIT,END} from '../shared/book/room/exit.js';
-import {BATH,HALLWAY,TUB} from '../shared/book/room/bath-way.js';import {DJ} from '../shared/book/room/dj-rig.js';import {HALL as NEONHALL,ROOM as NEON} from '../shared/book/room/castle.js';
+import {HALF,DOOR,BATHZ,MERZ,COMMON} from '../shared/book/room/shaders.js';import {IN,HALL,ROOM as SOAPROOM,TABLE,DARK,EXIT,END} from '../shared/book/room/exit.js';
+import {BATH,HALLWAY,TUB} from '../shared/book/room/bath-way.js';import {WAY,MER,POOL} from '../shared/book/room/mermaid-way.js';import {DJ} from '../shared/book/room/dj-rig.js';import {HALL as NEONHALL,ROOM as NEON} from '../shared/book/room/castle.js';
 import {COUCH} from '../shared/book/room/couch-rig.js';import {BUNNY} from '../shared/book/room/bunny.js';import {LAND} from '../shared/book/room/below.js';import {MIDDLE} from '../shared/book/room/bounce.js';
 export const N=0,E=Math.PI/2,S=Math.PI,W=-Math.PI/2,Z=DOOR.z;
 // name, where the person stands (x, z), where they look (yaw, pitch), 'sit' to sit down there first. Add a line for every new room or big thing. The camera is 2.7 m behind them.
@@ -35,13 +35,18 @@ export const PLACES=[
  ['torn couch, close',COUCH.x+2.3,COUCH.z-.5,W,0],
  ['Bung Bung on the couch',COUCH.x+1.05,COUCH.z,W,-.55],
  ['Darren and his table, close',COUCH.x+2.3,COUCH.z+.5,W,-.2],
- ['beside Darren, through your own eyes',COUCH.x+1.1,COUCH.z-1.5,N,0,'sit']];
+ ['beside Darren, through your own eyes',COUCH.x+1.1,COUCH.z-1.5,N,0,'sit'],
+ ['lawn to the mermaid doorway',-3,MERZ,W,0],
+ ['mermaid hallway',WAY.x0-4,MERZ,W,0],
+ ['mermaid room, on the last stones',MER.x0-2.6,MERZ+1.1,W+.35,-.1],
+ ['mermaid room, wading, looking back out',MER.x0-9,MERZ-5,E+.5,0],
+ ['mermaid and her pool, close',POOL.x+2.2,POOL.z+.7,W-.2,-.15]];
 // In the page, before each place: gets up when still sitting. SIT: from where you stand, sits down there and looks through your own eyes.
 export const SEAT=`window.UP=R=>{if(R.state().sat!=='seated')return;if(R.state().eyes)R.look();R.rise();for(let i=0;i<600&&R.state().sat;i++)R.walk(1/60);};window.SIT=R=>{R.jump();for(let i=0;i<600&&R.state().sat!=='seated';i++)R.walk(1/60);if(R.state().sat!=='seated')throw Error('could not sit down');R.look();for(let i=0;i<60;i++)R.walk(1/60);};`;
 // Doorways between two rooms, other than those to the endless room: the two rooms, and the corners of the opening.
 export const BETWEEN=[['bubble','dark',[-.1,EXIT.h+.2].flatMap(y=>[-1,1].map(s=>[EXIT.x+s*(EXIT.half+.2),y,END]))]];
 // The room (its id in rooms.js) each file with a painter in it belongs to. Its painters may only work while that room can be seen. A new room's files go here too.
-export const OWN={open:['grass','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],hill:['below']};
+export const OWN={open:['grass','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],mermaid:['mermaid','mermaid-pool'],hill:['below']};
 // Painters that work in more than one room, or for all of them.
 export const SHARED=['bake','beams','chair','glow','kinds','mirror','otis','person','shaders','specks'];
 // A shader belongs to the file that holds its lines, so new ones name themselves.

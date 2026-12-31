@@ -18,10 +18,11 @@
 //  keeps   rooms that stay awake while you are in this one. The neon floor's give also lowers the camera a little in the bath.
 //  budget  the most it may cost, in ms on the weak chip at the finest quality. tests/room-budget.mjs says so when a place costs more.
 // a holds what a painter needs (set, inView, eye, t ...), and every module by its name (castle, soap ...).
-import {HALF,DOOR,BATHZ} from './shaders.js';
+import {HALF,DOOR,BATHZ,MERZ} from './shaders.js';
 import {HALL,ROOM} from './castle.js';
 import {HALL as SOAPHALL,EXIT,DARK,TABLE,isDark} from './exit.js';
 import {isBath,HALLWAY,BATH} from './bath-way.js';
+import {isMermaid,bed,WAY,MER} from './mermaid-way.js';
 import {isBelow,ground,LAND} from './below.js';
 import {isBounce,MIDDLE} from './bounce.js';
 import {COUCH} from './couch-rig.js';
@@ -33,6 +34,9 @@ export const ROOMS=[
   draw(a){a.below.draw(a);a.light('hill');a.mist('hill');a.specks(1);}},
  {id:'bath',door:{side:1,z:BATHZ},way:[[IN,DOOR.half,DOOR.h],[HALLWAY.x1,HALLWAY.half,HALLWAY.h]],has:isBath,floor:()=>0,warm:[[HALF+4,BATHZ],[BATH.x0+1.5,BATHZ]],budget:24,keeps:['neon'],
   gloss:{back:[.06,.04,.14]},rim:a=>a.bath.rim(),draw:a=>a.bath.draw(a)},
+ // Before the dark room and the bubble room, which claim everything left of the wall.
+ {id:'mermaid',door:{side:-1,z:MERZ},way:[[-IN,DOOR.half,DOOR.h],[WAY.x1,WAY.half,WAY.h]],has:isMermaid,floor:bed,warm:[[-HALF-4,MERZ],[MER.x0-1.5,MERZ]],budget:24,
+  rim:a=>a.mermaid.rim(),draw:a=>a.mermaid.draw(a)},
  {id:'neon',door:{side:1,z:Z},way:[[IN,DOOR.half,DOOR.h],[HALL.x1,HALL.half,HALL.h]],has:x=>x>HALF,floor:(x,z,a)=>a.castle.floorAt(x,z),warm:[[HALF+6,Z],[ROOM.x0+2,Z]],budget:24,catchUp:1.5,
   gloss:{back:[.06,.04,.14]},rim:a=>a.castle.rim(),draw:a=>a.castle.draw(a),step:(dt,a)=>a.castle.step(dt,a.you,a.still()),rest:a=>Object.values(a.castle.moves()).flat().every(n=>Math.abs(n)<1e-7)},
  {id:'dark',back:{side:-1,z:Z},has:isDark,floor:(x,z,a)=>a.soap.floorAt(x,z),warm:[[TABLE.x+2,TABLE.z]],budget:15,

@@ -2,7 +2,8 @@
 // unpacked, posed (feet stay where they touch the ground), and painted: airbrushed colors, inked edges, a face that melts.
 import {TUB} from './bath-way.js';
 import {BONES,JOINTS,PARENT,KIND} from './person-rig.js';
-import {HALF,DOOR,DESK,BATHZ} from './shaders.js';
+import {HALF,DOOR,DESK,BATHZ,MERZ} from './shaders.js';
+import {FROM} from './mermaid-way.js';
 import {END} from './exit.js';
 import {LAMPS,shineStars} from './lamps.js';
 import {SOFT2,UNITS,samplers} from './bake.js';
@@ -11,7 +12,7 @@ import {createJoint,hold,frame,cross} from './joint.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 // Seen through a doorway, nothing of a body shows beside it. at: the point, eye: where you look from.
 export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-(at.z>18.&&at.x<60.?${f(BATHZ)}:${f(DOOR.z)}))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
- if(eye.x>${f(-HALF)}&&at.x<${f(-HALF-.001)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-${f(DOOR.z)})>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}`;
+ if(eye.x>${f(-HALF)}&&at.x<${f(-HALF-.001)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-(at.z>${f(FROM)}?${f(MERZ)}:${f(DOOR.z)}))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}`;
 // The light of every room on a body: from at, foot (where it stands), its facing n, the way to your eye e, shade_ (how open the spot is), shadow and wrap. Gives l, and the pieces shine is made of.
 export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, the one sun. In the hall: neon from the floor and both walls.
  float below=step(60.,at.x)*step(at.x,200.),soap=smoothstep(${f(HALF-.9)},${f(HALF+.7)},-at.x),inside_=max(soap,smoothstep(${f(HALF-.9)},${f(HALF+.7)},at.x)*(1.-below)),face_=max(0.,dot(n,e)),s=dot(n,SUN);vec3 r=reflect(-e,n);
@@ -25,6 +26,8 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  night=mix(night,vec3(.46,.37,.45)+vec3(.24,.17,.23)*max(0.,dot(n,normalize(vec3(.74,.72,.20))))+vec3(.20,.17,.20)*face_*face_,soap*smoothstep(${f(END-.2)},${f(END+1.1)},at.z));
  // In the bathtub room: blue and teal off the glass tiles, violet from below.
  float bath=step(18.,at.z)*step(at.x,60.)*step(0.,at.x);night=mix(night,vec3(.56,.58,.74)+vec3(.30,.12,.40)*(.5-.5*n.y)*(.35+low)+vec3(.02,.26,.34)*pow(max(0.,n.z),1.3)+vec3(.10,.10,.42)*pow(max(0.,-n.z),1.3)+vec3(.2,.24,.26)*max(0.,n.y)+vec3(.18)*face_*face_,bath);
+ // In the flooded graveyard: a blue night, cyan and turquoise up off the water, pink from the pool's side.
+ float mer=step(${f(FROM)},at.z)*step(at.x,0.);night=mix(night,vec3(.46,.46,.66)+vec3(.05,.50,.56)*(.5-.5*n.y)*(.4+low)+vec3(.36,.06,.26)*pow(max(0.,-n.x),1.3)+vec3(.05,.12,.34)*pow(max(0.,n.x),1.3)+vec3(.14,.14,.30)*max(0.,n.y)+vec3(.16)*face_*face_,mer);bath=max(bath,mer);
  // The water in the tub lights whoever stands by it, violet and teal by turns.
  {vec2 tub_=max(vec2(${f(TUB.x0)}-at.x,abs(at.z-${f(BATHZ)})-${f(TUB.half)}),0.);float off=length(tub_);vec2 to_=vec2(tub_.x,-sign(at.z-${f(BATHZ)})*tub_.y)/(off+.05);night+=bath*mix(vec3(.42,.12,.62),vec3(.02,.44,.52),.5+.5*sin(at.z*1.3+at.x*1.1+time*.4))*exp(-off*.8-max(0.,at.y-.75)*.9)*(.45+.55*max(0.,dot(n.xz,to_)));}
  // On the hill: a blue night from above, bands of violet behind the door, green off the grass.
@@ -34,7 +37,7 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  // The colored lamps of the room, on top; the room's own even light steps back a little for them, so nothing burns out.
  vec3 hue_=lampsOn(at,n,inside_*(1.-bath),soap,below)*mix(.35,1.,dim);l=l*(1.-.45*min(1.,max(hue_.r,max(hue_.g,hue_.b))))+hue_*1.05;`;
 // The same light for what never leaves the endless room's left side: the hill, the bathtub room and the colored lamps are always nothing there, so they are left out.
-export const indoors=light=>[[/float below=[^;]*?\),soap/,'float below=0.,soap'],[/float bath=[^;]*;/,'float bath=0.;'],[/ \{vec2 tub_=.*\n/,''],[/lampsOn\([^)]*\(1\.-bath\)[^)]*\)/,'vec3(0)']].reduce((s,[a,b])=>{if(!a.test(s))throw Error('indoors: '+a);return s.replace(a,b);},light);
+export const indoors=light=>[[/float below=[^;]*?\),soap/,'float below=0.,soap'],[/float bath=[^;]*;/,'float bath=0.;'],[/float mer=[^;]*;/,'float mer=0.;'],[/ \{vec2 tub_=.*\n/,''],[/lampsOn\([^)]*\(1\.-bath\)[^)]*\)/,'vec3(0)']].reduce((s,[a,b])=>{if(!a.test(s))throw Error('indoors: '+a);return s.replace(a,b);},light);
 // Where the eyes are, standing: as high as the author's own, in these boots.
 export const LOOK=[0,1.495,.1];
 // How far the eyes come down in a full crouch.
@@ -249,6 +252,6 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
   get feet(){return s.feet;},get yaw(){return s.yaw;},set yaw(v){s.yaw=v;},get push(){return s.push;},get head(){return s.head;},get bob(){return s.go*(s.tall-s.base-J.pelvis[1]+.03);},
   // thin: how much of them is there, 1 all. eyes: seen through their own eyes, so without the head. dots: how many on the screen to a metre of them.
   draw({set,time=0},you,thin=1,eyes=false,dots=999){if(!mesh||thin<=0)return;gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);
-   const m=dots<230?mesh.tiny:dots<300?mesh.far:dots<450?mesh.mid:mesh.near,from=eyes?m.body:m.from,go=p=>{set(p);gl.uniform4fv(p.u.bones,M);gl.uniform3fv(p.u.swing,s.swing);gl.uniform3f(p.u.foot,you.x,0,you.z);gl.uniform1f(p.u.thin,thin);if(p===paint){samplers(gl,p,{softS:UNITS.softS,faceT:11});shineStars(gl,p.u,you.x,you.z,time);}gl.drawElements(gl.TRIANGLES,m.end-from,gl.UNSIGNED_INT,from*4);};
+   /* fading, with the camera pushed up close: the finest one would cost the most there and hardly shows */const m=dots<230?mesh.tiny:dots<300?mesh.far:dots<450||thin<.98&&!eyes?mesh.mid:mesh.near,from=eyes?m.body:m.from,go=p=>{set(p);gl.uniform4fv(p.u.bones,M);gl.uniform3fv(p.u.swing,s.swing);gl.uniform3f(p.u.foot,you.x,0,you.z);gl.uniform1f(p.u.thin,thin);if(p===paint){samplers(gl,p,{softS:UNITS.softS,faceT:11});shineStars(gl,p.u,you.x,you.z,time);}gl.drawElements(gl.TRIANGLES,m.end-from,gl.UNSIGNED_INT,from*4);};
    go(paint);gl.cullFace(gl.FRONT);go(inked);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);}
  };}

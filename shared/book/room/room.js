@@ -2,7 +2,7 @@
 import {deskLayout,fitCamera} from '../camera.js';
 import {ART as VERSION} from '../art-version.js';
 import ART from './desk.json';
-const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href,person:new URL('./person.bin',import.meta.url).href,face:new URL('./person.webp',import.meta.url).href,dj:new URL('./dj.bin',import.meta.url).href,djArt:new URL('./dj.webp',import.meta.url).href,tiles:new URL('./bath-tiles.webp',import.meta.url).href,cats:new URL('./bath-cats.bin',import.meta.url).href,bunny:new URL('./bunny.bin',import.meta.url).href,couch:new URL('./couch.bin',import.meta.url).href,bung:new URL('./bung.bin',import.meta.url).href,darren:new URL('./darren.bin',import.meta.url).href,darrenArt:new URL('./darren.webp',import.meta.url).href,stash:new URL('./stash.bin',import.meta.url).href,stashArt:new URL('./stash.webp',import.meta.url).href,fish:new URL('./fish.webp',import.meta.url).href,girl:new URL('./girl.bin',import.meta.url).href,otis:new URL('./otis.bin',import.meta.url).href};
+const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href,person:new URL('./person.bin',import.meta.url).href,face:new URL('./person.webp',import.meta.url).href,dj:new URL('./dj.bin',import.meta.url).href,djArt:new URL('./dj.webp',import.meta.url).href,tiles:new URL('./bath-tiles.webp',import.meta.url).href,cats:new URL('./bath-cats.bin',import.meta.url).href,bunny:new URL('./bunny.bin',import.meta.url).href,graves:new URL('./graves.bin',import.meta.url).href,mermaid:new URL('./mermaid.bin',import.meta.url).href,couch:new URL('./couch.bin',import.meta.url).href,bung:new URL('./bung.bin',import.meta.url).href,darren:new URL('./darren.bin',import.meta.url).href,darrenArt:new URL('./darren.webp',import.meta.url).href,stash:new URL('./stash.bin',import.meta.url).href,stashArt:new URL('./stash.webp',import.meta.url).href,fish:new URL('./fish.webp',import.meta.url).href,girl:new URL('./girl.bin',import.meta.url).href,otis:new URL('./otis.bin',import.meta.url).href};
 import {COMMON,WALLS,WOOD,TOY,CARD,CAST,EYE,DESK,CHAIR,MIRROR,FOV,HALF,DOOR} from './shaders.js';
 import {GRASS,createLawn} from './grass.js';
 import {deskShade} from './light.js';
@@ -16,6 +16,8 @@ import {createBounce,isBounce} from './bounce.js';
 import {createBubble} from './bubble.js';
 import {taken} from './exit.js';
 import {createBath} from './bath.js';
+import {createMermaid} from './mermaid.js';
+import {isMermaid,paddle,afloat,dodge,perch} from './mermaid-way.js';
 import {ROOMS,DOORS,roomAt,wayOut,createSleep} from './rooms.js';
 import {ALL,boxOf,meet,through} from './openings.js';
 import {LEVELS,SHARE,isSoftware,seek,choose,plan,createQuality,createStopwatch} from './quality.js';
@@ -128,14 +130,16 @@ const quad=gl.createVertexArray();gl.bindVertexArray(quad);fill([-1,-1,1,-1,-1,1
  // The bubble room's water and the view through its bubbles are what the room is, so they stay when the glow is given up for speed.
  wet=()=>lifted;let shine=false,film=lookAt(0,0);
 const mesh=(d,use)=>{const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),use);buffer(0,0,3,28,0);buffer(0,1,4,28,12);return {vao,b,n:d.length/7};};
-let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),soap=createBubble({gl,program,fill,linked}),chair=createChair({gl,program,fill}),mirror=createMirror({gl,program,fill}),bath=createBath({gl,program,fill});
-const floorAt=(x,z)=>roomAt(x,z).floor(x,z,made),person=createPerson({gl,program,floorAt});
+let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),soap=createBubble({gl,program,fill,linked}),chair=createChair({gl,program,fill}),mirror=createMirror({gl,program,fill}),bath=createBath({gl,program,fill}),mermaid=createMermaid({gl,program,fill});
+const floorAt=(x,z)=>roomAt(x,z).floor(x,z,made),person=createPerson({gl,program,floorAt}),
+ // Otis doesn't wade: he swims there.
+ petFloor=(x,z)=>isMermaid(x,z)?paddle(x,z):floorAt(x,z);
 // you: where you stand and which way you look. cam: where the picture is taken from.
 const you={x:0,y:EYE,z:8.2,yaw:0,pitch:.02,vx:0,vz:0,step:0},cam={x:0,y:EYE,z:8.2,yaw:0,pitch:0},follow=createFollow({you,cam,person,depth:()=>DEEP,sink:castle.sink});
 const below=createBelow({gl,program,fill,quad,rnd,you,dark,pit:PIT,beside:()=>({x:DESK.x,y:EYE,z:DESK.z+DEEP/2+.9,yaw:0,pitch:-.35}),aside:()=>follow.eyes?0:.24});
 const bounce=createBounce({gl,program,you,dark,door:GATE});
 // What the rooms in rooms.js work with: every module by its name, and what this picture is like.
-const made={castle,soap,bath,below,bounce,set,inView,you,eye,still,specks:kind=>float(kind),light:n=>beams.light(set,n,spare(),clock),mist:n=>beams.mist(set,n,spare())},sleep=createSleep();
+const made={castle,soap,bath,mermaid,below,bounce,set,inView,you,eye,still,cat:()=>pet,specks:kind=>float(kind),light:n=>beams.light(set,n,spare(),clock),mist:n=>beams.mist(set,n,spare())},sleep=createSleep();
 // up: how high the ground is under the person, for the hill and while they fall.
 // shown: how much of them is there; the mirror always shows them whole, so it has its own (whole).
 let paw=null,up=0,air=0,lifted=0,shown=0,whole=0,w=1,h=1,grainAt=0,clock=0;
@@ -152,9 +156,9 @@ const GLASS=[MIRROR.low,MIRROR.arch+MIRROR.half].flatMap(y=>[-MIRROR.half,MIRROR
 function reflect(){const box=meet(extent(GLASS),pane),was=pane;if(!box||box[2]-box[0]<.004||box[3]-box[1]<.004)return;const turn=()=>{for(const v of [eye,D,R,U])v[2]=-v[2];};
  part=pane=box;only(box);turn();gl.frontFace(gl.CW);view(false);turn();gl.frontFace(gl.CCW);only(box);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);part=null;pane=was;mirror.glass(set);}
 // Otis, who follows you around. He keeps out of the furniture, the walls and the hole.
-const way=createWay({ground:floorAt,even:x=>!isBounce(x),keep:(x,z,h)=>isBounce(x)?bounce.keep(x,z,h,.3):[x,z],free:(x,z,h=0)=>!(taken.chair&&[taken.chair,taken.out].some(c=>Math.hypot(x-c.x,z-c.z)<.42))&&(h>0&&bounce.going()||open(x,floorAt(x,z)+.55+h,z)&&/* he doesn't jump onto the couch or the table */outside(x,z)&&clearCouch(x,.1,z))&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
+const way=createWay({ground:petFloor,dodge,perch,even:x=>!isBounce(x),keep:(x,z,h)=>isBounce(x)?bounce.keep(x,z,h,.3):[x,z],free:(x,z,h=0)=>!(taken.chair&&[taken.chair,taken.out].some(c=>Math.hypot(x-c.x,z-c.z)<.42))&&(h>0&&bounce.going()||open(x,Math.max(petFloor(x,z),isMermaid(x,z)?-.3:-9)+.55+h,z)&&/* he doesn't jump onto the couch or the table */outside(x,z)&&clearCouch(x,.1,z))&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
  spots(){const {R,z}=paw,front=DESK.z+DEEP/2,back=DESK.z-DEEP/2-.4,left=DESK.x-DESK.w/2-.4,right=Math.max(R+.75,DESK.x+CHAIR.x+CHAIR.r+.35),route=[{x:right,z:front+CHAIR.out},{x:DESK.x+CHAIR.x+.2,z:front+1.3}];
-  return {spot:{x:R+.32,z:z-.07,yaw:-Math.PI/2},route,nodes:[...route,{x:R+.7,z:z-.07},{x:R+.45,z:back},{x:left,z:back},{x:left,z:front+.4}]};}}),pet=way.state,otis=createOtis({gl,program,ground:floorAt});
+  return {spot:{x:R+.32,z:z-.07,yaw:-Math.PI/2},route,nodes:[...route,{x:R+.7,z:z-.07},{x:R+.45,z:back},{x:left,z:back},{x:left,z:front+.4}]};}}),pet=way.state,otis=createOtis({gl,program,ground:petFloor,afloat});
 function beside(){way.join({x:you.x,z:you.z,yaw:Math.PI/2});pet.thin=1;otis.step(0,pet,null);}
 // How far he and his paw still are from the desk's edge, towards the edge of a tall window: he slides over while neither can be seen.
 const slid=()=>seated?soft(Math.max(0,(rise-.8)/.2)):1-soft(Math.min(1,rise/.2));
@@ -244,11 +248,14 @@ function move(sit){seated=sit;queued='';if(!sit)leap.stop();table.clear();leavin
  // Getting up ends where the walking view begins: behind the person, who stands a step from the desk.
  if(!sit){way.up(still());follow.behind();Object.assign(you,{x:DESK.x,y:EYE,z:DESK.z+DEEP/2+1.35,yaw:0,pitch:-.13});stand(0,true);to=pose();Object.assign(cam,from);}if(sit)way.back(still());rise=calm?.999:0;}
 // The person and the view of them, for where you are now.
-let stood=[0,0];function stand(dt,snap,way=0){const quiet=still();if(Math.hypot(you.x-stood[0],you.z-stood[1])>.7)snap=true;stood=[you.x,you.z];if(snap&&rise<1)person.yaw=you.yaw;const pit=isBounce(you.x),on=pit||isBelow(you.x);const g=on?you.y-EYE:0,{high}=leap;up=g+high;air=pit?bounce.air():leap.air;figure(dt,way,snap);
+// In the flooded room you stand on its bottom or on a stone, and hips and view follow softly, as on the hill. It lasts until you are quite back on the level.
+const wading=()=>isMermaid(you.x,you.z)||Math.abs(you.x)<20&&you.y!==EYE;
+function wade(dt){if(isBounce(you.x)||isBelow(you.x)||!wading())return;const to=EYE+floorAt(you.x,you.z);you.y+=(to-you.y)*(still()?1:1-Math.exp(-dt*9));if(Math.abs(to-you.y)<.001)you.y=to;}
+let stood=[0,0];function stand(dt,snap,way=0){const quiet=still();if(Math.hypot(you.x-stood[0],you.z-stood[1])>.7)snap=true;stood=[you.x,you.z];if(snap&&rise<1)person.yaw=you.yaw;const pit=isBounce(you.x),on=pit||isBelow(you.x)||wading();const g=on?you.y-EYE:0,{high}=leap;up=g+high;air=pit?bounce.air():leap.air;figure(dt,way,snap);
  // The camera takes a jump a little softer than the body, except through their own eyes; with less movement it stays down.
  const to=quiet&&!follow.eyes?0:high;raised=snap||quiet||follow.eyes?to:raised+(to-raised)*(1-Math.exp(-dt*16));if(!high&&raised<.002)raised=0;sight=(pit?bounce.view():g)+raised;follow.place(dt,snap||quiet,sight,leap.duck,raised);}
 // Only the body. In the air it needs to know how high; on a level floor it finds the ground by itself.
-let raised=0,sight=0;function figure(dt,way=0,snap=false){const {high,duck}=leap;person.step(dt,you,{...follow.wish(),way,still:still(),snap,up:isBounce(you.x)||isBelow(you.x)?up:high?floorAt(you.x,you.z)+high:null,air,duck});}
+let raised=0,sight=0;function figure(dt,way=0,snap=false){const {high,duck}=leap;person.step(dt,you,{...follow.wish(),way,still:still(),snap,up:isBounce(you.x)||isBelow(you.x)||wading()?up:high?floorAt(you.x,you.z)+high:null,air,duck});}
 // The same while the hole or the door takes you somewhere. Seen from behind, the camera stays and watches; from the new place on it is behind them again.
 function carried(dt){const {x,z}=you,ride=bounce.going()?bounce:below,done=ride.step(dt),how=ride.way();dt=Math.min(.1,dt);leap.step(dt,{sat:true});const {duck}=leap;if(done){you.vx=you.vz=0;stand(dt);return true;}
  const quiet=still(),far_=Math.hypot(you.x-x,you.z-z)>.7,fell=how.face!==null,way=fell||far_||how.there?0:Math.hypot(you.x-x,you.z-z),on=isBelow(you.x),wish=follow.wish();up=you.y-EYE;air=how.air;stood=[you.x,you.z];
@@ -311,7 +318,7 @@ function go(dt){
  if(seated)return 0;
  if(below.going()||bounce.going()){const there=carried(dt);shown=follow.thin(up);if(there){busy=false;close=near();spot=offer();onChange();}return 0;}
  if(table.mode){atTable(dt);return 0;}
- if(near()!==close){close=!close;onChange();}const {x,z}=you,sway=controls.step(dt),t=Math.min(.1,dt);/* a floor that gives comes up again while you are off it */you.push=person.push*(1-leap.air)-.8*leap.air;below.move(t,still());below.climb(dt);if(isBounce(you.x)&&bounce.move(t,leap,still())){busy=true;spot='';bounce.go(true,still());controls.pause();onChange();return 0;}const at=offer(),too=at==='sit'&&!!talker();if(at!==spot||leap.low!==low||too!==chat){spot=at;low=leap.low;chat=too;onChange();}if(queued&&!leap.high){const mine=queued;queued='';if(mine===spot){jump();return 0;}}
+ if(near()!==close){close=!close;onChange();}const {x,z}=you,sway=controls.step(dt),t=Math.min(.1,dt);/* a floor that gives comes up again while you are off it */you.push=person.push*(1-leap.air)-.8*leap.air;below.move(t,still());below.climb(dt);wade(t);if(isBounce(you.x)&&bounce.move(t,leap,still())){busy=true;spot='';bounce.go(true,still());controls.pause();onChange();return 0;}const at=offer(),too=at==='sit'&&!!talker();if(at!==spot||leap.low!==low||too!==chat){spot=at;low=leap.low;chat=too;onChange();}if(queued&&!leap.high){const mine=queued;queued='';if(mine===spot){jump();return 0;}}
  {const at=roomAt(you.x,you.z);sleep(t,made,r=>r===at||awake.has(r)||!!at.keeps?.includes(r.id));}dj.step(t,you,still());stand(t,false,Math.hypot(you.x-x,you.z-z));shown=follow.thin(sight,leap.duck);return sway;}
 // Pictures are unpacked beside the page and handed over one at a time.
 const load=async(src,unit,wrap,art)=>{const i=await createImageBitmap(await (await got(src)).blob(),{premultiplyAlpha:art?'premultiply':'none'});gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texStorage2D(gl.TEXTURE_2D,art?4:Math.floor(Math.log2(Math.max(i.width,i.height)))+1,gl.RGBA8,i.width,i.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);i.close();if(art)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);await breath();};
@@ -329,7 +336,7 @@ function start(){if(running)return;running=true;last=0;let [ox,oz]=[cam.x,cam.z]
 canvas.addEventListener('webglcontextlost',()=>fail(Error('The room lost its picture')),{signal});
 // Going back to another entry in the browser belongs to the journal, so it is shown at once.
 addEventListener('popstate',()=>{if(busy||!seated)restore();},{signal});
-const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),bath.load({got,url:FILES.tiles,cats:FILES.cats}),castle.load({got,url:FILES.bunny}),person.load({got,url:FILES.person,art:FILES.face}),dj.load({got,url:FILES.dj,art:FILES.djArt}),couch.load({got,url:FILES.couch}),bung.load({got,url:FILES.bung}),darren.load({got,url:FILES.darren,art:FILES.darrenArt}),stash.load({got,url:FILES.stash,art:FILES.stashArt}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
+const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),bath.load({got,url:FILES.tiles,cats:FILES.cats}),castle.load({got,url:FILES.bunny}),mermaid.load({got,url:FILES.graves,her:FILES.mermaid}),person.load({got,url:FILES.person,art:FILES.face}),dj.load({got,url:FILES.dj,art:FILES.djArt}),couch.load({got,url:FILES.couch}),bung.load({got,url:FILES.bung}),darren.load({got,url:FILES.darren,art:FILES.darrenArt}),stash.load({got,url:FILES.stash,art:FILES.stashArt}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
 gl.activeTexture(gl.TEXTURE4);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);{const n=new Uint8Array(256*256*4);for(let i=0;i<n.length;i+=4){n[i]=rnd()*256;n[i+1]=rnd()*256;n[i+2]=rnd()*256;n[i+3]=(rnd()+rnd())*127.99;}gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,n);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);}
 await castle.paint(quad);await soap.paint(quad);for(const p of programs)await linked(p);if(gl.isContextLost())throw Error('No picture');
 // Try the way up out of sight, and pick the finest picture this device draws in time. It also readies everything, so the first step doesn't stall.

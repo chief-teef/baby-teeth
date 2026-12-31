@@ -1,12 +1,11 @@
 // The doorway, the hall and the bounce house room: where you can walk, what stops you, and the way back to the desk.
 // Args: [address]. Without an address it serves dist-blog itself (run npm run build:blog first).
-import {chromium} from '@playwright/test';
+import {openRoom,words,SOFT,getUp} from './room-page.mjs';
 import assert from 'node:assert/strict';
-import {serveBuild} from './static-server.mjs';
-const site=process.argv[2]?null:await serveBuild(),url=process.argv[2]||site.url,errors=[];
-const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-unsafe-swiftshader']});
-try{const p=await browser.newPage({viewport:{width:640,height:400}});p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>m.type()==='error'&&errors.push(m.text()));
- await p.goto(url);await p.waitForFunction(()=>window.bookRoom);await p.waitForTimeout(700);const seat=p.locator('.room-seat');await seat.focus();await p.waitForFunction(()=>bookRoom.room);await p.evaluate(()=>bookRoom.room.hold(true));await seat.press('Enter');await p.waitForFunction(()=>document.querySelector('[data-book]').style.visibility==='hidden');
+const url=process.argv[2];
+const room=await openRoom({url,args:SOFT,getUp:false}),p=room.page,errors=room.errors;
+try{p.setDefaultTimeout(20000);
+ await getUp(p,{stand:false});
  const r=await p.evaluate(()=>{const r=bookRoom.room,y=r.you,out={},step=n=>{for(let i=0;i<n;i++)r.walk(1/60);},key=(t,code)=>dispatchEvent(new KeyboardEvent(t,{code,shiftKey:false}));step(200);
   // walk(x,z,degrees,seconds): put you there facing that way, hold W, say where you end.
   const walk=(x,z,deg,s)=>{key('keyup','KeyW');step(60);Object.assign(y,{x,z,yaw:deg*Math.PI/180,pitch:0});key('keydown','KeyW');step(s*60);key('keyup','KeyW');return [y.x,y.z];};
@@ -25,5 +24,5 @@ try{const p=await browser.newPage({viewport:{width:640,height:400}});p.setDefaul
  assert.equal(r.bad.length,0,'never inside anything');assert.ok(r.deepest>28,'the random walk reached the room');
  // Sitting down from the far room starts at the doorway and ends at the journal.
  const s=await p.evaluate(()=>{const r=bookRoom.room,x=r.cam.x,busy=r.state().busy;for(let i=0;i<300;i++)r.walk(.01);return {x,busy,seated:r.state().seated};});assert.ok(s.busy&&s.seated&&s.x<5.4,JSON.stringify(s));await p.waitForFunction(()=>!bookRoom.room.state().busy&&document.querySelector('.room-view').hidden&&document.querySelector('[data-book]').style.visibility==='');
- assert.deepEqual(errors,[]);console.log('castle room: all fine');}finally{await browser.close();await site?.close?.();site?.server?.close?.();}
+ assert.deepEqual(errors,[]);console.log('castle room: all fine');}finally{await room.close();}
 process.exit(0);

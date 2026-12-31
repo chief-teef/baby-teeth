@@ -1,12 +1,11 @@
 // The spiral door of the bounce house, the giant one inside it, and the way out through the top.
 // Args: [address] [--calm]. Without an address it serves dist-blog itself (run npm run build:blog first).
-import {chromium} from '@playwright/test';
+import {openRoom,words,SOFT,getUp} from './room-page.mjs';
 import assert from 'node:assert/strict';
-import {serveBuild} from './static-server.mjs';
-const args=process.argv.slice(2),calm=args.includes('--calm'),given=args.find(a=>a!=='--calm'),site=given?null:await serveBuild(),url=given||site.url,errors=[];
-const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-unsafe-swiftshader']});
-try{const p=await browser.newPage({viewport:{width:640,height:400},reducedMotion:calm?'reduce':'no-preference'});p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>m.type()==='error'&&errors.push(m.text()));
- await p.goto(url);await p.waitForFunction(()=>window.bookRoom);await p.waitForTimeout(700);const seat=p.locator('.room-seat'),jump=p.locator('.room-jump');await seat.focus();await p.waitForFunction(()=>bookRoom.room);await p.evaluate(()=>bookRoom.room.hold(true));await seat.press('Enter');await p.waitForFunction(()=>document.querySelector('[data-book]').style.visibility==='hidden');
+const {calm,url}=words();
+const room=await openRoom({url,calm,args:SOFT,getUp:false}),p=room.page,errors=room.errors;
+try{p.setDefaultTimeout(30000);
+ await getUp(p,{stand:false});const jump=p.locator('.room-jump');
  const go=(n=60,at=null)=>p.evaluate(([n,at])=>{const r=bookRoom.room;if(at)Object.assign(r.you,at);for(let i=0;i<n;i++)r.walk(1/60);return {...r.you,...r.state(),...r.bounce()};},[n,at]),
   finish=()=>p.evaluate(()=>{const r=bookRoom.room;let n=0;while(r.state().busy&&n++<900)r.walk(1/60);return {n,...r.you,...r.state(),...r.bounce(),dark:!document.querySelector('.room-dark').hidden};});
  await go(240);
@@ -45,5 +44,5 @@ try{const p=await browser.newPage({viewport:{width:640,height:400},reducedMotion
  // Sitting down from in there brings the journal back.
  await p.evaluate(()=>bookRoom.room.hold(false));await p.keyboard.press('Escape');await p.waitForFunction(()=>bookRoom.room.state().seated&&!bookRoom.room.state().busy,null,{timeout:60000});assert.equal(await p.evaluate(()=>document.querySelector('[data-book]').style.visibility),'');
  assert.deepEqual(errors,[]);console.log('room-bounce passed'+(calm?' (calm)':''));}
-finally{await browser.close();site?.close?.();}
+finally{await room.close();}
 process.exit(process.exitCode||0);

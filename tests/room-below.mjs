@@ -1,12 +1,11 @@
 // The hole in the bounce house room, the hill under it and the door back to the desk.
 // Args: [address] [--calm]. Without an address it serves dist-blog itself (run npm run build:blog first).
-import {chromium} from '@playwright/test';
+import {openRoom,words,SOFT,getUp} from './room-page.mjs';
 import assert from 'node:assert/strict';
-import {serveBuild} from './static-server.mjs';
-const args=process.argv.slice(2),calm=args.includes('--calm'),given=args.find(a=>a!=='--calm'),site=given?null:await serveBuild(),url=given||site.url,errors=[];
-const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-unsafe-swiftshader']});
-try{const p=await browser.newPage({viewport:{width:640,height:400},reducedMotion:calm?'reduce':'no-preference'});p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>m.type()==='error'&&errors.push(m.text()));
- await p.goto(url);await p.waitForFunction(()=>window.bookRoom);await p.waitForTimeout(700);const seat=p.locator('.room-seat'),jump=p.locator('.room-jump');await seat.focus();await p.waitForFunction(()=>bookRoom.room);await p.evaluate(()=>bookRoom.room.hold(true));await seat.press('Enter');await p.waitForFunction(()=>document.querySelector('[data-book]').style.visibility==='hidden');
+const {calm,url}=words();
+const room=await openRoom({url,calm,args:SOFT,getUp:false}),p=room.page,errors=room.errors;
+try{p.setDefaultTimeout(20000);
+ await getUp(p,{stand:false});const seat=p.locator('.room-seat'),jump=p.locator('.room-jump');
  const put=(x,z,deg=90,s=1)=>p.evaluate(([x,z,deg,s])=>{const r=bookRoom.room;Object.assign(r.you,{x,z,yaw:deg*Math.PI/180,pitch:0});for(let i=0;i<s*60;i++)r.walk(1/60);const {x:X,y:Y,z:Z2}=r.you;return {x:X,y:Y,z:Z2,...r.state()};},[x,z,deg,s]),
   walk=(x,z,deg,s)=>p.evaluate(([x,z,deg,s])=>{const r=bookRoom.room,key=t=>dispatchEvent(new KeyboardEvent(t,{code:'KeyW'}));for(let i=0;i<60;i++)r.walk(1/60);Object.assign(r.you,{x,z,yaw:deg*Math.PI/180,pitch:0});key('keydown');let low=9,high=-9;for(let i=0;i<s*60;i++){r.walk(1/60);low=Math.min(low,r.you.y);high=Math.max(high,r.you.y);}key('keyup');return {...r.you,low,high,...r.state()};},[x,z,deg,s]),
   finish=()=>p.evaluate(()=>{const r=bookRoom.room;let n=0,down=9;while(r.state().busy&&n++<900){r.walk(1/60);down=Math.min(down,r.you.y);}return {n,down,...r.you,...r.state(),dark:!document.querySelector('.room-dark').hidden};});
@@ -30,5 +29,5 @@ try{const p=await browser.newPage({viewport:{width:640,height:400},reducedMotion
  await put(94,8);await p.keyboard.press('Escape');s=await finish();for(let i=0;i<3&&!s.seated;i++)s=await finish();await p.waitForFunction(()=>document.querySelector('.room-view').hidden&&document.querySelector('[data-book]').style.visibility==='');
  await seat.press('Enter');await p.waitForFunction(()=>document.querySelector('[data-book]').style.visibility==='hidden');await put(23.9,11,90,4);await put(23.9,11);await p.keyboard.press('Space');await p.evaluate(()=>{for(let i=0;i<(matchMedia('(prefers-reduced-motion:reduce)').matches?8:90);i++)bookRoom.room.walk(1/60);dispatchEvent(new PopStateEvent('popstate'));});
  assert.ok(await p.evaluate(()=>document.querySelector('.room-dark').hidden&&document.querySelector('.room-view').hidden&&document.querySelector('[data-book]').style.visibility===''&&!bookRoom.room.state().busy),'Back shows the journal at once');
- assert.deepEqual(errors,[]);console.log('under the hole: all fine'+(calm?' (calm)':''));}finally{await browser.close();}
+ assert.deepEqual(errors,[]);console.log('under the hole: all fine'+(calm?' (calm)':''));}finally{await room.close();}
 process.exit(0);

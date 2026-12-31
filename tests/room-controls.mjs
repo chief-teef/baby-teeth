@@ -1,10 +1,9 @@
 // How walking and looking behave in the endless room, in numbers, then keys, the mouse lock, Escape and sitting down.
 // Args: [address] [measure]. With measure it only prints the numbers and checks nothing (to compare an older build). Without an address it serves dist-blog itself.
-import {chromium} from '@playwright/test';
+import {startBrowser,address as serve,SOFT} from './room-page.mjs';
 import assert from 'node:assert/strict';
-import {serveBuild} from './static-server.mjs';
-const [address,only]=process.argv.slice(2),site=address?null:await serveBuild(),url=address||site.url,errors=[];
-const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-unsafe-swiftshader']});
+const [address,only]=process.argv.slice(2),site=await serve(address),url=site.url,errors=[];
+const browser=await startBrowser(SOFT);
 const open=async options=>{const context=await browser.newContext(options),page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForFunction(()=>window.bookRoom&&document.fonts.status==='loaded');await page.waitForTimeout(700);return page;};
 const walk=(p,n,dt=.01)=>p.evaluate(([n,dt])=>{for(let i=0;i<n;i++)bookRoom.room.walk(dt);},[n,dt]),you=p=>p.evaluate(()=>({...bookRoom.room.you})),state=p=>p.evaluate(()=>bookRoom.room.state());
 const lock=p=>p.evaluate(()=>!!document.pointerLockElement),near=(a,b,by,what)=>assert.ok(Math.abs(a-b)<=by,`${what}: ${a}, expected ${b}`);
@@ -107,4 +106,4 @@ try{
  await press('Jump');let q=await high();near(q.top,.55,.02,'the Jump button');await press('Duck');q=await high();assert.ok(q.duck===1&&await phone.locator('[data-k=Duck]').getAttribute('aria-pressed')==='true','a tap on Duck stays');await press('Duck');q=await high();assert.equal(q.duck,0);await press('Duck',60);q=await high();assert.equal(q.duck,0,'held, then let go');
  assert.ok((await apart('hall')).includes('Jump'));await phone.evaluate(()=>{Object.assign(bookRoom.room.you,{x:402,z:13});for(let i=0;i<900;i++)bookRoom.room.walk(1/60);});const inside=await apart('bounce house');console.log('buttons in the bounce house',inside);assert.ok(!inside.includes('Jump')&&inside.includes('Jump, hold to go out'),'one button that jumps');
  assert.deepEqual(errors,[]);console.log('PASS');
-}catch(error){if(error!==0){console.log('FAILED',error.stack.split('\n').slice(0,8).join('\n'),errors);process.exitCode=1;}}finally{await browser.close();await site?.close();}
+}catch(error){if(error!==0){console.log('FAILED',error.stack.split('\n').slice(0,8).join('\n'),errors);process.exitCode=1;}}finally{await browser.close();await site.close();}

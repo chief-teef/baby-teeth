@@ -1,12 +1,11 @@
 // The hall and the bubble room across from the bounce house, and the dark room behind its exit: where you can walk, what stops you, the bubbles, and the way back to the desk.
 // Args: [address] [--calm]. Without an address it serves dist-blog itself (run npm run build:blog first).
-import {chromium} from '@playwright/test';
+import {openRoom,words,SOFT,getUp} from './room-page.mjs';
 import assert from 'node:assert/strict';
-import {serveBuild} from './static-server.mjs';
-const calm=process.argv.includes('--calm'),given=process.argv.slice(2).find(a=>!a.startsWith('--')),site=given?null:await serveBuild(),url=given||site.url,errors=[];
-const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-unsafe-swiftshader']});
-try{const p=await browser.newPage({viewport:{width:640,height:400},reducedMotion:calm?'reduce':'no-preference'});p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&errors.push(m.text()));
- await p.goto(url);await p.waitForFunction(()=>window.bookRoom);await p.waitForTimeout(700);const seat=p.locator('.room-seat');await seat.focus();await p.waitForFunction(()=>bookRoom.room);await p.evaluate(()=>bookRoom.room.hold(true));await seat.press('Enter');await p.waitForFunction(()=>document.querySelector('[data-book]').style.visibility==='hidden');
+const {calm,url}=words();
+const room=await openRoom({url,calm,args:SOFT,getUp:false}),p=room.page,errors=room.errors;
+try{p.setDefaultTimeout(20000);
+ await getUp(p,{stand:false});const seat=p.locator('.room-seat');
  const r=await p.evaluate(()=>{const r=bookRoom.room,y=r.you,out={},step=n=>{for(let i=0;i<n;i++)r.walk(1/60);},key=(t,code)=>dispatchEvent(new KeyboardEvent(t,{code,shiftKey:false}));step(200);
   const walk=(x,z,deg,s)=>{key('keyup','KeyW');step(60);Object.assign(y,{x,z,yaw:deg*Math.PI/180,pitch:0});key('keydown','KeyW');step(s*60);key('keyup','KeyW');return [y.x,y.z];};
   out.wall=walk(-3,14,270,4);out.door=walk(-3,11,270,3);out.jamb=walk(-3,11.8,270,4);out.end=walk(-22,11,270,6);out.exit=walk(-24.05,13,180,8);out.corner=walk(-25,8,315,5);out.girl=walk(-25.07,12.5,180,3);out.dark=walk(-27.5,34,180,5);out.home=walk(-24.05,18,0,2);out.under=walk(-24.9,33.2,20,4);out.back=walk(-20,11,90,20);out.across=walk(3,11,90,3);
@@ -32,5 +31,5 @@ try{const p=await browser.newPage({viewport:{width:640,height:400},reducedMotion
  assert.equal(r.bad.length,0,'never inside anything');assert.equal(r.lost.length,0,'the camera stays inside');assert.ok(r.deepest<-22,'the random walk reached the room');
  assert.equal(r.out.length,0,'bubbles stay in the rooms');assert.ok(r.jump<.06,'bubbles never jump: '+r.jump);assert.equal(r.gl,0);assert.equal(r.moves,!calm,'bubbles drift, unless motion is off');
  const s=await p.evaluate(()=>{const r=bookRoom.room,x=r.cam.x,busy=r.state().busy;for(let i=0;i<300;i++)r.walk(.01);return {x,busy,seated:r.state().seated};});assert.ok(s.busy&&s.seated&&s.x>-5.4,JSON.stringify(s));await p.waitForFunction(()=>!bookRoom.room.state().busy&&document.querySelector('.room-view').hidden&&document.querySelector('[data-book]').style.visibility==='');
- assert.deepEqual(errors,[]);console.log('bubble room: all fine');}finally{await browser.close();await site?.close?.();}
+ assert.deepEqual([...errors,...room.warnings],[]);console.log('bubble room: all fine');}finally{await room.close();}
 process.exit(0);

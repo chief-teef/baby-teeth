@@ -1,12 +1,11 @@
 // The person you walk around as: the camera behind them, their own eyes (V and the touch button), feet that stay where they step, and still mode.
 // Args: [address]. Without an address it serves dist-blog itself (run npm run build:blog first).
-import {chromium} from '@playwright/test';
+import {startBrowser,address,deskPage,getUp,SOFT} from './room-page.mjs';
 import assert from 'node:assert/strict';
-import {serveBuild} from './static-server.mjs';
-const site=process.argv[2]?null:await serveBuild(),url=process.argv[2]||site.url,errors=[];
-const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-unsafe-swiftshader']});
-async function up(options){const p=await browser.newPage(options);p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>m.type()==='error'&&errors.push(m.text()));
- await p.goto(url);await p.waitForFunction(()=>window.bookRoom);await p.waitForTimeout(700);const seat=p.locator('.room-seat');await seat.focus();await p.waitForFunction(()=>bookRoom.room);await p.evaluate(()=>bookRoom.room.hold(true));await seat.press('Enter');await p.waitForFunction(()=>document.querySelector('[data-book]').style.visibility==='hidden');
+const site=await address(process.argv[2]),url=site.url,errors=[];
+const browser=await startBrowser(SOFT);
+async function up(options){const {page:p}=await deskPage(browser,url,options,{errors});
+ await getUp(p,{stand:false});
  // step, key and put are there for every check below.
  await p.evaluate(()=>{const r=bookRoom.room;window.step=(n,dt=1/60)=>{for(let i=0;i<n;i++)r.walk(dt);};window.key=(t,code,shiftKey=false)=>dispatchEvent(new KeyboardEvent(t,{code,shiftKey}));/* face that way first: seen from the front the camera comes closer */window.put=(x,z,yaw=0,pitch=0)=>{Object.assign(r.you,{x,z,yaw,pitch});key('keydown','KeyW');step(30);key('keyup','KeyW');step(30);Object.assign(r.you,{x,z});step(120);};});return p;}
 // Three visitors at the same time; none of them waits for another.
@@ -75,5 +74,5 @@ const hill=async()=>{const p=await up({viewport:{width:640,height:400}});
  // Sitting down from here: gone at once, and the journal is back.
  await p.evaluate(()=>{bookRoom.room.sitDown();step(400);});await p.waitForFunction(()=>document.querySelector('.room-view').hidden&&document.querySelector('[data-book]').style.visibility==='');await p.close();};
 try{const all=await Promise.allSettled([rooms(),phone(),hill()]);for(const a of all)if(a.status==='rejected')console.error(a.reason.message);const failed=all.find(a=>a.status==='rejected');if(failed)throw failed.reason;
- assert.deepEqual(errors,[]);console.log('person: all fine');}finally{await browser.close();site?.server?.close?.();}
+ assert.deepEqual(errors,[]);console.log('person: all fine');}finally{await browser.close();await site.close();}
 process.exit(0);

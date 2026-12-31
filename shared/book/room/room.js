@@ -17,7 +17,7 @@ import {createBubble} from './bubble.js';
 import {taken} from './exit.js';
 import {createBath} from './bath.js';
 import {createMermaid} from './mermaid.js';
-import {isMermaid,paddle,afloat,dodge,perch} from './mermaid-way.js';
+import {isMermaid,paddle,afloat,dodge,perch,reach,around} from './mermaid-way.js';
 import {ROOMS,DOORS,roomAt,wayOut,createSleep} from './rooms.js';
 import {ALL,boxOf,meet,through} from './openings.js';
 import {LEVELS,SHARE,isSoftware,seek,choose,plan,createQuality,createStopwatch} from './quality.js';
@@ -156,7 +156,7 @@ const GLASS=[MIRROR.low,MIRROR.arch+MIRROR.half].flatMap(y=>[-MIRROR.half,MIRROR
 function reflect(){const box=meet(extent(GLASS),pane),was=pane;if(!box||box[2]-box[0]<.004||box[3]-box[1]<.004)return;const turn=()=>{for(const v of [eye,D,R,U])v[2]=-v[2];};
  part=pane=box;only(box);turn();gl.frontFace(gl.CW);view(false);turn();gl.frontFace(gl.CCW);only(box);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);part=null;pane=was;mirror.glass(set);}
 // Otis, who follows you around. He keeps out of the furniture, the walls and the hole.
-const way=createWay({ground:petFloor,dodge,perch,even:x=>!isBounce(x),keep:(x,z,h)=>isBounce(x)?bounce.keep(x,z,h,.3):[x,z],free:(x,z,h=0)=>!(taken.chair&&[taken.chair,taken.out].some(c=>Math.hypot(x-c.x,z-c.z)<.42))&&(h>0&&bounce.going()||open(x,Math.max(petFloor(x,z),isMermaid(x,z)?-.3:-9)+.55+h,z)&&/* he doesn't jump onto the couch or the table */outside(x,z)&&clearCouch(x,.1,z))&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
+const way=createWay({ground:petFloor,dodge,perch,reach,around,even:x=>!isBounce(x),keep:(x,z,h)=>isBounce(x)?bounce.keep(x,z,h,.3):[x,z],free:(x,z,h=0)=>!(taken.chair&&[taken.chair,taken.out].some(c=>Math.hypot(x-c.x,z-c.z)<.42))&&(h>0&&bounce.going()||open(x,Math.max(petFloor(x,z),isMermaid(x,z)?-.3:-9)+.55+h,z)&&/* he doesn't jump onto the couch or the table */outside(x,z)&&clearCouch(x,.1,z))&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
  spots(){const {R,z}=paw,front=DESK.z+DEEP/2,back=DESK.z-DEEP/2-.4,left=DESK.x-DESK.w/2-.4,right=Math.max(R+.75,DESK.x+CHAIR.x+CHAIR.r+.35),route=[{x:right,z:front+CHAIR.out},{x:DESK.x+CHAIR.x+.2,z:front+1.3}];
   return {spot:{x:R+.32,z:z-.07,yaw:-Math.PI/2},route,nodes:[...route,{x:R+.7,z:z-.07},{x:R+.45,z:back},{x:left,z:back},{x:left,z:front+.4}]};}}),pet=way.state,otis=createOtis({gl,program,ground:petFloor,afloat});
 function beside(){way.join({x:you.x,z:you.z,yaw:Math.PI/2});pet.thin=1;otis.step(0,pet,null);}

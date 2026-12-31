@@ -12,9 +12,10 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),turn=a=>Math.atan2(Math.sin(a
 // rear: 0 on all fours, 1 up at the desk with his paw on it. Modes: desk (you sit, nothing is drawn), stand, drop, follow, home, rise, there.
 // ground(x,z): how high the ground is; free(x,z,h): can he be there, h above it; keep(x,z,h): the nearest place he can be in the air.
 // dodge(x,z): the nearest place clear of what he goes round; perch(x,z,yaw,way): a place on the stepping stones while you walk on them, or null (mermaid-way.js).
+// reach(x,z): the nearest place he can get to; around(a,b): the way there round everything, or null where he needs none (both mermaid-way.js).
 // even(x,z): the floor there has steps at most, so his body rises evenly also while he jumps; in the bounce house it moves, and he moves with it.
-export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z],dodge=(x,z)=>[x,z],perch=()=>null}){
- const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'};let waits=false,high=0,past=[],trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1,dive=null,ahead=-1,stuck=0;
+export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z],dodge=(x,z)=>[x,z],perch=()=>null,reach=(x,z)=>({x,z}),around=()=>null}){
+ const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'};let waits=false,high=0,past=[],trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1,dive=null,ahead=-1,stuck=0,mark=null;
  const swing=(yaw,k)=>{s.yaw=turn(s.yaw+turn(yaw-s.yaw)*k);};
  // The shortest way from a to b by the corners, clear of everything he can't walk through.
  function road(a,b,nodes){const P=[a,...nodes,b],cost=P.map((_,i)=>i?1e9:0),by=[],done=new Set(),d=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
@@ -23,7 +24,7 @@ export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=
   const out=[];for(let k=P.length-1;k!==undefined;k=by[k])out.unshift(P[k]);return out;}
  const face=(dx,dz,dt)=>{s.yaw=turn(s.yaw+turn(Math.atan2(dx,-dz)-s.yaw)*(1-Math.exp(-dt*9)));};
  // The place at your side; the other side when a wall is there, and right behind you where it is narrow.
- function beside(you){const stone=perch(you.x,you.z,you.yaw,ahead);if(stone){ahead=stone.way;return {x:stone.x,z:stone.z};}const p=near(you),[x,z]=dodge(p.x,p.z);return {x,z};}
+ function beside(you){const stone=perch(you.x,you.z,you.yaw,ahead);if(stone){ahead=stone.way;return {x:stone.x,z:stone.z};}const p=near(you),[x,z]=dodge(p.x,p.z);return reach(x,z);}
  function near(you){const at=(a,d)=>({x:you.x+Math.sin(you.yaw+a)*d,z:you.z-Math.cos(you.yaw+a)*d}),ok=a=>{const p=at(a,SIDE),q=at(a,SIDE*.5);return free(p.x,p.z,high)&&free(q.x,q.z,high)?p:null;};
   let p=ok(side*1.35);if(p)return p;p=ok(-side*1.35);if(p){side=-side;return p;}p=ok(Math.PI);return p||{x:you.x,z:you.z};}
  // How high he is now, given how high you are (hop: above the floor, below 0 while it gives under you).
@@ -73,9 +74,11 @@ export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=
    let left=0,p=s;for(const c of trail){left+=Math.hypot(c.x-p.x,c.z-p.z);p=c;}
    const over=left-GAP,moving=s.speed>.05,want=over<(moving?.01:.22)?0:clamp(Math.min(fast,2.5+over*3)*.95+over*2.6+.25,0,FAST);
    s.speed+=(want-s.speed)*(1-Math.exp(-dt*(want>s.speed?8:12)));if(!want&&s.speed<.06)s.speed=0;
-   let go=s.speed*dt;const x=s.x,z=s.z;while(go>0&&trail.length){const c=trail[0],d=Math.hypot(c.x-s.x,c.z-s.z);if(d<=go){s.x=c.x;s.z=c.z;go-=d;trail.shift();}else{s.x+=(c.x-s.x)/d*go;s.z+=(c.z-s.z)/d*go;go=0;}}
+   let go=s.speed*dt;const x=s.x,z=s.z,squeeze=trail[0]?.squeeze;while(go>0&&trail.length){const c=trail[0],d=Math.hypot(c.x-s.x,c.z-s.z);if(d<=go){s.x=c.x;s.z=c.z;go-=d;trail.shift();}else{s.x+=(c.x-s.x)/d*go;s.z+=(c.z-s.z)/d*go;go=0;}}
    // Round what is in his way; what he can't get to he lets be.
-   [s.x,s.z]=dodge(s.x,s.z);stuck=trail.length&&s.speed>.3&&Math.hypot(s.x-x,s.z-z)<s.speed*dt*.3?stuck+dt:0;if(stuck>.25){trail.shift();stuck=0;}
+   if(!squeeze)[s.x,s.z]=dodge(s.x,s.z);stuck=trail.length&&s.speed>.3&&Math.hypot(s.x-x,s.z-z)<s.speed*dt*.3?stuck+dt:0;if(stuck>.25){trail.shift();stuck=0;}
+   // Hardly any nearer in most of a second though he tries: he looks for a way round, and may squeeze by the first bit to get to it.
+   if(!mark||!trail.length||s.speed<.3)mark={t:0,x:s.x,z:s.z,go:0};else{mark.t+=dt;mark.go+=s.speed*dt;if(mark.t>.6){if(Math.hypot(s.x-mark.x,s.z-mark.z)<mark.go*.4){const path=around(s,mine);if(path){trail=path;trail[0].squeeze=true;stuck=0;}}mark=null;}}
    s.way=Math.hypot(s.x-x,s.z-z);/* setting off he turns gently, not with a jerk */if(s.way>1e-4)face(s.x-x,s.z-z,dt*Math.min(1,.15+s.speed/1.2));
    // You never step on him: he makes way.
    {const dx=s.x-you.x,dz=s.z-you.z,d=Math.hypot(dx,dz);if(d<.42){const k=Math.min(.42-d,dt*8)/(d||1),X=s.x+(d?dx:1)*k,Z=s.z+dz*k;if(free(X,Z,high))[s.x,s.z]=dodge(X,Z);}}

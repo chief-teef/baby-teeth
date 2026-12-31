@@ -26,3 +26,10 @@ test('he jumps when you jump, a moment later and close to your height, and lands
  for(;t<2*v/11;t+=D){const h=Math.max(0,v*t-5.5*t*t);w.step(D,you,h);if(h&&!w.state.air)late=t;top=Math.max(top,w.state.y);apart=Math.max(apart,Math.abs(w.state.y-h));}
  assert.ok(top>v*v/22-.3,`${v}: ${top}`);assert.ok(apart<.51,`${v}: ${apart}`);assert.ok(late<.14);assert.ok(w.state.sit<.1||v<10);
  for(let i=0;i<12;i++)w.step(D,you,-.6);assert.equal(w.state.air,0);assert.equal(w.state.dip,1);assert.equal(w.state.y,0);run(w,you,3);assert.equal(w.state.dip,0);assert.equal(w.state.sit,1);}});
+// Walks about the mermaid room at random: he used to stay wedged between the pool and the gravestones behind it, for as long as you walked.
+test('in the mermaid room he never stays stuck behind the pool or a gravestone',async()=>{const M=await import('../shared/book/room/mermaid-way.js'),{MERZ:Z}=await import('../shared/book/room/shaders.js'),{MER}=M,ground=M.paddle,free=(x,z,h=0)=>M.clearMermaid(x,Math.max(ground(x,z),-.3)+.55+h,z);let seed=1,longest=0;
+ const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+ for(let n=0;n<60;n++){const w=make({ground,free,dodge:M.dodge,perch:M.perch,reach:M.reach,around:M.around}),you={x:0,z:0,yaw:rnd()*6.28};do{you.x=MER.x1+1+rnd()*15;you.z=Z+(rnd()-.5)*15;}while(M.aside(you.x,you.z).push);w.join(you);let turn=0,v=3,since=0;
+  for(let t=0;t<60;t+=D){if(rnd()<D*.7){turn=(rnd()-.5)*3;v=rnd()<.2?0:1.8+rnd()*3;}you.yaw+=turn*D;const x=Math.max(MER.x1+.5,Math.min(MER.x0-.35,you.x+Math.sin(you.yaw)*v*D)),z=Math.max(Z-MER.half+.5,Math.min(Z+MER.half-.5,you.z-Math.cos(you.yaw)*v*D));if(M.aside(x,z).push)turn=2.5;else{you.x=x;you.z=z;}
+   w.step(D,you);since=gap(w,you)>2.2?since+D:0;longest=Math.max(longest,since);}}
+ assert.ok(longest<6,`left behind for ${longest.toFixed(1)} s`);});

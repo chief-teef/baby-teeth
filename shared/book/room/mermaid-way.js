@@ -65,6 +65,20 @@ export function aside(x,z,room=.3){let push=null;const [u,v]=poolAt(x,z);let far
  return {x,z,push};}
 // Otis swims round what is in his way: the pool, the stones, the hands and the lily pads.
 export function dodge(x,z){if(!isMermaid(x,z)||x>MER.x0-.3)return [x,z];for(let i=0;i<3;i++){const o=aside(x,z,.27);let moved=!!o.push;x=o.x;z=o.z;for(const p of PADS){const a=x-p.x,b=z-p.z,l=Math.hypot(a,b),r=p.r+.25;if(l<r){const k=l>1e-4?r/l:0;x=k?p.x+a*k:p.x+r;z=p.z+b*k;moved=true;}}if(!moved)break;}return [x,z];}
+// Where he can swim, as squares .2 m wide, all of them joined up; made the first time it is asked for. With it he finds his way out from between the pool and the gravestones.
+const CELL=.2,[GX,GZ,NX,NZ]=[MER.x1+.4,Z-MER.half+.4,Math.floor((MER.x0-MER.x1-.7)/CELL),Math.floor((MER.half*2-.8)/CELL)];let water=null;
+const square=(x,z)=>[Math.min(NX-1,Math.max(0,Math.round((x-GX)/CELL))),Math.min(NZ-1,Math.max(0,Math.round((z-GZ)/CELL)))],middle=c=>({x:GX+c%NX*CELL,z:GZ+Math.floor(c/NX)*CELL});
+// Steps outward from one square; done(c) ends it. Gives the square each was reached from.
+function spread(start,ok,done=()=>false){const by=new Int32Array(NX*NZ).fill(-1),list=[start];by[start]=start;for(let q=0;q<list.length;q++){const c=list[q];if(done(c))return {by,end:c};const i=c%NX,j=(c-i)/NX;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const k=i+a,l=j+b,n=l*NX+k;if(k<0||l<0||k>=NX||l>=NZ||by[n]>=0||!ok(n)||a&&b&&!(ok(j*NX+k)&&ok(l*NX+i)))continue;by[n]=c;list.push(n);}}return {by,end:-1};}
+function swims(){if(water)return water;const ok=new Uint8Array(NX*NZ);for(let c=0;c<ok.length;c++){const {x,z}=middle(c),[a,b]=dodge(x,z);ok[c]=Math.hypot(a-x,b-z)<1e-6?1:0;}const [i,j]=square(MER.x0-1.2,Z+.9),{by}=spread(j*NX+i,c=>ok[c]);return water=ok.map((_,c)=>by[c]>=0?1:0);}
+const nearest=(x,z)=>{const w=swims(),[i,j]=square(x,z);if(w[j*NX+i])return j*NX+i;let best=-1,far=1e9;for(let c=0;c<w.length;c++)if(w[c]){const m=middle(c),d=Math.hypot(m.x-x,m.z-z);if(d<far){far=d;best=c;}}return best;};
+const inWater=(x,z)=>isMermaid(x,z)&&x<MER.x0-.3;
+// The place itself if he can get there, or else the nearest where he can.
+export function reach(x,z){if(!inWater(x,z))return {x,z};const [i,j]=square(x,z);return swims()[j*NX+i]?{x,z}:middle(nearest(x,z));}
+// The way round everything from a to b: places to swim to, one after the other. null: neither the room nor its water.
+export function around(a,b){if(!inWater(a.x,a.z)||!isMermaid(b.x,b.z))return null;const w=swims(),from=nearest(a.x,a.z),to=nearest(b.x,b.z),{by,end}=spread(from,c=>w[c],c=>c===to);if(end<0)return null;const all=[];for(let c=end;;c=by[c]){all.unshift(middle(c));if(c===from)break;}
+ // Straight on wherever nothing is in between.
+ const see=(p,q)=>{const n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.08);for(let i=1;i<n;i++){const [k,l]=square(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n);if(!w[l*NX+k])return false;}return true;},out=[all[0]];for(let i=0;i<all.length-1;){let j=all.length-1;while(j>i+1&&!see(all[i],all[j]))j--;out.push(all[j]);i=j;}return out;}
 // Room for the camera, and for Otis.
 export function clearMermaid(x,y,z,m=.2){const w=Math.abs(z-Z);if(y<.2)return false;
  return x>-IN-m-.05&&x<-HALF+m+.05&&w<DOOR.half-m&&y<DOOR.h-m||x<WAY.x0-m&&x>WAY.x1-m-.05&&w<WAY.half-m&&y<WAY.h-m||x<MER.x0-m&&x>MER.x1+m&&w<MER.half-m&&y<MER.h-m&&!(y<1.35&&offPool(x,z)<m)&&!(y<3&&STANDING.some(o=>y<o.h&&Math.hypot((x-o.x)/(o.a-.15),(z-o.z)/(o.b-.15))<1));}

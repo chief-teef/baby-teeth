@@ -5,18 +5,20 @@ import {V,T,part,solid,slimmer,packed,noise,cone,egg,ball,smin,smax,hypot,sweep,
 import {face} from './mermaid-head.mjs';import {HEAD,POOL,SIDES} from '../../shared/book/room/mermaid-way.js';
 const turn=(v,k,g)=>{const c=cos(g),s=sin(g),x=cross(k,v),d=dot(k,v)*(1-c);return v.map((n,i)=>n*c+x[i]*s+k[i]*d);},rad=PI/180;
 // A hand: at the wrist, f the way the fingers go, back the way its back looks, thumb 1 or -1 the side the thumb is on. fingers: from the index on, [spread, three bends] in degrees; thumb_: its three parts as [along the fingers, out, into the palm].
-function hand({at,f,back,s,side=1,fingers,thumb}){f=unit(f);back=unit(sub(back,f.map(n=>n*dot(back,f))));const out=cross(f,back).map(n=>n*side),put=(a,b,c)=>at.map((n,i)=>n+(f[i]*a+out[i]*b+back[i]*c)*s),palm=[],bones=[],nails=[];
- palm.push([put(-.045,0,0),put(.02,0,0),.0215*s,.022*s]);[[.090,.031],[.096,.0105],[.091,-.0105],[.080,-.030]].forEach(([l,w],i)=>{const k=put(l,w,.004);palm.push([put(.012,w*.45,0),k,.0185*s,.0128*s]);
-  const [spread,...bend]=fingers[i],long=[[.050,.031,.024],[.054,.034,.025],[.050,.032,.024],[.039,.025,.021]][i];let d=turn(f,back,-spread*rad*side),p=k;const hinge=unit(cross(back,d)).map(n=>n*1);let b=back;long.forEach((n,j)=>{d=turn(d,hinge,-bend[j]*rad);b=turn(b,hinge,-bend[j]*rad);const q=add(p,d,n*s);bones.push([p,q,[.0102,.0088,.0080][j]*s,[.0088,.0080,.0066][j]*s]);p=q;});nails.push([add(p,b,.0030*s),d,b]);});
+// from: where the palm begins, before or after the wrist; bone: how long the fingers' parts are; thin: how much slimmer they get to the tip; curl: 1 as the reaching hands were made, -1 toward the palm.
+function hand({at,f,back,s,side=1,fingers,thumb,from=-.045,bone=[[.050,.031,.024],[.054,.034,.025],[.050,.032,.024],[.039,.025,.021]],thin=[1,1,1,1],curl=1}){f=unit(f);back=unit(sub(back,f.map(n=>n*dot(back,f))));const out=cross(f,back).map(n=>n*side),put=(a,b,c)=>at.map((n,i)=>n+(f[i]*a+out[i]*b+back[i]*c)*s),palm=[],bones=[],nails=[];
+ palm.push([put(from,0,0),put(.02,0,0),.0215*s,.022*s]);[[.090,.031],[.096,.0105],[.091,-.0105],[.080,-.030]].forEach(([l,w],i)=>{const k=put(l,w,.004);palm.push([put(.012,w*.45,0),k,.0185*s,.0128*s]);
+  const [spread,...bend]=fingers[i],long=bone[i];let d=turn(f,back,-spread*rad*side),p=k;const hinge=unit(cross(back,d)).map(n=>n*1);let b=back;long.forEach((n,j)=>{d=turn(d,hinge,-bend[j]*rad*curl);b=turn(b,hinge,-bend[j]*rad*curl);const q=add(p,d,n*s);bones.push([p,q,[.0102,.0088,.0080][j]*thin[j]*s,[.0088,.0080,.0066][j]*thin[j+1]*s]);p=q;});nails.push([add(p,b,.0030*s),d,b]);});
  let p=put(.022,.022,-.006);const dirs=thumb.map(([a,b,c])=>unit([0,1,2].map(i=>f[i]*a+out[i]*b-back[i]*c)));dirs.forEach((d,j)=>{const q=add(p,d,[.047,.036,.029][j]*s);bones.push([p,q,[.0155,.0118,.0102][j]*s,[.0118,.0102,.0076][j]*s]);p=q;});const d=dirs[2],b=unit(sub(out,d.map(n=>n*dot(out,d))));nails.push([add(p,b,.0035*s),d,b]);
  const tip=q=>{let m=1e9;for(const [n,d] of nails)m=min(m,cone(q,add(n,d,-.007*s),add(n,d,.013*s),.0062*s,.0022*s));return m;},skin=q=>{let a=1e9,b=1e9;for(const c of palm)a=smin(a,cone(q,...c),.014*s);for(const c of bones)b=min(b,cone(q,...c));return smin(a,b,.010*s);};
  return {skin,tip,all:q=>min(skin(q),tip(q))};}
 // ---- Her. The head: mermaid-head.mjs, put where HEAD in mermaid-way.js says, raised above her folded arms.
 const C=HEAD.at,inHead=p=>{const d=sub(p,C);return [dot(d,HEAD.x),dot(d,HEAD.y),dot(d,HEAD.z)];},outHead=c=>C.map((n,i)=>n+HEAD.x[i]*c[0]+HEAD.y[i]*c[1]+HEAD.z[i]*c[2]);
-const WRIST=[.045,.872,.13],HAND=hand({at:WRIST,f:[-.42,-.72,.52],back:[-.9,.35,-.1],s:1.62,side:-1,fingers:[[7,14,16,10],[2,10,14,10],[-3,14,18,12],[-9,18,20,14]],thumb:[[.75,.65,.25],[.9,.35,.2],[1,.15,.1]]});
+const WRIST=[.045,.872,.13],SLIM={from:-.012,bone:[[.046,.028,.021],[.050,.031,.022],[.047,.029,.021],[.037,.022,.018]],thin:[.95,.92,.88,.84],curl:-1},HAND=hand({at:WRIST,f:[-.38,-.50,.78],back:[-.7,.7,0],s:1.5,side:-1,fingers:[[7,16,26,16],[2,20,30,18],[-3,24,32,18],[-9,28,30,18]],thumb:[[.78,.60,.28],[.92,.28,.30],[1,.05,.25]],...SLIM}),
+ WRIST2=[.29,.862,-.17],HAND2=hand({at:WRIST2,f:[.10,.34,-1],back:[0,1,.2],s:1.5,side:1,fingers:[[6,8,32,24],[2,12,36,26],[-3,14,36,26],[-9,16,32,24]],thumb:[[.75,.62,.20],[.92,.32,.25],[1,.10,.25]],...SLIM});
 // Slim arms: the upper arm narrows to the elbow, which comes to a point; the forearm swells below it and thins to the wrist.
 const LIMBS=[[[.80,.785,-.262],[.50,.80,-.385],.080,.062],[[.50,.80,-.385],[.235,.858,-.475],.062,.045],[[.225,.856,-.500],[.17,.862,-.33],.036,.052],[[.17,.862,-.33],[.10,.868,-.08],.052,.040],[[.10,.868,-.08],WRIST,.040,.031],
- [[.80,.785,.262],[.60,.775,.36],.080,.062],[[.60,.775,.36],[.40,.822,.445],.062,.045],[[.395,.822,.470],[.34,.815,.30],.036,.052],[[.34,.815,.30],[.27,.80,-.2],.052,.034]];
+ [[.80,.785,.262],[.60,.775,.36],.080,.062],[[.60,.775,.36],[.40,.822,.445],.062,.045],[[.395,.822,.470],[.34,.815,.30],.036,.052],[[.34,.815,.30],WRIST2,.052,.031]];
 // Her back and tail, ovals along x: [x, middle y, half height, half width].
 const ROWS=[[.60,.79,.065,.12],[.76,.765,.115,.255],[.95,.675,.15,.280],[1.2,.57,.145,.245],[1.5,.485,.128,.20],[1.8,.425,.145,.235],[2.1,.395,.165,.285],[2.45,.385,.165,.275],[2.9,.395,.145,.225],[3.35,.44,.12,.175],[3.8,.53,.096,.13],[4.15,.60,.078,.10],[4.5,.60,.066,.083],[4.85,.60,.052,.088],[5.1,.60,.026,.075]];
 const oval=p=>{const x=clamp(p[0],ROWS[0][0],ROWS.at(-1)[0]);let i=0;while(i<ROWS.length-2&&x>ROWS[i+1][0])i++;const [a,b,c,d]=[ROWS[max(0,i-1)],ROWS[i],ROWS[i+1],ROWS[min(ROWS.length-1,i+2)]],t=clamp((x-b[0])/(c[0]-b[0])),h=k=>{const l=c[0]-b[0],m=(c[k]-a[k])/(c[0]-a[0]||1)*l,n=(d[k]-b[k])/(d[0]-b[0]||1)*l,u=t*t,w=u*t;return b[k]*(2*w-3*u+1)+m*(w-2*u+t)+c[k]*(3*u-2*w)+n*(w-u);},y=(p[1]-h(1))/h(2),z=p[2]/h(3),l=hypot(y,z),e=l<1e-6?-min(h(2),h(3)):l*(l-1)/hypot(y/h(2),z/h(3));return p[0]!==x?hypot(max(0,e),p[0]-x):e*.92;};
@@ -27,12 +29,13 @@ const kin={kind:0,bones:()=>[[0,1]],keep:()=>true},rim=p=>{const d=hypot(p[0]-.1
 // How open each point is, as in graves.mjs. nail: marks what is one.
 const shade=(was,f,tip,k=1)=>{for(let i=was;i<V.length;i++){const v=V[i],at=s=>f(v.p.map((n,j)=>n+v.n[j]*s*k))/(s*k);v.ao=clamp(.08+.30*clamp(at(.02))+.32*clamp(at(.07))+.34*clamp(at(.16)));v.nail=tip&&tip(v.p)<.0012?1:0;}};
 const shape=(name,f,box,h,all=f,tip,keep=kin.keep)=>{const was=V.length,t=T.length,go=Date.now();part(name,()=>solid(f,box,h,{...kin,keep}));shade(was,all,tip);console.log(name,V.length-was,'points',T.length-t,'triangles',Date.now()-go,'ms');};
-const her=p=>min(p[0]<1?min(skin(p),HAND.all(p)):skin(p),rim(p));
+const her=p=>min(p[0]<1?min(skin(p),HAND.all(p),HAND2.all(p)):skin(p),rim(p));
 // Her face is made of much smaller triangles than the rest; the two overlap a little along its edge, on the very same surface.
 const front=(p,m)=>{const [x,y,z]=inHead(p);return z>.0+m&&y>-.185+m&&y<.135-m&&abs(x)<.125-m;};
 shape('body',skin,[[-.05,.12,-.62],[5.14,1.40,.62]],.0145,her,null,p=>!front(p,.022));
 {const was=V.length;shape('face',skin,[C.map(n=>n-.24),C.map(n=>n+.24)],.0032,her,null,p=>front(p,0));for(let i=was;i<V.length;i++)V[i].fine=true;}
-shape('hand',HAND.all,[[-.38,.36,-.02],[.14,1.0,.46]],.0072,her,HAND.tip);
+// Each hand grows out of its own forearm, with no seam at the wrist.
+for(const [name,h,box] of [['hand',HAND,[[-.38,.36,.0],[.16,1.0,.50]]],['hand2',HAND2,[[.12,.70,-.60],[.52,1.06,-.06]]]])shape(name,p=>min(smin(h.skin(p),skin(p),.025),h.tip(p)),box,.0068,her,h.tip,p=>h.all(p)<.03);
 // ---- Thin things: a sheet with two sides. place(s,t): a point and half its thickness there; t runs from one edge to the other, s from the root to the tip.
 const sheet=(place,ns,nt)=>{for(const side of [1,-1]){const base=V.length;for(let i=0;i<=ns;i++)for(let j=0;j<=nt;j++){const s=i/ns,t=j/nt,e=.004,P=(a,b)=>{const [p,k,up]=place(a,b);return add(p,up,k*side);},n=unit(cross(sub(P(s+e,t),P(s-e,t)),sub(P(s,t+e),P(s,t-e)))),up=place(s,t)[2],q=dot(n,up)*side<0?n.map(m=>-m):n;V.push({p:P(s,t),n:q,b:[[0,1]],uv:[0,0],kind:0,hang:0,shade:1,of:side,ao:1,nail:0});}
   for(let i=0;i<ns;i++)for(let j=0;j<nt;j++){const a=base+i*(nt+1)+j,b=a+nt+1;for(const t of [[a,b,a+1],[a+1,b,b+1]]){const [p,q,r]=t.map(k=>V[k]);T.push(dot(cross(sub(q.p,p.p),sub(r.p,p.p)),add(add(p.n,q.n),r.n))<0?[t[0],t[2],t[1]]:t);}}}};
@@ -48,7 +51,7 @@ part('ear',()=>{const RIBS=[[.034,78,.150],[.020,56,.178],[.004,34,.176],[-.013,
 // n: the way the hair runs; nail: how far across a ribbon, loose: how far down it, key: which one.
 const HAIR=[[],[]];
 part('locks',()=>{const R=.172,Y=.612,offEdge=p=>{let far=-1e9;for(const [a,b,c] of SIDES)far=max(far,a*p[0]+b*p[2]-c);return far;},tubes=p=>{const x=offEdge(p)+R;return min(hypot(x,p[1]-Y)-.174,hypot(x,max(0,p[1]-Y,-.1-p[1]))-.174);};
- const solid_=p=>min(skin(p)-(p[0]>.72?.018:0),p[0]<.3?HAND.all(p):1e9,tubes(p),p[1]-(offEdge(p)<-.05?POOL.water:-.03));
+ const solid_=p=>min(skin(p)-(p[0]>.72?.018:0),p[0]<.6?min(HAND.all(p),HAND2.all(p)):1e9,tubes(p),p[1]-(offEdge(p)<-.05?POOL.water:-.03));
  // All that is in the way, looked up from a grid.
  const lo=[-.62,-.10,-.95],h=.0125,N=[164,120,152],G=new Float32Array(N[0]*N[1]*N[2]);for(let k=0,o=0;k<N[2];k++)for(let j=0;j<N[1];j++)for(let i=0;i<N[0];i++)G[o++]=solid_([lo[0]+i*h,lo[1]+j*h,lo[2]+k*h]);
  const grid=p=>{const q=p.map((n,i)=>clamp((n-lo[i])/h,0,N[i]-1.001)),[i,j,k]=q.map(Math.floor),[x,y,z]=[q[0]-i,q[1]-j,q[2]-k],o=i+N[0]*(j+N[1]*k),a=N[0],b=N[0]*N[1];return mix(mix(mix(G[o],G[o+1],x),mix(G[o+a],G[o+a+1],x),y),mix(mix(G[o+b],G[o+b+1],x),mix(G[o+a+b],G[o+a+b+1],x),y),z);};
@@ -72,10 +75,13 @@ part('locks',()=>{const R=.172,Y=.612,offEdge=p=>{let far=-1e9;for(const [a,b,c]
  const all=p=>min(her(p),tubes(p));let count=0;
  // Big loose waves from her ears down, those next to each other going along with each other.
  function ribbon(o,wide,across,shadeBy){const {line,off}=strand(o),n=line.length-1,rows=36,key=(count++*.618)%1,at=t=>{const q=clamp(t)*n,i=min(n-1,Math.floor(q));return line[i].map((m,x)=>mix(m,line[i+1][x],q-i));};
-  {const from=line.map(p=>[...p]);let ways=from.map(p=>slope(off,p,.012));for(let t=0;t<8;t++)ways=ways.map((m,j)=>unit([0,1,2].map(x=>ways[max(0,j-1)][x]+m[x]+ways[min(n,j+1)][x])));for(let j=1;j<=n;j++){const s=j/n,g=s*o.long/.25*PI*2+o.g*1.7+o.side*.8+o.r*45,d=unit(sub(from[min(n,j+1)],from[j-1])),w=unit(cross(ways[j],d)),A=.027*step(.17,.36,s);let p=add(add(from[j],w,sin(g)*A),ways[j],(cos(g)*.5+.5)*A*.8);const e=off(p)-o.r*.7;if(e<0)p=add(p,slope(off,p),-e);line[j]=p;}}
-  let outs=Array.from({length:rows+1},(_,i)=>slope(off,at(i/rows),.012));for(let t=0;t<5;t++)outs=outs.map((m,i)=>unit([0,1,2].map(x=>outs[max(0,i-1)][x]+m[x]+outs[min(rows,i+1)][x])));const base=V.length;
+  {const from=line.map(p=>[...p]);let ways=from.map(p=>slope(off,p,.012));for(let t=0;t<8;t++)ways=ways.map((m,j)=>unit([0,1,2].map(x=>ways[max(0,j-1)][x]+m[x]+ways[min(n,j+1)][x])));for(let j=1;j<=n;j++){const s=j/n,g=s*o.long/.25*PI*2+o.g*1.7+o.side*.8+o.r*45,d=unit(sub(from[min(n,j+1)],from[j-1])),w=unit(cross(ways[j],d)),A=.038*step(.17,.36,s);let p=add(add(from[j],w,sin(g)*A),ways[j],(cos(g)*.5+.5)*A*.8);const e=off(p)-o.r*.7;if(e<0)p=add(p,slope(off,p),-e);line[j]=p;}
+   for(let t=0;t<5;t++){const c=line.map(p=>[...p]);for(let j=1;j<n;j++)if(j/n>.2)line[j]=c[j].map((m,x)=>(c[j-1][x]+2*m+c[j+1][x])/4);}}
+  let outs=Array.from({length:rows+1},(_,i)=>slope(off,at(i/rows),.012));for(let t=0;t<5;t++)outs=outs.map((m,i)=>unit([0,1,2].map(x=>outs[max(0,i-1)][x]+m[x]+outs[min(rows,i+1)][x])));const base=V.length,lay_=[];
+  // Each row is a low arch, thick in the middle; where it would sink into something the whole row is lifted, and those beside it with it, so it runs on smoothly.
   for(let i=0;i<=rows;i++){const t=i/rows,p=at(t),d=unit(sub(at(t+.02),at(t-.02))),w=unit(cross(outs[i],d)),out=unit(cross(d,w)),W=wide(t),a=s=>all(add(p,out,s))/s,ao=clamp(.25+.35*clamp(a(.03))+.45*clamp(a(.10)))*shadeBy;
-   for(let j=0;j<=across;j++){const u=j/across*2-1;let q=add(add(p,w,u*W/2),out,(1-u*u)*W*.10);const e=off(q)-.003;if(e<0&&t>.2)q=add(q,slope(off,q),min(-e,.03));V.push({p:q,n:d,b:[[0,1]],uv:[0,0],kind:0,hang:0,shade:1,of:20+count,ao,nail:(u+1)/2,loose:t,key});}}
+   for(let j=0;j<=across;j++){const u=j/across*2-1;const q=add(add(p,w,u*W/2),out,(1-u*u)*W*.30);lay_.push([i,t>.2?clamp(.003-off(q),0,.04):0,outs[i]]);V.push({p:q,n:d,b:[[0,1]],uv:[0,0],kind:0,hang:0,shade:1,of:20+count,ao,nail:(u+1)/2,loose:t,key});}}
+  let lift=Array.from({length:rows+1},(_,i)=>max(...lay_.filter(l=>l[0]===i).map(l=>l[1])));for(let t=0;t<3;t++)lift=lift.map((m,i)=>max(m*.9,(lift[max(0,i-1)]+m+lift[min(rows,i+1)])/3));lay_.forEach(([i,,o],k)=>{V[base+k].p=add(V[base+k].p,o,lift[i]);});
   const quad=(l,i,k,a,b)=>{const A=base+i*(across+1),B=base+k*(across+1);l.push(A+a,B+a,A+b,A+b,B+a,B+b);};for(let i=0;i<rows;i++)for(let j=0;j<across;j++){quad(HAIR[0],i,i+1,j,j+1);T.push([base+i*(across+1)+j,base+(i+1)*(across+1)+j,base+i*(across+1)+j+1]);}for(let i=0;i<rows;i+=2)quad(HAIR[1],i,i+2,0,across);}
  const FRONT=HEAD.z,SIDE=HEAD.x;
  // How each is thrown, from beside her face (k 0) to the back of her head (1): over her arms and the pool's edge; over her shoulders; down her back.
@@ -88,18 +94,22 @@ part('locks',()=>{const R=.172,Y=.612,offEdge=p=>{let far=-1e9;for(const [a,b,c]
  for(let i=0;i<56;i++){const side=i%2?1:-1,a=rnd(),b=rnd(),k=clamp(rnd()**1.5),w=.0024+.0022*rnd();ribbon({side,g:mix(.47,2.75,k),turn:mix(1.05,3.02,k),low:-.03-.03*a,r:.022+.006*b,long:.85+.5*a,push:way(k,side,b,a)},t=>w*(1-.7*step(.6,1,t)),1,1);}
  for(const [side,turn,low,long,x] of [[1,1.10,-.02,.8,.35],[-1,1.10,.0,.62,.35],[-1,1.10,-.05,.9,.4],[1,1.12,-.08,.95,.4]])ribbon({side,g:.46,turn,low,r:.003,long,push:[0,1,2].map(j=>FRONT[j]*.35+SIDE[j]*side*x),mask:false},t=>.0026*(1-.6*step(.5,1,t)),1,1);
 });
-// ---- The wet, see-through cloth: over her shoulder and round her back and waist, across the water beside her, over the pool's edge and down its outside into the flood. t: along her, s: from beyond her far side to its hanging end. Two parts, for the plastic comes in between: what lies inside, and what lies on the edge and hangs.
+// ---- The wet, see-through cloth: over her shoulder and round her back and waist, across the water beside her, over the pool's edge, down its outside, and out over the flood, where its long end floats and drifts (loose: how freely). t: along her, s: from beyond her far side to its hanging end. Two parts, for the plastic comes in between: what lies inside, and what lies on the edge and hangs.
 // ao: how high up a fold a point is, nail: how far from the hem.
 {const R=.172,Y=.612,edge=u=>POOL.near+(POOL.wide-POOL.near)*u/POOL.out-R,top=(u,v)=>{let y=1.02;for(let i=0;i<40&&y>POOL.water;i++){const d=skin([u,y,v]);if(d<.0008)break;y-=max(.0008,d*.8);}return max(POOL.water,y);},soft=(a,b,k)=>-smin(-a,-b,k);
- const S=[-.47,1.62],from=(s,t)=>{const lean=step(-.45,.55,s);return mix(mix(.72,.74,lean),mix(1.95,1.95,lean),t)+.030*sin(s*9+1)*(1-2*t)+.05*max(0,s-.6)*(t-.5);},
+ const S=[-.47],from=(s,t)=>{const lean=step(-.45,.55,s);return mix(mix(.72,.74,lean),mix(1.95,1.95,lean),t)+.030*sin(s*9+1)*(1-2*t)+.05*max(0,s-.6)*(t-.5);},
   fold=(s,t)=>{const u=from(s,t),k=noise(u*3.1,s*2.2,4)*1.6,hang=step(.45,.95,s),a=sin(u*mix(17,31,hang)+s*mix(7.5,.6,hang)+k*2),b=sin(u*mix(39,58,hang)-s*mix(9,1.2,hang)+k*3+1);return clamp((1-abs(a))**1.5*.72+(1-abs(b))**2*.34);};
  // Where it lies without its folds: down onto her and the water; then round the tube; then straight down. d: which way it is pushed out there.
  const lie=(s,t)=>{const u=from(s,t),c=edge(u),q=.170;if(s<c){const v=max(s,-edge(u)+.21);let y=0,n=0;for(const [a,b] of [[0,0],[.02,0],[-.02,0],[0,.02],[0,-.02],[0,.045],[0,-.045]]){y+=top(u+a,v+b);n++;}y=max(y/n,top(u,v)+.008);const x=v-c,tube=abs(x)<q?Y+Math.sqrt(q*q-x*x):0;return [[u,soft(y,tube,.05)+.004,v],[0,1,0]];}
-   const g=(s-c)/q;if(g<PI/2)return [[u,Y+cos(g)*(q+.004),c+sin(g)*(q+.004)],[0,cos(g),sin(g)]];const l=s-c-q*PI/2;return [[u+.04*l*sin(u*5),Y-l,c+q+.004+.035*l],[0,0,1]];},
-  at=(s,t)=>{const [p,d]=lie(s,t),f=fold(s,t),l=max(0,s-edge(from(s,t))-.2);return add(p,d,.008*Math.exp(-t*14)+f*(.024+.055*clamp(l*2)));};
- const lay=(name,s0,s1,ns,nt)=>part(name,()=>{const base=V.length;for(let i=0;i<=ns;i++)for(let j=0;j<=nt;j++){const t=j/nt,u=from(edge(1.4),t),c=edge(u)-.170,s=mix(s0??c,s1??c,i/ns),e=.004,n=unit(cross(sub(at(s,min(1,t+e)),at(s,max(0,t-e))),sub(at(s+e,t),at(s-e,t))));V.push({p:at(s,t),n:n[1]+n[2]*.5<0?n.map(m=>-m):n,b:[[0,1]],uv:[0,0],kind:0,hang:0,shade:1,of:7,ao:fold(s,t),nail:clamp(min(min(t,1-t)*1.0,s-S[0])/.12)});}
+   const g=(s-c)/q;if(g<PI/2)return [[u,Y+cos(g)*(q+.004),c+sin(g)*(q+.004)],[0,cos(g),sin(g)]];const l=s-c-q*PI/2,B=.09,low=.106,D=Y-low-B,out=c+q+.004+.035*min(l,D);if(l<D)return [[u+.04*l*sin(u*5),Y-l,out],[0,0,1]];
+   // A soft turn just over the water, then flat on it, wider and drawn along by the current.
+   const b_=min(PI/2,(l-D)/B),w=max(0,l-D-B*PI/2);return [[u+.04*D*sin(u*5)+(u-1.33)*.30*w-.20*w*w+.05*w*sin(w*4+u*3),low+B-B*sin(b_),out+B-B*cos(b_)+w],[0,sin(b_),cos(b_)]];},
+  // How far down it hangs before it lies on the water, and where its uneven end is.
+  wet_=(s,t)=>s-edge(from(s,t))-.170*PI/2-(Y-.196),end=t=>{const c=edge(from(1.4,t));return c+.170*PI/2+(Y-.196)+.14+1.16*(.62+.38*sin(PI*clamp(t))**.6)+.10*sin(t*9+1)+.05*sin(t*23);},
+  at=(s,t)=>{const [p,d]=lie(s,t),f=fold(s,t),l=max(0,s-edge(from(s,t))-.2);return add(p,d,.008*Math.exp(-t*14)+f*(.024+.055*clamp(l*2))*(1-.62*step(-.05,.35,wet_(s,t))));};
+ const lay=(name,s0,s1,ns,nt)=>part(name,()=>{const base=V.length;for(let i=0;i<=ns;i++)for(let j=0;j<=nt;j++){const t=j/nt,u=from(edge(1.4),t),c=edge(u)-.170,s=mix(s0??c,s1?s1(t):c,i/ns),e=.004,n=unit(cross(sub(at(s,min(1,t+e)),at(s,max(0,t-e))),sub(at(s+e,t),at(s-e,t))));V.push({p:at(s,t),n:n[1]+n[2]*.5<0?n.map(m=>-m):n,b:[[0,1]],uv:[0,0],kind:0,hang:0,shade:1,of:7,ao:fold(s,t),nail:clamp(min(min(t,1-t)*1.0,s-S[0],end(t)-s)/.12),loose:clamp((wet_(s,t)+.16)/1.5)});}
   for(let i=0;i<ns;i++)for(let j=0;j<nt;j++){const a=base+i*(nt+1)+j,b=a+nt+1;T.push([a,b,a+1],[a+1,b,b+1]);}});
- lay('cloth',S[0],null,58,84);lay('hem',null,S[1],58,84);}
+ lay('cloth',S[0],null,58,84);lay('hem',null,end,92,84);}
 // ---- The reaching hands, 1.6 times life size like her: one finger up; pinching; thumb and index in a ring with the little finger up; and open, grasping.
 const REACH=[
  {top:[.03,.44,0],f:[.10,1,.05],back:[-.1,.1,-1],fingers:[[4,4,10,8],[1,52,62,30],[-3,60,66,34],[-10,22,34,20]],thumb:[[.75,.55,.45],[.85,-.05,.55],[.75,-.5,.4]]},

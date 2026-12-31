@@ -4,6 +4,7 @@ import {TUB} from './bath-way.js';
 import {BONES,JOINTS,PARENT,KIND} from './person-rig.js';
 import {HALF,DOOR,DESK,BATHZ,MERZ,BEDZ,BEDFROM,CROSSZ,CROSSFROM} from './shaders.js';
 import {FROM} from './mermaid-way.js';
+import {CROSSES} from './cross-way.js';
 import {END} from './exit.js';
 import {LAMPS,shineStars} from './lamps.js';
 import {SOFT2,UNITS,samplers} from './bake.js';
@@ -30,8 +31,8 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  float mer=step(${f(FROM)},at.z)*step(at.x,0.);night=mix(night,vec3(.46,.46,.66)+vec3(.05,.50,.56)*(.5-.5*n.y)*(.4+low)+vec3(.36,.06,.26)*pow(max(0.,-n.x),1.3)+vec3(.05,.12,.34)*pow(max(0.,n.x),1.3)+vec3(.14,.14,.30)*max(0.,n.y)+vec3(.16)*face_*face_,mer);
  // In the bedroom: even white light from the walls, most of it up off the white floor.
  float bed_=step(${f(BEDFROM)},at.z)*step(at.z,${f(CROSSFROM)})*step(at.x,60.)*step(0.,at.x);night=mix(night,vec3(.74,.73,.77)+vec3(.20,.19,.22)*(.5-.5*n.y)*(.4+low)+vec3(.10)*abs(n.z)+vec3(.06)*max(0.,n.y)+vec3(.12)*face_*face_,bed_);
- // In the bunny woman's room: dim pink off the walls, black grass below, and the light of the crosses from their side.
- float cross_=step(${f(CROSSFROM)},at.z)*step(at.x,60.)*step(0.,at.x);night=mix(night,vec3(.60,.46,.62)*(.72+.28*n.y)+vec3(.50,.14,.46)*max(0.,dot(n,vec3(.72,.05,.69)))+vec3(.12)*face_*face_,cross_);bath=max(bath,max(mer,max(bed_,cross_)));
+ // In the bunny woman's room: nearly black, but for the light of the crosses, from their side and stronger the nearer you are.
+ float cross_=step(${f(CROSSFROM)},at.z)*step(at.x,60.)*step(0.,at.x);night=mix(night,vec3(.120,.090,.165)*(.8+.2*n.y)+vec3(1.,.36,.90)*3.6/(1.+1.05*dot(at.xz-vec2(${f(CROSSES[0].x)},${f(CROSSES[0].z)}),at.xz-vec2(${f(CROSSES[0].x)},${f(CROSSES[0].z)})))*(.25+.75*max(0.,dot(n,normalize(vec3(${f(CROSSES[0].x)}-at.x,.3,${f(CROSSES[0].z)}-at.z))))),cross_);bath=max(bath,max(mer,max(bed_,cross_)));
  // The water in the tub lights whoever stands by it, violet and teal by turns.
  {vec2 tub_=max(vec2(${f(TUB.x0)}-at.x,abs(at.z-${f(BATHZ)})-${f(TUB.half)}),0.);float off=length(tub_);vec2 to_=vec2(tub_.x,-sign(at.z-${f(BATHZ)})*tub_.y)/(off+.05);night+=bath*mix(vec3(.42,.12,.62),vec3(.02,.44,.52),.5+.5*sin(at.z*1.3+at.x*1.1+time*.4))*exp(-off*.8-max(0.,at.y-.75)*.9)*(.45+.55*max(0.,dot(n.xz,to_)));}
  // On the hill: a blue night from above, bands of violet behind the door, green off the grass.

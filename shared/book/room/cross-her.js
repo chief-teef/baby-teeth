@@ -34,8 +34,9 @@ void main(){${through}vec3 c,n=normalize(nor),e=normalize(eye-at);
  float strand=0.,lock=0.;{lock=soft_(rest*vec3(70.,42.,70.));strand=soft_(rest*wide*vec3(1.,.55,1.));if(layer>0.){float t=soft_(rest*wide*2.1+9.);if(more.y<.05||strand*.62+t*.38<mix(.18,.72,layer)+(.5-lock)*.36*layer)discard;}}
 #endif
  // Soft light from above and before her, dark from below, the crosses' own from where they stand.
- vec3 key=normalize(vec3(-.80,.75,-.15));float open_=more.x,lit=clamp((dot(n,key)*.5+.5)*.66+(n.y*.5+.5)*.30,0.,1.)*mix(.22,1.,open_*open_),facing=max(0.,dot(n,e)),edge=pow(1.-facing,3.);
- vec3 l=crossLight(at),to=normalize(vec3(${f(1.12)},.55,${f(2.0)}));float near=max(0.,dot(n,to)*.75+.15)*(.3+.7*open_)*.55;
+ vec3 key=normalize(vec3(.50,.62,.62));float open_=more.x,lit=clamp((dot(n,key)*.5+.5)*.66+(n.y*.5+.5)*.30,0.,1.)*mix(.22,1.,open_*open_),facing=max(0.,dot(n,e)),edge=pow(1.-facing,3.);
+ // She sits in the dark: only the crosses light her, from their side.
+ vec3 l=crossLight(at),lamp=vec3(.06,.045,.085)+l*1.7*(.22+.70*smoothstep(-.35,.8,dot(n,normalize(vec3(1.12,.35,2.0))))),to=normalize(vec3(${f(1.12)},.55,${f(2.0)}));float near=max(0.,dot(n,to)*.75+.15)*(.3+.7*open_)*.55;
 #if !FUR
  if(kind==0){float a=soft_(rest*vec3(17.,11.,17.)),strap=more.y*3.1875;
  c=ramp(vec3(.36,.27,.40),mix(vec3(.66,.60,.72),vec3(.52,.68,.73),smoothstep(.30,.62,a)),vec3(.93,.95,.99),smoothstep(.12,1.02,lit))*.94;
@@ -66,8 +67,12 @@ void main(){${through}vec3 c,n=normalize(nor),e=normalize(eye-at);
 #else
  float k=more.w*(1.-.4*layer);c=mix(ramp(vec3(.34,.30,.38),vec3(.72,.71,.75),vec3(.93,.93,.94),smoothstep(.08,.95,lit)),vec3(.36,.36,.38)*(.55+.6*lit),k);
  float hair=soft_(rest*wide*vec3(1.,.55,1.)*1.7+3.);float crisp=smoothstep(120.,400.,wide);c*=mix(mix(.93,.74,crisp),1.04,layer)*mix(1.,.88+.14*hair+.10*lock,.35+.65*crisp);c+=l*near*.8*(.3+.7*c)+vec3(.10,.07,.11)*edge*open_;
+ c*=lamp;
  // Her eyes: small and red, glowing through the fur.
  {vec2 q=rest.xy-vec2(rest.x<0.?-.056:.056,1.226);if(rest.z>.0){q*=mat2(.94,.34*sign(rest.x),-.34*sign(rest.x),.94);float d=length(q*vec2(.80,1.15));c=mix(c,vec3(.95,.10,.07),smoothstep(.0105,.0060,d));c+=vec3(1.,.25,.12)*smoothstep(.0065,.001,d)*.6+vec3(.55,.0,.0)*exp(-d*130.)*.6-vec3(0.,.42,.40)*exp(-d*130.);}}
+#endif
+#if !FUR
+ c*=lamp;
 #endif
  c*=mix(.42,1.,smoothstep(-.02,.16,at.y));o=vec4(grain(mix(c,gloom(away),away),.03),1);}`];
 // Her shade on the ground: 0 to 1 at a place (x, z).

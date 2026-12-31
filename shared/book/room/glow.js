@@ -15,7 +15,7 @@ const LOOKS={
  neon:{look:[.3,.08,.42],tint:[.012,.0,.045],high:[.03,-.01,.03],from:.6,gain:.2},
  bath:{look:[.24,.12,.4],tint:[.012,.0,.05],high:[.02,.0,.03],from:.72,gain:.16},
  bedroom:{look:[.06,.05,.0],tint:[.0,.0,.0],high:[.0,.0,.0],from:.99,gain:0},
- crosses:{look:[.2,.08,.3],tint:[.014,.0,.03],high:[.015,.0,.015],from:.72,gain:.17},
+ crosses:{look:[.2,.08,.3],tint:[.004,.0,.010],high:[.015,.0,.015],from:.60,gain:.34},
  mermaid:{look:[.2,.12,.42],tint:[.012,.0,.045],high:[.0,.012,.02],from:.7,gain:.2},
  soap:{look:[.2,.08,.3],tint:[.03,.0,.045],high:[.03,.0,.0],from:.93,gain:.1},
  dark:{look:[.12,.05,.42],tint:[.012,.0,.02],high:[.03,.0,.03],from:.5,gain:.3},

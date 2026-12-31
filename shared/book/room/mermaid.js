@@ -1,6 +1,6 @@
 // The mermaid room and the hallway to it, after the author's picture (art/mermaid-coffin-pool.webp): a flooded graveyard at night. Its measures, and what stops you, are in mermaid-way.js.
 import {HALF,DOOR,MERZ} from './shaders.js';
-import {WAY,MER,WATER,BOTTOM,STEPS,GRAVES,SHAPES,POOL,SIDES,wet,afloat} from './mermaid-way.js';
+import {WAY,MER,WATER,BOTTOM,STEPS,GRAVES,SHAPES,POOL,CURRENT,SIDES,wet,afloat} from './mermaid-way.js';
 import {createKinds,joined} from './kinds.js';
 import {THROUGH,POOLED,HASH,STONE,MIST,MIST1} from './mermaid-parts.js';
 import {lay,pile,WALL,ROCK,RUIN,GLINT} from './mermaid-wall.js';
@@ -56,7 +56,7 @@ void main(){float pool_=pooled(at.xz);if(pool_<-.30)discard;${THROUGH}float dark
  // Small round rings run out from the pool, where the water laps at it.
  if(pool_>-.05&&pool_<2.6)lift+=g/(l+.1)*sin(pool_*17.-time*2.1+l*1.5)*exp(-pool_*1.5)*.11*room;
  // Its skin: a slow swell and quick small ripples, both running with the current. m: the way it leans there; the colors are looked up through it, so they lie under a moving surface.
- vec2 run=time*vec2(.24,.088);vec4 u=textureLod(lawnS,(at.xz-run*1.5)*vec2(.12,.085),1.6+log2(1.+far*.06)),y=textureLod(lawnS,(at.zx-run.yx*2.6)*vec2(.17,.27)+u.rg*.10,1.7+log2(1.+far*.16));float calm=1./(1.+far*.035);
+ vec2 run=time*vec2(${f(CURRENT[0]/1.5)},${f(CURRENT[1]/1.5)});vec4 u=textureLod(lawnS,(at.xz-run*1.5)*vec2(.12,.085),1.6+log2(1.+far*.06)),y=textureLod(lawnS,(at.zx-run.yx*2.6)*vec2(.17,.27)+u.rg*.10,1.7+log2(1.+far*.16));float calm=1./(1.+far*.035);
  vec3 m=normalize(vec3((u.r-u.b)*.50+(y.r-y.g)*.62*calm+lift.x,1.,(u.g-u.b)*.50+(y.b-y.g)*.62*calm+lift.y));w+=m.xz*1.35-run*.6;
  vec2 p=w*.07;float t=time*.0022;vec4 a=textureLod(lawnS,p*.8+vec2(t,-t*.7),3.),b=textureLod(lawnS,p*1.6+(a.rg-.5)*.32+vec2(-t*.8,t)+.31,2.5),d=textureLod(lawnS,p*1.2+(b.gr-.5)*.36+vec2(t*.6,t*1.1)+.67,2.);
  float A=b.r*.65+d.g*.35,B=d.r*.6+a.g*.4,C=b.g*.5+d.r*.5,off=smoothstep(1.,8.5,pool_+(A-.5)*5.)*room+(1.-room)*.55;

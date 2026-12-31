@@ -15,6 +15,9 @@ const A=.62;export const POOL={x:-24.4,z:Z+1.6,ax:-Math.cos(A),az:-Math.sin(A),l
 const facing=(turn,lift,tip)=>{const [a,b,c]=[turn,lift,tip].map(n=>n*Math.PI/180),F=[-Math.cos(a),0,Math.sin(a)],X=[Math.sin(a),0,Math.cos(a)],f=F.map((n,i)=>n*Math.cos(b)+(i===1?Math.sin(b):0)),h=F.map((n,i)=>(i===1?Math.cos(b):0)-n*Math.sin(b));return {x:X.map((n,i)=>n*Math.cos(c)+h[i]*Math.sin(c)),y:h.map((n,i)=>n*Math.cos(c)-X[i]*Math.sin(c)),z:f};};
 export const HEAD={at:[.47,1.095,.03],...facing(16,2,-6)};
 // Its corners on the floor plan, in a row around it. A place as the pool has it: [along, across].
+// How fast the water runs, in metres a second, and which way. CURRENT: the flood, [x, z]; STIR: the water in the pool, [along, across]. The water's own waves (mermaid.js, mermaid-pool.js)
+// and the hair and silk that lie on it all read these, so they always keep the same pace. DRAG: the flood's current as the pool has its directions.
+export const CURRENT=[.36,.132],STIR=[-.118,-.047],DRAG=[CURRENT[0]*POOL.ax+CURRENT[1]*POOL.az,-CURRENT[0]*POOL.az+CURRENT[1]*POOL.ax];
 export const poolAt=(x,z)=>{const a=x-POOL.x,b=z-POOL.z;return [a*POOL.ax+b*POOL.az,-a*POOL.az+b*POOL.ax];},fromPool=(u,v)=>[POOL.x+u*POOL.ax-v*POOL.az,POOL.z+u*POOL.az+v*POOL.ax];
 export const CORNERS=[[0,-POOL.near],[POOL.out,-POOL.wide],[POOL.long,-POOL.far],[POOL.long,POOL.far],[POOL.out,POOL.wide],[0,POOL.near]];
 // Its six sides: which way each looks out, and how far out it lies.

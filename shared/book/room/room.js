@@ -19,7 +19,7 @@ import {createBath} from './bath.js';
 import {createMermaid} from './mermaid.js';
 import {isMermaid,paddle,afloat,dodge,perch,reach,around} from './mermaid-way.js';
 import {ROOMS,DOORS,roomAt,wayOut,createSleep} from './rooms.js';
-import {ALL,boxOf,meet,through} from './openings.js';
+import {ALL,boxOf,meet,through,narrowed} from './openings.js';
 import {LEVELS,SHARE,isSoftware,seek,choose,plan,createQuality,createStopwatch} from './quality.js';
 import {createSeats,LOWER} from './sit.js';
 import {createPerson} from './person.js';
@@ -151,6 +151,8 @@ function only([a,b,c,d]){
  const at=(n,s)=>Math.max(0,Math.min(s,Math.round((n*.5+.5)*s))),x=at(a,w),y=at(b,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,Math.max(0,at(c,w)-x),Math.max(0,at(d,h)-y));}
 // Where a doorway shows, seen from either side of it. outlook: where the endless room shows from inside a room, through all there is between.
 const doorway=({side,z})=>opening(side*HALF,z,DOOR.half,DOOR.h),outlook=r=>r.door?(r.way||[]).reduce((box,[x,half,h])=>box&&Math.abs(eye[0])>Math.abs(x)?meet(box,opening(x,r.door.z,half,h)):box,doorway(r.door)):null;
+// What a room is handed as inView: what stands past the end of its hall shows only through that end, from either side (openings.js). A room without a hall keeps the plain one.
+function inside(r){if(!r.way)return inView;const boxes=[],cam={eye,D,R,U,tx,ty};return (x,y,z,rad)=>{const box=narrowed(r.way,r.door,cam,pane,x,rad,boxes);if(!box)return false;if(box===pane)return inView(x,y,z,rad);const was=pane;pane=box;const ok=inView(x,y,z,rad);pane=was;return ok;};}
 const GLASS=[MIRROR.low,MIRROR.arch+MIRROR.half].flatMap(y=>[-MIRROR.half,MIRROR.half].map(x=>[MIRROR.x+x,y,.012])),PANE=[(MIRROR.low+MIRROR.arch+MIRROR.half)/2,(MIRROR.arch+MIRROR.half-MIRROR.low)/2+.3];
 // The mirror: everything once more with your eyes behind the glass, only where the glass is. What is painted around the round top the wall covers later.
 function reflect(){const box=meet(extent(GLASS),pane),was=pane;if(!box||box[2]-box[0]<.004||box[3]-box[1]<.004)return;const turn=()=>{for(const v of [eye,D,R,U])v[2]=-v[2];};
@@ -192,7 +194,7 @@ function picture(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Mat
  // Past the doorway you are among other walls, and the endless room is only what shows through it.
  // out: where the endless room shows from here. Whoever stands in here is drawn before the room, which is dear, so nothing behind them is painted.
  const out=past?outlook(here):ALL;let glass=false;if(out){pane=out;glass=inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();pane=ALL;}
- if(past){const sheen=here.gloss?polish(here):0;const late=here.late||software;if(!late){ground_=true;body();ground_=false;}here.draw({...made,t,sheen,tall:h/(2*ty)});if(late)body();else shadow();}
+ if(past){const sheen=here.gloss?polish(here):0;const late=here.late||software;if(!late){ground_=true;body();ground_=false;}here.draw({...made,inView:inside(here),t,sheen,tall:h/(2*ty)});if(late)body();else shadow();}
  if(out){pane=out;view(glass,!past);pane=ALL;}
  if(here.over){const much=wet()*soft(Math.min(1,(Math.abs(eye[0])-HALF)/2.5));here.over({...made,t,bend:much>.01&&{much,take:()=>lens.take(w,h)}});}}
 // What the shiny floors show: the room once more from under the floor, small. It comes up as you walk in, so nothing jumps at the doorway.
@@ -220,7 +222,7 @@ function view(glass,people=true){if(people)body();
  if(glass)mirror.frame(set);
  const wall=()=>{set(walls);gl.uniform1i(walls.u.endT,0);gl.uniform1i(walls.u.sideT,1);gl.uniform1i(walls.u.ceilT,2);};
  // The doorways, each with what shows through it, unless you are past it yourself.
- for(const r of DOORS){if(eye[0]*r.door.side>HALF)continue;const box=meet(doorway(r.door),pane),was=pane;if(!box)continue;wall();gl.uniform1f(walls.u.layer,1);r.rim(made);pane=box;only(box);(r.through||r.draw)({...made,t:clock});pane=was;awake.add(r);if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
+ for(const r of DOORS){if(eye[0]*r.door.side>HALF)continue;const box=meet(doorway(r.door),pane),was=pane;if(!box)continue;wall();gl.uniform1f(walls.u.layer,1);r.rim(made);pane=box;only(box);(r.through||r.draw)({...made,inView:inside(r),t:clock});pane=was;awake.add(r);if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
  lawn.draw({set,eye,D,R,U,ty,w,h,thick,coarse:!!part,pane});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  // Not in the mirror, which is far off.
  if(!part){if(stash_)stash.glass({set,eye},stash_);if(inView(COUCH.x+1.07,1.1,COUCH.z,1.9))smoke.draw({set},clock);}

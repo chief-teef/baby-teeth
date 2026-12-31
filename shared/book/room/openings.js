@@ -12,3 +12,8 @@ export function meet(p,q){if(!p||!q)return null;const a=Math.max(p[0],q[0]),b=Ma
 export const gate=(x,z,half,h,more=.2)=>[-.1,h+more].flatMap(y=>[-half-more,half+more].map(o=>[x,y,z+o]));
 // The box of such an opening. With your eyes in the doorway itself it can be all around you and too near for the cut above; then it is the whole picture.
 export const through=(x,z,half,h,view)=>Math.abs(view.eye[0]-x)<.1&&Math.abs(view.eye[2]-z)<half+.3?ALL:boxOf(gate(x,z,half,h),view);
+// What stands past a narrower place on the way into a room (the far end of its hall) shows only through that place: from the lawn, from inside the hall,
+// and back from the room. way: those places, [x, half, height] each, and door: the room's doorway (rooms.js). Gives the box in which a ball at x of size r can
+// show, within pane: every place that lies wholly between the ball and your eyes narrows it; null if it can't show. boxes: kept for one picture, filled as asked.
+export function narrowed(way,door,view,pane,x,r,boxes){const s=door.side,e=view.eye[0]*s,o=x*s;let box=pane;
+ for(let i=0;i<way.length&&box;i++){const [gx,half,h]=way[i],g=gx*s;if(e<g?o-r>g:o+r<g)box=meet(box,i in boxes?boxes[i]:boxes[i]=through(gx,door.z,half,h,view));}return box;}

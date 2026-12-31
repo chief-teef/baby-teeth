@@ -28,9 +28,9 @@ vec3 gild(vec3 n,vec3 at,float side_,float open,float h){
  float dim=open*open;c*=mix(.10,1.06,dim)*(.88+.2*h/${f(DEEP)});c=mix(c,vec3(.17,.05,.025)*(.6+.4*n.y),smoothstep(.62,.12,open)*.6);
  return c;}
 `;
-const GOLD=[`layout(location=0) in vec2 g;layout(location=1) in vec4 a;layout(location=2) in vec4 b;layout(location=3) in vec3 c;uniform vec4 hang;${VIEW}${STRIP}out vec2 p;out vec3 at;flat out vec4 way;
+const GOLD=[`layout(location=0) in vec2 g;layout(location=1) in vec4 a;layout(location=2) in vec4 b;layout(location=3) in vec3 c;uniform vec4 hang;uniform float low;${VIEW}${STRIP}out vec2 p;out vec3 at;flat out vec4 way;
 // a: where the piece begins, and which way it runs. b: which way is inwards; where the piece lies on the strip and where this slice begins. c: how long, how stretched, and whether it is a corner.
-void main(){float w=g.y*${f(BAND)},t=b.w+g.x*c.x;if(c.z>.5)t=max(t,w);p=vec2(b.z+t,w);float h=textureLod(carved,dot_(p)+${PART(2)},0.).r*${f(DEEP)};vec2 q=a.xy+a.zw*t*c.y+b.xy*w;at=vec3(hang.z*(${f(HALF)}-h*hang.w),hang.y+q.y*hang.w,hang.x+hang.z*q.x*hang.w);way=vec4(a.zw,b.xy);gl_Position=seen(at);}`,
+void main(){float w=g.y*${f(BAND)},t=b.w+g.x*c.x;if(c.z>.5)t=max(t,w);p=vec2(b.z+t,w);float h=textureLod(carved,dot_(p)+${PART(2)},0.).r*${f(DEEP)};vec2 q=a.xy+a.zw*t*c.y+b.xy*w;at=vec3(hang.z*(${f(HALF)}-h*hang.w*low),hang.y+q.y*hang.w,hang.x+hang.z*q.x*hang.w);way=vec4(a.zw,b.xy);gl_Position=seen(at);}`,
 STRIP+GILD+`in vec2 p;in vec3 at;flat in vec4 way;uniform vec4 hang;out vec4 o;
 void main(){vec2 q=dot_(p);float h=texture(carved,q+${PART(2)}).r*${f(DEEP)};if(h<.0011)discard;float open=texture(carved,q+${PART(3)}).r;vec2 l=vec2(texture(carved,q).r,texture(carved,q+${PART(1)}).r)*2.-1.;float up=sqrt(max(.03,1.-dot(l,l)));
  vec2 flat2=l.x*way.xy+l.y*way.zw;vec3 out_=vec3(-hang.z,0,0),n=normalize(vec3(0,flat2.y,hang.z*flat2.x)+out_*up);
@@ -39,8 +39,13 @@ void main(){vec2 q=dot_(p);float h=texture(carved,q+${PART(2)}).r*${f(DEEP)};if(
 // Canvas, plaque and plate, and what is gilded but not lifted. what: 0 canvas, 1 the plaque's face, 2 the plate's, 3 and 4 their edges; 5 the lining of a doorway, carved like
 // the frame's side (uv: along it and across it, on the strip), 6 plain gold, 7 the front of the blocks it stands on, carved the same way but lying down.
 const FLAT=[`layout(location=0) in vec3 v;layout(location=1) in vec3 t;layout(location=2) in vec3 n;${VIEW}out vec3 at,side;out vec2 uv;flat out int what;void main(){at=v;uv=t.xy;side=n;what=int(t.z+.5);gl_Position=seen(v);}`,
-STRIP+GILD+`in vec3 at,side;in vec2 uv;flat in int what;uniform sampler2D words;out vec4 o;void main(){vec3 c,e=normalize(eye-at);float far=distance(at,eye),lamp=.86+.14*smoothstep(1.,3.2,at.y);
- if(what>4){float open=1.,h=.05;vec3 n=normalize(side);
+STRIP+GILD+`in vec3 at,side;in vec2 uv;flat in int what;uniform sampler2D words;out vec4 o;
+// The middle of the doorway nearest to z.
+float side_z(float z){float m=0.,d=1e6;${[...new Set(DOORS.map(r=>r.door.z))].map(z=>`if(abs(z-${f(z)})<d){d=abs(z-${f(z)});m=${f(z)};}`).join("")}return m;}
+void main(){vec3 c,e=normalize(eye-at);float far=distance(at,eye),lamp=.86+.14*smoothstep(1.,3.2,at.y);
+ if(what>4){// What lies in the wall's thickness shows from the hallway only through the opening, never through the wall beside it.
+  if(abs(eye.x)<${f(HALF)}&&abs(at.x)>${f(HALF)}){vec3 g=eye+(at-eye)*(${f(HALF)}-abs(eye.x)*sign(eye.x*at.x))/(abs(at.x)-abs(eye.x)*sign(eye.x*at.x));if(abs(g.z-side_z(at.z))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
+  float open=1.,h=.05;vec3 n=normalize(side);
   if(what!=6){vec2 k=vec2(${f(PIECES.run.at)}+mod(uv.x,${f(PIECES.run.long)}),uv.y),q=dot_(k),a=dot_(dFdx(uv))-dot_(vec2(0)),b=dot_(dFdy(uv))-dot_(vec2(0));vec2 l=vec2(textureGrad(carved,q,a,b).r,textureGrad(carved,q+${PART(1)},a,b).r)*2.-1.;
    h=textureGrad(carved,q+${PART(2)},a,b).r*${f(DEEP)};open=textureGrad(carved,q+${PART(3)},a,b).r;vec3 along=what==7||abs(n.y)>.5?vec3(0,0,1):vec3(0,1,0);n=normalize(n*sqrt(max(.03,1.-dot(l,l)))+along*l.x+(what==7?vec3(0,-1,0):vec3(sign(at.x),0,0))*l.y);}
   c=grade(gild(n,at,sign(at.x),open,h))+spill(at)*GOLDEN*.6*open;float d=fogged(far);o=vec4(grain(mix(c,gloom(d),d),.025),1);return;}
@@ -96,7 +101,9 @@ function words(){const c=document.createElement('canvas');[c.width,c.height]=[WI
   g.textAlign='center';fit(F.title.toUpperCase(),'$px Georgia,serif',38,380);g.fillText(F.title.toUpperCase(),X+256,Y+350+44);fit(ARTIST,'$px Georgia,serif',25,380);g.fillText(ARTIST,X+256,Y+350+76);g.strokeStyle='#777';g.lineWidth=2;g.strokeRect(X+9,Y+359,494,78);for(const x of [26,486]){g.beginPath();g.arc(X+x,Y+398,6,0,7);g.fill();}}
  return c;}
 const picture=(carving,text)=>{gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texStorage2D(gl.TEXTURE_2D,4,gl.R8,...SHEET);for(const [y,from] of [[0,carving],[LOW,text]])gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RED,gl.UNSIGNED_BYTE,from);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.generateMipmap(gl.TEXTURE_2D);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);};
-const shown=[],entries=[],one=(F,big,k)=>{gl.uniform4f(gold.u.hang,F.z,F.y,F.side,big);gl.bindVertexArray(F.vao);gl.drawElementsInstanced(gl.TRIANGLES,grids[k].n,gl.UNSIGNED_SHORT,grids[k].from,F.n);};
+const shown=[],entries=[],one=(F,big,k,flat_)=>{gl.uniform4f(gold.u.hang,F.z,F.y,F.side,big);gl.bindVertexArray(F.vao);for(const low of flat_?[1,.8,.6,.4,.2]:[1]){const g=grids[low<1?Math.max(1,k):k];gl.uniform1f(gold.u.low,low);gl.drawElementsInstanced(gl.TRIANGLES,g.n,gl.UNSIGNED_SHORT,g.from,F.n);}};
+ // Seen from the side, near by, the carving is drawn again closer and closer to the wall, or its edges would hang in the air as spikes.
+ const aslant=(F,eye,far)=>far<9&&Math.abs(eye[0]-F.side*HALF)<.8*Math.abs(eye[2]-F.z)
 return {
  async load({got,url}){const i=await createImageBitmap(await (await got(url)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});picture(i,words());i.close();ready=true;},
  // part: in the mirror, where the coarsest will do.
@@ -104,8 +111,8 @@ return {
   // From inside a room its own doorway still shows its lining, and a little of the frame.
   for(const [i,F] of ENTRIES.entries())if((eye[0]*F.side<HALF||Math.abs(eye[2]-F.z)<12)&&inView(F.side*HALF,F.y,F.z,Math.hypot(F.W,F.H)*BIG/2+.1))entries.push(i);
   for(const [i,F] of FRAMES.entries())if(eye[0]*F.side<HALF&&inView(F.side*HALF,F.y,F.z,Math.hypot(F.W,F.H)/2+.35))shown.push(i);if(!shown.length&&!entries.length)return;
-  set(gold);gl.uniform1i(gold.u.carved,UNIT);for(const i of shown){const F=FRAMES[i],far=Math.hypot(eye[0]-F.side*HALF,eye[1]-F.y,Math.max(0,Math.abs(eye[2]-F.z)-F.W/2)),k=part||far>9?2:far>3.5?1:0;one(F,1,k);}
-  for(const i of entries){const F=ENTRIES[i],far=Math.hypot(eye[0]-F.side*HALF,Math.max(0,Math.abs(eye[2]-F.z)-F.W*BIG/2));one(F,BIG,part||far>9?2:far>3.5?1:0);}
+  set(gold);gl.uniform1i(gold.u.carved,UNIT);for(const i of shown){const F=FRAMES[i],far=Math.hypot(eye[0]-F.side*HALF,eye[1]-F.y,Math.max(0,Math.abs(eye[2]-F.z)-F.W/2)),k=part||far>9?2:far>3.5?1:0;one(F,1,k,!part&&aslant(F,eye,far));}
+  for(const i of entries){const F=ENTRIES[i],far=Math.hypot(eye[0]-F.side*HALF,Math.max(0,Math.abs(eye[2]-F.z)-F.W*BIG/2));one(F,BIG,part||far>9?2:far>3.5?1:0,!part&&aslant(F,eye,far));}
   set(flat);gl.uniform1i(flat.u.words,UNIT);gl.uniform1i(flat.u.carved,UNIT);gl.bindVertexArray(things.vao);for(const i of shown)gl.drawArrays(gl.TRIANGLES,i*each,each);if(entries.length){gl.bindVertexArray(linings.vao);for(const i of entries)gl.drawArrays(gl.TRIANGLES,i*lining,lining);}if(part)shown.length=entries.length=0;},
  // After the wall.
  shade({set}){if(!shown.length&&!entries.length)return;set(dark);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(shades.vao);for(const i of shown)gl.drawArrays(gl.TRIANGLES,i*two,two);gl.bindVertexArray(dims.vao);for(const i of entries)gl.drawArrays(gl.TRIANGLES,i*three,three);gl.depthMask(true);gl.disable(gl.BLEND);}};}

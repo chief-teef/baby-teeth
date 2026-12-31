@@ -11,8 +11,17 @@ const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,Z=POOL
 const THROUGH=`float away=0.;if(eye.x>${f(-HALF)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(at.x<${f(-HALF-.001)}&&(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)}))discard;away=fogged(length(g-eye));}`,
  PLACE='float z=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);',END='o=vec4(grain(mix(c,gloom(away),away),.05),1);';
 // The glitch wall at q (0 to 1 across, from the left, and down). Now and then some of its strips slide aside for a moment, softly.
-const SCREEN=`uniform sampler2D artT;uniform float tick;vec3 screen(vec2 q){float n=0.;for(int i=0;i<2;i++){float rows=i==0?9.:23.,b=floor(q.y*rows),k=tick*(i==0?.16:.27)+b*.37,s=fract(k);vec4 h=texelFetch(grainS,ivec2(int(b)*7+i*91,int(floor(k)))&255,0);
- n+=step(.72,h.x)*(h.y-.5)*(i==0?.16:.09)*smoothstep(0.,.10,s)*smoothstep(.62,.40,s);}q.x=1.-abs(1.-abs(q.x+n));q=clamp(q,.004,.996);return textureLod(artT,q*vec2(.75,.66667),0.).rgb;}`;
+const SCREEN=`uniform sampler2D artT;uniform float tick;vec2 slid(vec2 q){float n=0.;for(int i=0;i<2;i++){float rows=i==0?9.:23.,b=floor(q.y*rows),k=tick*(i==0?.16:.27)+b*.37,s=fract(k);vec4 h=texelFetch(grainS,ivec2(int(b)*7+i*91,int(floor(k)))&255,0);
+ n+=step(.72,h.x)*(h.y-.5)*(i==0?.16:.09)*smoothstep(0.,.10,s)*smoothstep(.62,.40,s);}q.x=1.-abs(1.-abs(q.x+n));return clamp(q,.004,.996);}
+vec3 art_(vec2 q){return textureLod(artT,q*vec2(.75,.66667),0.).rgb;}vec3 screen(vec2 q){return art_(slid(q));}`;
+// The wall with its words glitching too. Each piece of the sentence, and PLAY, has its own clock: for about a second it tears into slices, its colors come apart, it hops up or down, and sometimes it drops out for a blink; then it stands readable again. Between those moments only a stray slice twitches. on: 1 over the words, 0 elsewhere.
+const WORDS=`vec3 words(vec2 q){float say=smoothstep(.385,.415,q.y)*smoothstep(.625,.595,q.y),play=smoothstep(.13,.165,q.y)*smoothstep(.44,.41,q.y)*smoothstep(.48,.44,q.x),on=max(say,play);q=slid(q);if(on<=0.)return art_(q);
+ float id=play>say?9.:floor(q.x*5.+.12*sin(floor(q.y*31.)*2.4)),k=tick*.36+id*.381,s=fract(k);vec4 h=texelFetch(grainS,ivec2(int(id)*17+5,int(floor(k))*3)&255,0);float burst=step(.38,h.x)*smoothstep(0.,.03,s)*smoothstep(.36,.30,s),beat=floor(tick*8.);
+ float row=floor(q.y*74.);vec4 a=texelFetch(grainS,ivec2(int(row)*5+31,int(beat)*7+int(id))&255,0),b=texelFetch(grainS,ivec2(int(floor(q.y*21.))*11,int(floor(tick*3.))*5+90)&255,0);
+ float torn=burst*(step(.55,a.x)*(a.y-.5)*.085+(b.y-.5)*.035)*(play>say?.55:1.)+step(.93,b.x)*(b.z-.5)*.05,hop=burst*step(.45,h.y)*(h.z-.5)*.10*step(.10,s)*step(s,.30),apart=.0022+burst*(.007+.012*a.z);
+ vec2 g=clamp(q+vec2(torn,hop)*on,.004,.996),d=vec2(apart*on,0.);vec3 c=vec3(art_(g+d).r,art_(g).g,art_(g-d).b);
+ // Dropped out: only the wall's own murk from beside the words, with a few slices of them left.
+ float gone=on*burst*step(.5,h.w)*smoothstep(.13,.15,s)*smoothstep(.25,.23,s)*step(.22,a.w);return mix(c,art_(play>say?vec2(q.x+.47,q.y):vec2(q.x,.392))*.8,gone*.9);}`;
 // The static on it, drawn like the specks in the author's picture: little dabs of ink and bright color, each changing at its own moment, so the wall crawls but never flashes as a whole. It gathers in the picture's own speckled strips, in bands that wander down and in torn blocks, and keeps off the words. m: metres across and down, far: how far off.
 const STATIC=`vec3 static_(vec3 c,vec2 q,vec2 m,float far){float y1=fract(tick*.043),y2=fract(.55-tick*.027),b=.07+.50*smoothstep(.60,.66,q.y)*smoothstep(.86,.80,q.y)+.10*smoothstep(.84,.90,q.y);b+=.42*exp(-pow((q.y-y1*1.2+.1)/.045,2.))+.30*exp(-pow((q.y-y2*1.2+.1)/.028,2.));
  vec2 t=floor(vec2(q.x*5.,q.y*17.));float held=tick*.55+t.y*.31+t.x*.17;vec4 h=texelFetch(grainS,ivec2(t*vec2(13.,29.)+floor(held)*vec2(7.,3.))&255,0);b+=.40*step(.86,h.x)*smoothstep(0.,.12,fract(held))*smoothstep(1.,.88,fract(held));
@@ -25,25 +34,32 @@ const STATIC=`vec3 static_(vec3 c,vec2 q,vec2 m,float far){float y1=fract(tick*.
 // What the screen sheds on the things beside it, d metres off.
 const SHED='vec3 shed(float d){return mix(vec3(.10,.52,.60),vec3(.62,.20,.42),.5+.5*sin(tick*.8))*(.94+.06*sin(tick*5.3))*exp(-max(0.,d)*1.25);}';
 const STARLINE=`float ring_(float a){return ${f(POOL.mid)}+${f(POOL.wave)}*cos(5.*a);}float outside(vec2 p){vec2 q=vec2(${f(POOL.x)},${f(POOL.z)})-p;float r=length(q),a=atan(q.y,q.x);return (r-ring_(a))/length(vec2(1.,${f(5*POOL.wave)}*sin(5.*a)/max(r,.5)));}`;
+// The green light that comes down from the ceiling's edges, d metres from the edge: pale and bright right in the corner, then a long soft fall.
+const GREEN='vec3 green(float d){d=max(d,0.);return vec3(.34,.62,.24)*.50*exp(-d*d/.05)+vec3(.27,.68,.15)*exp(-d*1.8)+vec3(.05,.17,.05)*.7*exp(-d*.75);}';
 // The light of the five candle flames at p on something that faces m. It wavers a little (tick stands still in calm mode).
 const FIRE=`const vec3 FL[5]=vec3[5](${CANDLES.map(c=>v3([c.x,c.h+FLAME,c.z])).join(',')});vec3 fire(vec3 p,vec3 m){float s=0.;for(int i=0;i<5;i++){vec3 l=FL[i]-p;float q=dot(l,l),k=float(i);s+=max(0.,.22+.78*dot(m,l)*inversesqrt(q))*(.9+.06*sin(tick*7.3+k*2.1)+.05*sin(tick*11.7+k*4.3))/(q*1.5+q*q*.9+.10);}return vec3(1.,.46,.13)*s;}`;
 // a: what it is. 0 the plain walls, 1 the carpet, 2 the ceilings, 3 the back wall, 4 the wall with the writing, 5 the water.
 const SHELL=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in float a;uniform vec3 R,U,D;uniform vec2 tanF;out vec3 at,nor;flat out int kind;
 void main(){at=v;nor=n;kind=int(a+.5);vec3 r=v-eye;${PLACE}}`,
-`in vec3 at,nor;flat in int kind;out vec4 o;uniform vec4 feet,duck[2],drops[6];uniform vec2 lifts;${SCREEN}${STATIC}${SHED}${SOFT2}${STARLINE}${FIRE}
+`in vec3 at,nor;flat in int kind;out vec4 o;uniform vec4 feet,duck[2],drops[6];uniform vec2 lifts;${SCREEN}${WORDS}${STATIC}${SHED}${SOFT2}${STARLINE}${FIRE}${GREEN}
 void main(){${THROUGH}vec3 c;float far=length(at-eye);
- if(kind==1){// The carpet: bright blue and grainy, dark along the walls and around the pool.
-  vec2 p=at.xz*150.;float a=clamp(1.6-far*.22,.12,1.),n=texelFetch(grainS,ivec2(floor(p))&255,0).r*.6+texelFetch(grainS,ivec2(floor(p*.43))&255,0).g*.4,m=soft_(at.xz*1.3);bool room=at.x<${f(X0)};
-  c=mix(vec3(.065,.095,.56),vec3(.29,.39,1.),clamp(.54+(n-.5)*1.25*a+(m-.5)*.16,0.,1.));float w=(room?${f(ROOM.half)}:at.x>${f(IN)}?${f(DOOR.half)}:${f(WAY.half)})-abs(at.z-${f(Z)});if(room)w=min(min(w,at.x-${f(X1)}),length(vec2(max(0.,${f(WAY.half)}-abs(at.z-${f(Z)})),${f(X0)}-at.x)));
+ if(kind==1){// The carpet: thick bright blue pile, dark along the walls and around the pool. The look goes down between the tufts, layer by layer, until it meets one; they lean this way and that, and lie flat under your feet and round the pool.
+  bool room=at.x<${f(X0)};float d=room?outside(at.xz):9.,m=soft_(at.xz*1.3),sharp=clamp(1.42-far*.15,0.,1.);vec2 u=at.xz-feet.xy,x=at.xz-feet.zw,lean=vec2(soft_(at.xz*3.1),soft_(at.xz*3.1+41.))-.5,bend=at.xz+.055*vec2(soft_(at.xz*8.3+9.),soft_(at.xz*8.3+70.)),e=(at.xz-eye.xz)/max(.22*far,eye.y-at.y);
+  float flat_=min(.75,.7*smoothstep(.42,.16,d)+who.z*.7*(exp(-dot(u,u)*70.)+exp(-dot(x,x)*70.))),n=.56;
+  if(sharp>0.){float deep=1.,j=texelFetch(grainS,ivec2(gl_FragCoord.xy)&255,0).a;vec2 t=vec2(0);vec4 a=vec4(.5);
+   for(int i=0;i<7;i++){float l=(float(i)+j)/7.;vec2 q=(bend+(e-lean*2.)*l*.065)*31.;q.x+=.5*mod(floor(q.y),2.);vec2 k=floor(q);a=texelFetch(grainS,ivec2(k)&255,0);t=q-k-.5-(a.xy-.5)*.50;if(1.-l<(.58+.50*a.z)*(1.-2.7*dot(t,t))*(1.-flat_*.6)){deep=l;break;}}
+   float hair=texelFetch(grainS,ivec2(floor((at.xz+e*deep*.065)*300.))&255,0).r;n=mix(n,(1.10-.98*deep)*(.80+.22*a.w)+dot(t,vec2(.34,-.26))+(hair-.5)*.44*clamp(1.6-far*.35,.25,1.),sharp);}
+  n=max(0.,n*(1.16+.42*(lean.x+lean.y))+(m-.5)*.12);c=mix(vec3(.012,.018,.17),vec3(.30,.41,1.),n);float w=(room?${f(ROOM.half)}:at.x>${f(IN)}?${f(DOOR.half)}:${f(WAY.half)})-abs(at.z-${f(Z)});if(room)w=min(min(w,at.x-${f(X1)}),length(vec2(max(0.,${f(WAY.half)}-abs(at.z-${f(Z)})),${f(X0)}-at.x)));
   c*=mix(.30,1.,smoothstep(-.05,.75,w));if(!room)c*=mix(.72,1.,smoothstep(0.,1.,(${f(IN)}-at.x)/${f(IN-X0)}));else c+=fire(at,vec3(0,1,0))*vec3(.15,.17,.20)*(.5+n)+shed(at.x-${f(X1)})*.34*(.4+n);
-  if(room){float d=outside(at.xz);c*=1.-.86*smoothstep(.62,.12,d);vec2 q=(at.xz-vec2(${f(BOTTLE.x)},${f(BOTTLE.z)}))/.42;c*=1.-vec3(.80,.62,.30)*exp(-dot(q,q));}
-  vec2 m0=at.xz-who.xy,u=at.xz-feet.xy,x=at.xz-feet.zw;c*=1.-who.z*min(.8,.4*exp(-dot(m0,m0)*9.)+.5*lifts.x*exp(-dot(u,u)*60.)+.5*lifts.y*exp(-dot(x,x)*60.));m0=at.xz-pet.xy;c*=1.-.5*pet.z*exp(-dot(m0,m0)*22.);}
+  if(room){c*=1.-.86*smoothstep(.62,.12,d);vec2 q=(at.xz-vec2(${f(BOTTLE.x)},${f(BOTTLE.z)}))/.42;c*=1.-vec3(.80,.62,.30)*exp(-dot(q,q));}
+  vec2 m0=at.xz-who.xy;c*=1.-who.z*min(.8,.4*exp(-dot(m0,m0)*9.)+.5*lifts.x*exp(-dot(u,u)*60.)+.5*lifts.y*exp(-dot(x,x)*60.));m0=at.xz-pet.xy;c*=1.-.5*pet.z*exp(-dot(m0,m0)*22.);}
  else if(kind==2){// The night: small blue-white sparks, each a cross pulled sideways, some of them torn.
   c=mix(vec3(.002,.002,.008),vec3(.012,.012,.10),smoothstep(.35,.8,soft_(at.xz*.7))*.6+.4*smoothstep(${f(X0-3)},${f(X1)},at.x));
   for(int i=0;i<2;i++){vec2 s=at.zx*(i==0?vec2(1.9,2.6):vec2(3.3,4.3))+float(i)*7.3,k=floor(s);vec4 h=texelFetch(grainS,ivec2(k)*3+i*50&255,0);if(h.x<.46)continue;vec2 q=(s-k-.25-.5*h.yz)/(i==0?vec2(1.9,2.6):vec2(3.3,4.3));q.y*=clamp(abs(at.y-eye.y)/far*1.7,.14,1.);q.x+=h.w>.5?.03*sign(q.y)*step(.004,abs(q.y)):0.;
-   float w=max(.0035,far*.0011),b=exp(-abs(q.y)/w-abs(q.x)/(w*4.))+.9*exp(-abs(q.x)/w-abs(q.y)/(w*3.4))+.35*exp(-dot(q,q)/(w*w*22.)),t=.72+.28*sin(tick*(.7+h.y)+h.z*40.);c+=b*t*min(1.,.0035/w+.35)*mix(vec3(.12,.30,1.),vec3(.75,.92,1.),h.w*h.w)*(i==0?1.2:.7);}}
+   float w=max(.0035,far*.0011),b=exp(-abs(q.y)/w-abs(q.x)/(w*4.))+.9*exp(-abs(q.x)/w-abs(q.y)/(w*3.4))+.35*exp(-dot(q,q)/(w*w*22.)),t=.72+.28*sin(tick*(.7+h.y)+h.z*40.);c+=b*t*min(1.,.0035/w+.35)*mix(vec3(.12,.30,1.),vec3(.75,.92,1.),h.w*h.w)*(i==0?1.2:.7);}
+  {float w=(at.x<${f(X0)}?${f(ROOM.half)}:${f(WAY.half)})-abs(at.z-${f(Z)});c+=green(w*(at.x<${f(X0)}?1.7:2.4))*.80;}}
  else if(kind==3){vec2 q=vec2((${f(Z+ROOM.half)}-at.z)/${f(ROOM.half*2)},1.-at.y/${f(ROOM.h)});vec2 m=q*vec2(${f(ROOM.half*2)},${f(ROOM.h)}),z=abs(m-vec2(${f(ROOM.half)},${f(ROOM.h/2)}))-vec2(${f(ROOM.half-.07-.20)},${f(ROOM.h/2-.07-.20)});float e=length(max(z,0.))+min(max(z.x,z.y),0.)-.20;/* e: metres outside the glass, which has round corners */
-  if(e<.01)c=static_(screen(q),q,m,far)*mix(.45,1.,smoothstep(0.,-.16,e));c=mix(c,vec3(.010,.010,.030)+vec3(.10,.12,.26)*exp(-pow((e-.028)/.008,2.)),smoothstep(-.006,.006,e));}
+  if(e<.01)c=static_(words(q),q,m,far)*mix(.45,1.,smoothstep(0.,-.16,e));c=mix(c,vec3(.010,.010,.030)+vec3(.10,.12,.26)*exp(-pow((e-.028)/.008,2.)),smoothstep(-.006,.006,e));}
  else if(kind==5){// The water: black, with blue drawn through it. Rings run out from your steps and from the ducks.
   vec2 g=vec2(0),p=at.xz;float d=outside(p);for(int i=0;i<6;i++){float t=tick-drops[i].z;if(drops[i].w<=0.||t<0.||t>3.2)continue;vec2 q=p-drops[i].xy;float r=length(q),k=r-t*.62,w=exp(-k*k*60.)*exp(-t*1.3)*drops[i].w;g+=q/max(r,.02)*sin(k*42.)*w;}
   for(int i=0;i<2;i++){vec2 q=p-duck[i].xy;float r=length(q);g+=q/max(r,.05)*sin(r*46.-tick*3.2)*exp(-r*7.)*.16;}
@@ -57,7 +73,7 @@ void main(){${THROUGH}vec3 c;float far=length(at-eye);
  else{// Navy, with fine grain and green light from above.
   bool room=at.x<${f(X0+.01)};float top=(at.x>${f(IN-.01)}?${f(DOOR.h)}:room?${f(ROOM.h)}:${f(WAY.h)})-at.y,n=texelFetch(grainS,ivec2(floor((at.xy+at.zy)*130.))&255,0).b,m=soft_(vec2(at.x+at.z,at.y)*.8),side=abs(nor.z);
   c=vec3(.030,.022,.215)*(.72+.42*m)+(n-.5)*vec3(.030,.028,.11)*clamp(1.5-far*.2,.15,1.);c*=mix(.62,1.,smoothstep(0.,1.1,at.y));
-  float tall=room?.62:.40;c=mix(c,vec3(.36,.72,.37),smoothstep(tall*1.25,tall*.18,top)*(.06+.86*side)*(.90+.2*m));if(room)c+=fire(at,nor)*vec3(.15,.20,.16)+shed(at.x-${f(X1)})*.20*side;
+  c+=green(top*(room?1.:1.5))*(.05+.95*side)*(.86+.28*m)*(.93+.14*n);if(room)c+=fire(at,nor)*vec3(.15,.20,.16)+shed(at.x-${f(X1)})*.20*side;
   if(kind==4){vec2 q=vec2((${f(X0-4+1.8)}-at.x)/3.6,(${f(2.5+.9)}-at.y)/1.8);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 uv=vec2(q.x,(768.+q.y*384.)/1152.),e=vec2(max(1.,far*.6)/1024.,0.);vec3 t=textureLod(artT,uv,0.).rgb;
     float w=fwidth(t.r)+.10,k=smoothstep(.5-w,.5+w,t.r),s=texelFetch(grainS,ivec2(floor(at.xy*vec2(170.)))&255,0).g,b=.93+.07*sin(tick*.6);c=mix(c,vec3(.46,.05,.95),min(1.,t.g*1.15)*b*.80);c=mix(c,mix(vec3(.55,.20,.95),vec3(.66,.72,1.),smoothstep(.25,.75,s*.6+t.b*.55)),k*b);}}}
  ${END}}`];

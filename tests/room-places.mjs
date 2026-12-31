@@ -52,14 +52,13 @@ export const PLACES=[
  ['crosses hallway',CROSSWAY.x0+4,CROSSZ,E,0],
  ['crosses, the picture',SPOT.x,SPOT.z,SPOT.yaw*Math.PI/180,-.12],
  ['crosses, close',CROSSROOM.x1-3.3,CROSSZ+1.1,SPOT.yaw*Math.PI/180+.35,0],
- ['crosses, looking back out',CROSSROOM.x1-1.2,CROSSZ-1.2,W,0],
- ['door frame, close',HALF-1.6,BATHZ+.6,E+.35,.15]];
+ ['crosses, looking back out',CROSSROOM.x1-1.2,CROSSZ-1.2,W,0]];
 // In the page, before each place: gets up when still sitting. SIT: from where you stand, sits down there and looks through your own eyes.
 export const SEAT=`window.UP=R=>{if(R.state().sat!=='seated')return;if(R.state().eyes)R.look();R.rise();for(let i=0;i<600&&R.state().sat;i++)R.walk(1/60);};window.SIT=R=>{R.jump();for(let i=0;i<600&&R.state().sat!=='seated';i++)R.walk(1/60);if(R.state().sat!=='seated')throw Error('could not sit down');R.look();for(let i=0;i<60;i++)R.walk(1/60);};`;
 // Doorways between two rooms, other than those to the endless room: the two rooms, and the corners of the opening.
 export const BETWEEN=[['bubble','dark',[-.1,EXIT.h+.2].flatMap(y=>[-1,1].map(s=>[EXIT.x+s*(EXIT.half+.2),y,END]))]];
 // The room (its id in rooms.js) each file with a painter in it belongs to. Its painters may only work while that room can be seen. A new room's files go here too.
-export const OWN={open:['grass','frames','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],bedroom:['bed'],crosses:['cross','cross-her','cross-way'],mermaid:['mermaid','mermaid-pool','mermaid-air','mermaid-flies'],hill:['below']};
+export const OWN={open:['grass','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],bedroom:['bed'],crosses:['cross','cross-her','cross-way'],mermaid:['mermaid','mermaid-pool','mermaid-air','mermaid-flies'],hill:['below']};
 // Painters that work in more than one room, or for all of them.
 export const SHARED=['bake','beams','chair','glow','kinds','mirror','otis','person','shaders','specks'];
 // A shader belongs to the file that holds its lines, so new ones name themselves.

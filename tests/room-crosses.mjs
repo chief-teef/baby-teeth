@@ -1,0 +1,36 @@
+// The bunny woman's room in the real page: in through its doorway and hallway and out again; you, the camera and Otis stay out of her, the crosses and the walls; her head follows you, and rests in calm mode. Args: [address] [--calm]
+import assert from 'node:assert/strict';import {openRoom,words,GPU,getUp,step,own} from './room-page.mjs';
+import {HALF,DOOR,CROSSZ} from '../shared/book/room/shaders.js';import {HER,WAY,ROOM,SPOT,FACE,CROSSES} from '../shared/book/room/cross-way.js';
+const {calm,url}=words();let bad=0,room=null;const all=()=>room?[...room.errors,...room.warnings]:[];
+try{room=await openRoom({url,viewport:{width:1200,height:760},calm,args:GPU,getUp:false});const p=room.page;
+ await getUp(p,{hold:true});await p.locator('.room-view').focus();
+ assert.match(await p.locator('.room-view').getAttribute('aria-label'),/three glowing crosses, where a woman with the head of a white bunny/,'the description names them');
+ const near=(a,b,what,by=.06)=>assert.ok(Math.abs(a-b)<by,`${what}: ${a}, expected ${b}`),wall=ROOM.half-.35,end=ROOM.x1-.35;
+ // With the real keys and every step drawn: down the hallway to the back wall, past her, and out again; Otis comes along both ways.
+ const wait=ms=>step(p,Math.round(ms*.06),{draw:true}),at=()=>p.evaluate(()=>{const {you,otis}=bookRoom.room;return {x:you.x,z:you.z,otis:{x:otis.x,z:otis.z}};}),press=async(k,ms)=>{await p.keyboard.down(k);await wait(ms);await p.keyboard.up(k);},put=(x,z,deg)=>p.evaluate(([x,z,d])=>{Object.assign(bookRoom.room.you,{x,z,yaw:d*Math.PI/180,pitch:0});},[x,z,deg]);
+ await put(4.5,CROSSZ-.9,90);await wait(700);await press('KeyW',11500);let a=await at();near(a.x,end,'in from the endless room and up to the back wall');near(a.z,CROSSZ-.9,'straight in');
+ await wait(1500);a=await at();assert.ok(Math.hypot(a.otis.x-a.x,a.otis.z-a.z)<1.8&&a.otis.x>ROOM.x0,'Otis comes in too: '+JSON.stringify(a.otis));
+ await put(ROOM.x0+2,CROSSZ,270);await wait(500);await press('KeyW',9500);a=await at();assert.ok(a.x<HALF-1&&Math.abs(a.z-CROSSZ)<1,'out again: '+[a.x,a.z]);await wait(1500);assert.ok((await at()).otis.x<HALF,'Otis comes out too');
+ // The rest without drawing, one step at a time.
+ await p.evaluate(m=>{const {HALF,DOOR,CROSSZ,HER,WAY,ROOM,FACE,CROSSES}=m,r=bookRoom.room,y=r.you;r.hold(true);const key=(t,code)=>dispatchEvent(new KeyboardEvent(t,{code,shiftKey:false}));window.B={bad:[],step:n=>{for(let i=0;i<n;i++)r.walk(1/60);},key};
+  // How far a place is from her and her chair, and from the nearest cross at that height (its arms are wider than its foot).
+  const her=(x,z)=>Math.hypot(x-HER.x,z-HER.z)-HER.r,cross=(x,z,h=.1)=>Math.min(...CROSSES.map(c=>{if(h>c.half[0][1])return 9;const p=x-c.x,q=z-c.z,wide=Math.max(...c.half.filter(([,v])=>Math.abs(v-h)<.35).map(([u])=>u),.07),u=Math.abs(p*FACE[1]-q*FACE[0])-wide,v=Math.abs(p*FACE[0]+q*FACE[1])-c.thick/2;return u>0&&v>0?Math.hypot(u,v):Math.max(u,v);}));
+  const inside=(x,z,m,h=0)=>{const w=Math.abs(z-CROSSZ);return Math.abs(x)<HALF-m&&z>m||x>HALF-m-.1&&x<WAY.x0+m+.1&&w<DOOR.half-m&&h<DOOR.h-m||x>WAY.x0+m&&x<WAY.x1+m+.1&&w<WAY.half-m&&h<WAY.h-m||x>ROOM.x0+m&&x<ROOM.x1-m&&w<ROOM.half-m&&h<ROOM.h-m;};
+  B.look=()=>{const {otis:o,cam:c}=r,wrong=[];if(!inside(y.x,y.z,.25))wrong.push('you in a wall');if(her(y.x,y.z)<.1)wrong.push('you in her');if(cross(y.x,y.z)<.1)wrong.push('you in a cross');if(o.thin>0&&!inside(o.x,o.z,.03))wrong.push('Otis in a wall');if(o.thin>0&&her(o.x,o.z)<-.1)wrong.push('Otis in her');if(o.thin>0&&cross(o.x,o.z)<.02)wrong.push('Otis in a cross');
+   if(!inside(c.x,c.z,.1,c.y)||c.y<.15)wrong.push('camera in a wall');if(her(c.x,c.z)<-.1&&c.y<HER.h)wrong.push('camera in her');if(cross(c.x,c.z,c.y)<.05)wrong.push('camera in a cross');if(![c.x,c.y,c.z,y.x,y.z,o.x,o.z].every(Number.isFinite))wrong.push('not a number');
+   if(wrong.length)B.bad.push([wrong.join(', '),...[y.x,y.z,y.yaw,y.pitch,c.x,c.y,c.z,o.x,o.z].map(n=>+n.toFixed(3))]);};
+  B.go=(x,z,deg,s)=>{key('keyup','KeyW');Object.assign(y,{x,z,yaw:deg*Math.PI/180,pitch:0});B.step(90);key('keydown','KeyW');for(let i=0;i<s*60;i++){r.walk(1/60);B.look();}key('keyup','KeyW');B.step(30);return [y.x,y.z];};
+  B.round=()=>{for(const pitch of [-.9,-.3,0,.5])for(let i=0;i<120;i++){y.yaw+=Math.PI/60;y.pitch=pitch;r.walk(1/60);B.look();}y.pitch=0;};},{HALF,DOOR,CROSSZ,HER,WAY,ROOM,FACE,CROSSES});
+ const clean=async what=>{const bad=await p.evaluate(()=>B.bad.splice(0));assert.equal(bad.length,0,`${what}: ${bad.length} times, first ${JSON.stringify(bad.slice(0,3))} (you x z yaw pitch, camera x y z, Otis x z)`);};
+ // Her head: it turns to you, stops at 1.2 to the side, comes back to the front when you go behind her, and never jumps. In calm mode it rests.
+ const turn=async(a,far)=>p.evaluate(([a,far,H])=>{const r=bookRoom.room,h=r.crossHer,y=r.you,[fx,fz]=H.face;Object.assign(y,{x:H.x+far*(Math.cos(a)*fx+Math.sin(a)*fz),z:H.z+far*(Math.cos(a)*fz-Math.sin(a)*fx),yaw:0,pitch:0});let was=h.yaw,most=0,ear=0,breath=[9,-9];for(let i=0;i<60*14;i++){r.walk(1/60);if(i%60===0)r.draw(i/60);most=Math.max(most,Math.abs(h.yaw-was));was=h.yaw;ear=Math.max(ear,Math.abs(h.ear));breath=[Math.min(breath[0],h.breath),Math.max(breath[1],h.breath)];}return {yaw:h.yaw,pitch:h.pitch,most,ear,breath};},[a,far,HER]);
+ const rest=(await turn(0,1.6)).yaw;for(const [a,want] of [[.7,.7],[-.7,-.7],[1.9,1.2],[-1.9,-1.2],[2.9,0]]){const h=await turn(a,1.5);if(calm){assert.deepEqual([h.yaw,h.most,h.ear,h.breath],[rest,0,0,[0,0]],'still in calm mode');continue;}
+  near(h.yaw,want,`her head with you at ${a}`,.12);assert.ok(h.most<=.7/60+1e-6,'her head turns slowly: '+h.most);assert.ok(h.ear>.05&&h.ear<.25,'an ear twitches: '+h.ear);assert.ok(h.breath[0]<.05&&h.breath[1]>.95,'she breathes: '+h.breath);assert.ok(Math.abs(h.pitch)<.36,'pitch '+h.pitch);}
+ for(const eyes of [false,true]){if(eyes)await p.evaluate(()=>{B.key('keydown','KeyV');B.key('keyup','KeyV');B.step(60);});const how=eyes?' (own eyes)':'';
+  // Straight at her and at each cross, from several sides (a: which way you walk, in degrees), then all the way round on the spot.
+  const deg=(x,z,X,Z)=>Math.atan2(X-x,-(Z-z))*180/Math.PI,walks=[['her, from the doorway',ROOM.x0+1,CROSSZ,HER],['her, from the picture',SPOT.x,SPOT.z,HER],['her, from behind',end,CROSSZ-1.5,HER],['her, from the left',HER.x-.5,CROSSZ-wall,HER],['her, from the right',HER.x-1.4,CROSSZ+wall,HER],...CROSSES.flatMap((c,i)=>[['cross '+i+', from the room',ROOM.x0+3,CROSSZ+1.6,c],['cross '+i+', from the back wall',end,CROSSZ-.4,c]]),['the corner behind the crosses',end,CROSSZ,{x:end,z:CROSSZ+wall}]];
+  for(const [what,x,z,to] of walks){await p.evaluate(a=>B.go(...a),[x,z,deg(x,z,to.x,to.z),3]);await p.evaluate(()=>B.round());await clean(what+how);}
+  await p.evaluate(a=>B.go(...a),[WAY.x0+3,CROSSZ,90,1]);await p.evaluate(()=>B.round());await clean('the hallway'+how);}
+ assert.equal(await p.evaluate(()=>document.querySelector('.room-view').getContext('webgl2').getError()),0,'WebGL error');assert.deepEqual(own(all()),[],'no errors on the page');console.log('ok: the bunny woman and the crosses'+(calm?' (calm)':''));
+}catch(e){bad=1;console.error('FAILED '+e.message,all().slice(0,3).join(' | '));}finally{await room?.close().catch(()=>{});}
+process.exit(bad);

@@ -18,11 +18,12 @@
 //  keeps   rooms that stay awake while you are in this one. The neon floor's give also lowers the camera a little in the bath.
 //  budget  the most it may cost, in ms on the weak chip at the finest quality. tests/room-budget.mjs says so when a place costs more.
 // a holds what a painter needs (set, inView, eye, t ...), and every module by its name (castle, soap ...).
-import {HALF,DOOR,BATHZ,MERZ,BEDZ} from './shaders.js';
+import {HALF,DOOR,BATHZ,MERZ,BEDZ,CROSSZ} from './shaders.js';
 import {HALL,ROOM} from './castle.js';
 import {HALL as SOAPHALL,EXIT,DARK,TABLE,isDark} from './exit.js';
 import {isBath,HALLWAY,BATH} from './bath-way.js';
 import {isBed,WAY as BEDWAY,ROOM as BEDROOM} from './bed-way.js';
+import {isCross,WAY as CROSSWAY,ROOM as CROSSROOM} from './cross-way.js';
 import {isMermaid,bed,WAY,MER} from './mermaid-way.js';
 import {isBelow,ground,LAND} from './below.js';
 import {isBounce,MIDDLE} from './bounce.js';
@@ -37,6 +38,8 @@ export const ROOMS=[
   gloss:{back:[.06,.04,.14]},rim:a=>a.bath.rim(),draw:a=>a.bath.draw(a)},
  {id:'bedroom',door:{side:1,z:BEDZ},way:[[IN,DOOR.half,DOOR.h],[BEDWAY.x1,BEDWAY.half,BEDWAY.h]],has:isBed,floor:()=>0,warm:[[HALF+4,BEDZ],[BEDROOM.x0+1.5,BEDZ]],budget:18,
   rim:a=>a.bedroom.rim(),draw:a=>a.bedroom.draw(a)},
+ {id:'crosses',door:{side:1,z:CROSSZ},way:[[IN,DOOR.half,DOOR.h],[CROSSWAY.x1,CROSSWAY.half,CROSSWAY.h]],has:isCross,floor:()=>0,warm:[[HALF+4,CROSSZ],[CROSSROOM.x0+1.5,CROSSZ]],budget:24,
+   rim:a=>a.crosses.rim(),draw:a=>a.crosses.draw(a),step:(dt,a)=>a.crosses.step(dt,a.you,a.still()),over:a=>a.crosses.over(a),through(a){a.crosses.draw(a);a.crosses.over(a);}},
  // Before the dark room and the bubble room, which claim everything left of the wall.
  {id:'mermaid',door:{side:-1,z:MERZ},way:[[-IN,DOOR.half,DOOR.h],[WAY.x1,WAY.half,WAY.h]],has:isMermaid,floor:bed,warm:[[-HALF-4,MERZ],[MER.x0-1.5,MERZ]],budget:24,
   rim:a=>a.mermaid.rim(),draw:a=>a.mermaid.draw(a)},

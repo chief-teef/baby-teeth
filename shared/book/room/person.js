@@ -2,7 +2,7 @@
 // unpacked, posed (feet stay where they touch the ground), and painted: airbrushed colors, inked edges, a face that melts.
 import {TUB} from './bath-way.js';
 import {BONES,JOINTS,PARENT,KIND} from './person-rig.js';
-import {HALF,DOOR,DESK,BATHZ,MERZ,BEDZ,BEDFROM} from './shaders.js';
+import {HALF,DOOR,DESK,BATHZ,MERZ,BEDZ,BEDFROM,CROSSZ,CROSSFROM} from './shaders.js';
 import {FROM} from './mermaid-way.js';
 import {END} from './exit.js';
 import {LAMPS,shineStars} from './lamps.js';
@@ -11,7 +11,7 @@ import {JOINTREST} from './darren-rig.js';
 import {createJoint,hold,frame,cross} from './joint.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 // Seen through a doorway, nothing of a body shows beside it. at: the point, eye: where you look from.
-export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-(at.z>18.&&at.x<60.?at.z>${f(BEDFROM)}?${f(BEDZ)}:${f(BATHZ)}:${f(DOOR.z)}))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
+export const GATES=`if(eye.x<${f(HALF)}&&at.x>${f(HALF+.001)}){vec3 g=eye+(at-eye)*(${f(HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-(at.z>18.&&at.x<60.?at.z>${f(CROSSFROM)}?${f(CROSSZ)}:at.z>${f(BEDFROM)}?${f(BEDZ)}:${f(BATHZ)}:${f(DOOR.z)}))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}
  if(eye.x>${f(-HALF)}&&at.x<${f(-HALF-.001)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(abs(g.z-(at.z>${f(FROM)}?${f(MERZ)}:${f(DOOR.z)}))>${f(DOOR.half)}||g.y>${f(DOOR.h)})discard;}`;
 // The light of every room on a body: from at, foot (where it stands), its facing n, the way to your eye e, shade_ (how open the spot is), shadow and wrap. Gives l, and the pieces shine is made of.
 export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, the one sun. In the hall: neon from the floor and both walls.
@@ -29,7 +29,9 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  // In the flooded graveyard: a blue night, cyan and turquoise up off the water, pink from the pool's side.
  float mer=step(${f(FROM)},at.z)*step(at.x,0.);night=mix(night,vec3(.46,.46,.66)+vec3(.05,.50,.56)*(.5-.5*n.y)*(.4+low)+vec3(.36,.06,.26)*pow(max(0.,-n.x),1.3)+vec3(.05,.12,.34)*pow(max(0.,n.x),1.3)+vec3(.14,.14,.30)*max(0.,n.y)+vec3(.16)*face_*face_,mer);
  // In the bedroom: even white light from the walls, most of it up off the white floor.
- float bed_=step(${f(BEDFROM)},at.z)*step(at.x,60.)*step(0.,at.x);night=mix(night,vec3(.74,.73,.77)+vec3(.20,.19,.22)*(.5-.5*n.y)*(.4+low)+vec3(.10)*abs(n.z)+vec3(.06)*max(0.,n.y)+vec3(.12)*face_*face_,bed_);bath=max(bath,max(mer,bed_));
+ float bed_=step(${f(BEDFROM)},at.z)*step(at.z,${f(CROSSFROM)})*step(at.x,60.)*step(0.,at.x);night=mix(night,vec3(.74,.73,.77)+vec3(.20,.19,.22)*(.5-.5*n.y)*(.4+low)+vec3(.10)*abs(n.z)+vec3(.06)*max(0.,n.y)+vec3(.12)*face_*face_,bed_);
+ // In the bunny woman's room: dim pink off the walls, black grass below, and the light of the crosses from their side.
+ float cross_=step(${f(CROSSFROM)},at.z)*step(at.x,60.)*step(0.,at.x);night=mix(night,vec3(.60,.46,.62)*(.72+.28*n.y)+vec3(.50,.14,.46)*max(0.,dot(n,vec3(.72,.05,.69)))+vec3(.12)*face_*face_,cross_);bath=max(bath,max(mer,max(bed_,cross_)));
  // The water in the tub lights whoever stands by it, violet and teal by turns.
  {vec2 tub_=max(vec2(${f(TUB.x0)}-at.x,abs(at.z-${f(BATHZ)})-${f(TUB.half)}),0.);float off=length(tub_);vec2 to_=vec2(tub_.x,-sign(at.z-${f(BATHZ)})*tub_.y)/(off+.05);night+=bath*mix(vec3(.42,.12,.62),vec3(.02,.44,.52),.5+.5*sin(at.z*1.3+at.x*1.1+time*.4))*exp(-off*.8-max(0.,at.y-.75)*.9)*(.45+.55*max(0.,dot(n.xz,to_)));}
  // On the hill: a blue night from above, bands of violet behind the door, green off the grass.
@@ -39,7 +41,7 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  // The colored lamps of the room, on top; the room's own even light steps back a little for them, so nothing burns out.
  vec3 hue_=lampsOn(at,n,inside_*(1.-bath),soap,below)*mix(.35,1.,dim);l=l*(1.-.45*min(1.,max(hue_.r,max(hue_.g,hue_.b))))+hue_*1.05;`;
 // The same light for what never leaves the endless room's left side: the hill, the bathtub room and the colored lamps are always nothing there, so they are left out.
-export const indoors=light=>[[/float below=[^;]*?\),soap/,'float below=0.,soap'],[/float bath=[^;]*;/,'float bath=0.;'],[/float mer=[^;]*;/,'float mer=0.;'],[/float bed_=[^;]*;/,'float bed_=0.;'],[/ \{vec2 tub_=.*\n/,''],[/lampsOn\([^)]*\(1\.-bath\)[^)]*\)/,'vec3(0)']].reduce((s,[a,b])=>{if(!a.test(s))throw Error('indoors: '+a);return s.replace(a,b);},light);
+export const indoors=light=>[[/float below=[^;]*?\),soap/,'float below=0.,soap'],[/float bath=[^;]*;/,'float bath=0.;'],[/float mer=[^;]*;/,'float mer=0.;'],[/float bed_=[^;]*;/,'float bed_=0.;'],[/float cross_=[^;]*;/,'float cross_=0.;'],[/ \{vec2 tub_=.*\n/,''],[/lampsOn\([^)]*\(1\.-bath\)[^)]*\)/,'vec3(0)']].reduce((s,[a,b])=>{if(!a.test(s))throw Error('indoors: '+a);return s.replace(a,b);},light);
 // Where the eyes are, standing: as high as the author's own, in these boots.
 export const LOOK=[0,1.495,.1];
 // How far the eyes come down in a full crouch.

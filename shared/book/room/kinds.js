@@ -3,8 +3,8 @@
 // Where things stand behind each other, before() first notes only how far off everything is, so nothing is painted that something else then covers.
 import {samplers} from './bake.js';
 const steady=v=>v.replace('void main(){','invariant gl_Position;void main(){');
-// pair: the shader texts, with a "flat in int kind;" in the second. groups: which kinds go together, in the order they are drawn. maps: baked pictures they read, by name (bake.js).
-export function createKinds({gl,program},[V,F],groups,maps={}){const v=steady(V),plain=program(v,'void main(){}'),parts=groups.map(kinds=>({kinds,p:program(v,kinds.length>1?F:F.replace('flat in int kind;',`const int kind=${kinds[0]};`)),from:0,n:0}));let all=0;
+// pair: the shader texts, with a "flat in int kind;" in the second. groups: which kinds go together, in the order they are drawn. maps: baked pictures they read, by name (bake.js). before: false when before() is never called, which saves a painter.
+export function createKinds({gl,program},[V,F],groups,maps={},before=true){const v=steady(V),plain=before&&program(v,'void main(){}'),parts=groups.map(kinds=>({kinds,p:program(v,kinds.length>1?F:F.replace('flat in int kind;',`const int kind=${kinds[0]};`)),from:0,n:0}));let all=0;
  return {
   // Puts the triangles of a kind next to each other. of(i): the kind of corner i of the list.
   sort(ix,of){const lists=parts.map(()=>[]);for(let i=0;i<ix.length;i+=3){const k=Math.round(of(ix[i]));lists[parts.findIndex(p=>p.kinds.includes(k))].push(ix[i],ix[i+1],ix[i+2]);}lists.forEach((l,i)=>{parts[i].from=all;parts[i].n=l.length;all+=l.length;});return new Uint32Array(lists.flat());},

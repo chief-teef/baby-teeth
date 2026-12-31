@@ -1,5 +1,5 @@
 // The one command after a change to the room: npm run check. It looks at which files changed and runs only what those can break.
-//   npm run check -- [--since=ref] [--only=room or test,...] [--all] [--budget] [--push] [--calm] [--plan]
+//   npm run check -- [--since=ref] [--only=room or test,...  (bath is the room, room-bath only the test)] [--all] [--budget] [--push] [--calm] [--plan]
 // Changed = differs from origin/main (or --since), committed or not, plus new files. What then runs:
 //   a file of one room (OWN in room-places.mjs; bath-way.js goes with bath.js)  -> that room's tests, all the limits, its places in the budget
 //   scripts/room/x.mjs                                                         -> the room whose model it makes
@@ -25,7 +25,7 @@ for(const f of files){let m;
  else if(/^tests\/room-(places\.mjs|limits\.)/.test(f))limitsAll=true;
  else if((m=f.match(/^tests\/room-(.+)\.mjs$/))&&TESTS.includes(m[1]))tests.add(m[1]);
  else if(/^worker\//.test(f))server=true;}
-for(const o of String(flag('--only')||'').split(',').filter(Boolean)){const n=o.replace(/^room-|\.mjs$/g,'');if(TESTS.includes(n)&&!OWN[n])tests.add(n);else if(owners(n).length)touch(n,o);else{console.error(`--only=${o}: not a room (${Object.keys(OWN).join(', ')}) and not a test (${TESTS.join(', ')}).`);process.exit(1);}}
+for(const o of String(flag('--only')||'').split(',').filter(Boolean)){const n=o.replace(/^room-|\.mjs$/g,'');if(TESTS.includes(n)&&(n!==o||!OWN[n]))tests.add(n);else if(owners(n).length)touch(n,o);else{console.error(`--only=${o}: not a room (${Object.keys(OWN).join(', ')}) and not a test (${TESTS.join(', ')}).`);process.exit(1);}}
 // A room's tests: those named after one of its files. Only the ones named after what changed, when every changed file has one.
 const roomOf=t=>owners(t)[0];if(core)TESTS.forEach(t=>tests.add(t));
 else for(const [r,stems] of rooms){const mine=TESTS.filter(t=>roomOf(t)===(TESTED[r]||r)),named=s=>mine.filter(t=>s===t||s.startsWith(t+'-')),all=[...stems].every(s=>named(s).length);(all?[...stems].flatMap(named):mine).forEach(t=>tests.add(t));}

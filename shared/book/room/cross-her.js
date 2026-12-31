@@ -29,7 +29,7 @@ void main(){vec3 p=v.xyz/16000.,q=n;rest=p;more=m;kind=int(v.w+.5);const vec3 NE
 #define FUR ${k}
 in vec3 at,nor,rest;in vec4 more;flat in int kind;out vec4 o;uniform float layer,wide;${light}${SOFT3}
 vec3 ramp(vec3 a,vec3 b,vec3 c,float t){return t<.5?mix(a,b,t*2.):mix(b,c,t*2.-1.);}
-void main(){${through}vec3 c,n=normalize(nor),e=normalize(eye-at);
+void main(){${through}vec3 c,spark=vec3(0.),n=normalize(nor),e=normalize(eye-at);
 #if FUR
  float strand=0.,lock=0.;{lock=soft_(rest*vec3(70.,42.,70.));strand=soft_(rest*wide*vec3(1.,.55,1.));if(layer>0.){float t=soft_(rest*wide*2.1+9.);if(more.y<.05||strand*.62+t*.38<mix(.18,.72,layer)+(.5-lock)*.36*layer)discard;}}
 #endif
@@ -54,6 +54,13 @@ void main(){${through}vec3 c,n=normalize(nor),e=normalize(eye-at);
  for(int i=0;i<2;i++){float size=.0017*exp2(floor(lod)+float(i));ivec3 k=ivec3(floor(rest/size+4096.));vec4 h=texelFetch(grainS,ivec2(k.x*7+k.z*57,k.y*13+k.z*31)&255,0);vec3 m_=normalize(n+(h.xyz-.5)*1.5);
   float a=pow(max(0.,dot(reflect(-e,m_),key)),22.)+pow(max(0.,dot(reflect(-e,m_),to)),22.)+pow(max(0.,dot(m_,e)),60.)*.35,w=i==0?1.-far_:far_;a*=.75+.25*sin(time*2.3+h.w*40.);fl+=w*a;hue+=w*(h.y-.35)*vec3(.55,.16,.42);}
  c*=1.+hue;c+=vec3(1.,.62,.88)*fl*1.35*(.35+.65*open_)+vec3(1.,.55,.85)*pow(max(0.,dot(r,key)),14.)*.30+vec3(.45,.02,.26)*edge;c+=l*near*.5;
+ // And light of their own (spark, added after the dark of the room): a low hot pink ember, fine flakes that flash by themselves and as you move, and among them a few that blaze up as small white stars (X, Y: a dot of the screen, along the shoe).
+ spark=vec3(.17,.0,.08)*(.55+.45*facing)+vec3(.16,.0,.08)*edge;vec3 X=dFdx(rest),Y=dFdy(rest);
+ for(int i=0;i<2;i++){float size=.0019*exp2(floor(lod)+float(i)),w=i==0?1.-far_:far_;vec3 g=rest/size+4096.;ivec3 k=ivec3(floor(g));vec4 h=fract(texelFetch(grainS,ivec2(k.x*11+k.z*43,k.y*17+k.z*29)&255,0)*13.);vec3 d=fract(g)-.35-.3*h.zxy;
+  float a=.5+.5*sin(time*(1.4+2.6*h.x)+h.w*6.3+dot(e,h.xyz-.5)*46.);a*=a;a*=a;spark+=w*a*a*step(.35,h.y)*exp(-dot(d,d)*7.)*mix(vec3(1.3,.22,.75),vec3(1.7,1.2,1.55),h.z)*1.7;
+  size*=6.;g=rest/size+4096.;k=ivec3(floor(g));h=fract(texelFetch(grainS,ivec2(k.x*23+k.z*61,k.y*31+k.z*19)&255,0)*13.);d=(fract(g)-.38-.24*h.xyz)*size;
+  vec2 q=abs(vec2(dot(d,X)/max(dot(X,X),1e-12),dot(d,Y)/max(dot(Y,Y),1e-12)))*px/size*1.6;a=.5+.5*sin(time*(1.1+1.7*h.y)+h.w*6.3+dot(e,h.zxy-.5)*30.);a*=a;a*=a;
+  spark+=w*a*a*(exp(-dot(q,q)*22.)+exp(-q.x*34.-q.y*5.)+exp(-q.y*34.-q.x*5.))*smoothstep(.42,.12,abs(dot(d,n))/size)*vec3(1.7,1.4,1.65);}
  }else if(kind==3){
  if(more.y>1e-2){float a=soft_(rest*60.);c=ramp(vec3(.13,.05,.15),vec3(.38,.17,.38),vec3(.62,.38,.60),smoothstep(.1,.95,lit))*(.92+.16*a);}
  else{c=ramp(vec3(.33,.19,.36),vec3(.70,.53,.71),vec3(.93,.87,.95),smoothstep(.12,.98,lit));vec3 r=reflect(-e,n);c+=vec3(.9,.8,.95)*smoothstep(.88,.98,dot(r,key))*.30;}
@@ -74,7 +81,7 @@ void main(){${through}vec3 c,n=normalize(nor),e=normalize(eye-at);
 #if !FUR
  c*=lamp;
 #endif
- c*=mix(.42,1.,smoothstep(-.02,.16,at.y));o=vec4(grain(mix(c,gloom(away),away),.03),1);}`];
+ c*=mix(.42,1.,smoothstep(-.02,.16,at.y));c+=spark;o=vec4(grain(mix(c,gloom(away),away),.03),1);}`];
 // Her shade on the ground: 0 to 1 at a place (x, z).
 export const HERSHADE=`float herShade(vec2 p){p-=vec2(${f(HER.x)},${f(HER.z)});vec2 q=vec2(p.x*${f(FZ)}-p.y*${f(FX)},p.x*${f(FX)}+p.y*${f(FZ)});vec2 a=q-vec2(0.,-.18),b=(q-vec2(0.,.46))*vec2(1.,.8);return min(1.,.85*exp(-dot(a,a)*7.5)+.75*exp(-dot(b,b)*30.));}`;
 const soft=t=>t*t*(3-2*t);

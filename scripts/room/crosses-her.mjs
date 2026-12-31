@@ -23,8 +23,10 @@ const cloth=p=>{let body=smin(TORSO(p),smax(skirt(p),hem(p),.012),.07);body=smax
  const R=smin(upR(p),lowR(p)-folds(p,LOWR,1.3),.03)-.006*ridge(p[1]*16+p[0]*5,p[2]*8,4)*step(.93,.8,p[1]),L=smin(upL(p),lowL(p)-folds(p,LOWL,7.7),.03)-.006*ridge(p[1]*15-p[0]*6,p[2]*8,9)*step(.93,.82,p[1]);
  return smin(min(smin(body,upR(p),.05),smin(body,upL(p),.05)),min(R,L),.010);};
 // Everything she is, to lay things on and to shade by.
-const LEG=q=>{const p=[abs(q[0]),q[1],q[2]];let d=smin(cone(p,[.080,.548,0],[.061,.569,.40],.078,.059),ball(p,[.0585,.570,.418],.0565),.03);d=smin(d,smin(cone(p,[.0575,.545,.432],[.056,.42,.428],.050,.055),cone(p,[.056,.42,.428],[.051,.225,.452],.055,.0315),.02),.03);
- d=smin(d,cone(p,[.051,.225,.452],[.052,.150,.575],.029,.027),.03);return smin(d,ball(p,[.051,.180,.436],.027),.02);};
+// Her foot stands on its toes: ankle, heel, instep, ball and toes, on the bed of the shoe (BED: how high that is).
+const BED=z=>mix(.195,.085,step(.515,.655,z));
+const FOOT=p=>{let d=smin(ball(p,[.052,.268,.546],.028),ball(p,[.052,.222,.528],.027),.03);d=smin(d,cone(p,[.052,.262,.553],[.053,.112,.655],.026,.024),.02);d=smin(d,cone(p,[.052,.222,.528],[.054,.107,.645],.025,.020),.02);d=smin(d,egg(p,[.054,.107,.655],[.034,.022,.034]),.015);return smin(d,egg(p,[.053,.101,.688],[.030,.016,.032]),.015);};
+const LEG=q=>{const p=[abs(q[0]),q[1],q[2]];let d=smin(cone(p,[.080,.548,0],[.061,.569,.40],.078,.059),ball(p,[.0585,.570,.418],.0565),.03);d=smin(d,smin(cone(p,[.0575,.545,.434],[.056,.43,.466],.050,.053),cone(p,[.056,.43,.466],[.052,.275,.542],.053,.0285),.02),.03);return p[1]<.36?smin(d,FOOT(p),.02):d;};
 const HEADC=[0,1.205,-.040],EARS=[[[-.066,1.300,-.050],[-.158,1.445,-.060],[-.236,1.548,-.045]],[[.058,1.305,-.050],[.092,1.455,-.066],[.118,1.605,-.050]]];
 // An ear: flat, hollow in front, widest in its middle. Gives how far off, how far along it, and how far across.
 const ear=(p,[a,b,c])=>{let best=[9,0,0];const n=8,at=t=>[0,1,2].map(i=>(1-t)*(1-t)*a[i]+2*t*(1-t)*b[i]+t*t*c[i]);for(let i=0;i<n;i++){const u=at(i/n),v=at((i+1)/n),e=sub(v,u),q=sub(p,u),t=clamp((q[0]*e[0]+q[1]*e[1])/(e[0]**2+e[1]**2)),m=add(u,e,t),l=hypot(e[0],e[1]),x=((p[0]-m[0])*e[1]-(p[1]-m[1])*e[0])/l,y=((p[0]-m[0])*e[0]+(p[1]-m[1])*e[1])/l,z=p[2]-m[2],s=(i+t)/n,w=.046*Math.sqrt(clamp(1.02-((s-.42)/.60)**2,.02,1)),k=x/w,back=-.020*(1-k*k),d=max(hypot(max(0,abs(x)-w),y),0),thick=.011*Math.sqrt(max(.12,1-k*k*.8));
@@ -35,12 +37,14 @@ const head=p=>{let d=skull(p);if(p[1]>1.24)for(const e of EARS)d=smin(d,ear(p,e)
 const CZ=-.03,WALL=stack([[.49,.268,.255,0],[.56,.283,.264,0],[.64,.305,.270,-.004],[.71,.330,.276,-.012],[.80,.335,.285,-.030],[.92,.33,.29,-.05]],0,CZ),bowl=p=>p[1]<.5?egg(p,[0,.5,CZ],[.268,.105,.255]):WALL(p);
 const rimAt=p=>{const g=abs(atan2(p[0],p[2]-CZ));return mix(mix(.492,.675,step(.50,1.22,g)),.775,step(1.75,2.75,g));};
 const shell=p=>smax(abs(bowl(p)+.004)-.0085,(p[1]-rimAt(p))*.82,.012),stem=stack([[0,.232,.232],[.014,.234,.234],[.030,.205,.205],[.052,.135,.135],[.085,.066,.066],[.14,.037,.037],[.24,.029,.029],[.33,.035,.035],[.385,.070,.070],[.415,.125,.125]],0,CZ),chair=p=>p[1]>.43?shell(p):smin(p[1]>.36?shell(p):9,stem(p),.03),cushion=p=>egg(p,[0,.452,CZ+.01],[.232,.040,.226]);
-// ---- Her shoes: a thick sole in front, a chunky heel, a cap over the toes, a cup round the heel.
+// ---- Her shoes, made around her foot: a high platform, a long thin heel, and an upper that is the foot itself a little thicker, cut low at the sides, high at the heel and closed over the toes.
 const box=(x,z,cx,cz,hx,hz,r)=>{const a=abs(x-cx)-hx+r,b=abs(z-cz)-hz+r;return hypot(max(a,0),max(b,0))+min(max(a,b),0)-r;};
-const shoe=q=>{const p=[abs(q[0]),q[1],q[2]],top=mix(.152,.093,step(.455,.575,p[2])),out=min(box(p[0],p[2],.053,.600,.046,.092,.045),smin(box(p[0],p[2],.053,.436,.036,.044,.030),box(p[0],p[2],.053,.51,.034,.07,.01),.02)),arch=p[2]>.474&&p[2]<.53?(top-.040)*Math.sqrt(clamp(sin((p[2]-.474)/.056*PI))):0;
- let d=smax(smax(out,p[1]-top,.010),max(-p[1],arch?(arch-p[1])*.6:-p[1]),.004);
- const cap=smax(max(egg(p,[.053,.098,.612],[.047,.060,.082]),-egg(p,[.053,.098,.606],[.040,.053,.076])*.99),max(.085-p[1],.558+.25*(p[1]-.1)-p[2]),.006),cup=max(max(abs(egg(p,[.051,.178,.436],[.034,.062,.036]))-.0035,.13-p[1]),max(p[2]-.448,p[1]-.226));return min(smin(d,cap,.012),smin(d,cup,.010));};
-const all=p=>{let d=min(cloth(p),chair(p));d=min(d,LEG(p),cushion(p));if(p[1]<.24&&p[2]>.36)d=min(d,shoe(p));if(p[1]>.98)d=min(d,head(p)-.012);return d;};
+// Below zero where the upper covers the foot.
+const cut=p=>(p[1]-BED(p[2])-.030-.045*step(.545,.505,p[2])-.2*step(.652,.670,p[2]+20*(p[0]-.053)**2))*.7;
+const shoe=q=>{const p=[abs(q[0]),q[1],q[2]],[x,y,z]=p,bed=BED(z),top=(y-bed-.003)*.65,front=box(x,z,.053,.673,.0405,.056,.040),shank=box(x,z,.052,.573,.0225,.072,.0215);
+ const sole=smin(smax(front,max(top,-y),.006),smax(shank,max(top,(bed-.014-y)*.65),.005),.012),heel=max(min(cone(p,[.052,.182,.523],[.052,.075,.508],.0225,.0110),cone(p,[.052,.075,.508],[.052,-.02,.504],.0110,.0130)),max(top,-y));
+ return smin(smin(sole,heel,.014),smax(FOOT(p)-.0055,cut(p),.003),.004);};
+const all=p=>{let d=min(cloth(p),chair(p));d=min(d,LEG(p),cushion(p));if(p[1]<.32&&p[2]>.42)d=min(d,shoe(p));if(p[1]>.98)d=min(d,head(p)-.012);return d;};
 const mesh=(name,f,box,h,more)=>{const was=V.length,go=Date.now();solid(f,box,h*H,kin);shade(was,all,more);console.log(name,V.length-was,'points',Date.now()-go,'ms');};
 // On the jacket: the nearest point of it, held off by some.
 const onto=(p,off)=>{for(let k=0;k<6;k++)p=add(p,grad(cloth,p),-(cloth(p)-off)*.9);return p;};
@@ -58,9 +62,11 @@ part('cloth',()=>{mesh('jacket',cloth,[[-.34,.42,-.24],[.34,1.09,.26]],.0072);
  strap([[-.205,.925,.03],[-.215,.880,.075],[-.200,.825,.07]],10,.022,.0030,.0030);buckle([-.212,.880,.08],[0,1,.1],.026);strap([[.150,.705,.10],[.150,.665,.135],[.150,.61,.11]],10,.022,.0030,.0030);buckle([.150,.662,.14],[0,1,0],.026);
  // The collar, with its buckle in front.
  const was=V.length,ring=[];for(let i=0;i<=30;i++){const g=i/30*2*PI;ring.push([sin(g)*.0665,1.040-.016*cos(g),-.066+cos(g)*.0665]);}sweep(ring.map(p=>({p,out:unit([p[0],.012,p[2]+.066]),w:.0165,t:.0050})),10,{...kin,shape:g=>1/max(abs(cos(g)),abs(sin(g)))**.7});for(let i=was;i<V.length;i++)Object.assign(V[i],{a:3,b2:(i-was)%11/10,ao:clamp(.35+.6*V[i].n[2]*.5+.35)});});
-part('skin',()=>mesh('legs',LEG,[[-.17,.11,-.02],[.17,.67,.62]],.0068,v=>{if(cloth(v.p)<.02&&v.p[2]<.24)v.ao*=.55;}));
-part('shoes',()=>{mesh('shoes',shoe,[[-.115,-.012,.37],[.115,.24,.71]],.0050);
- for(const s of [-1,1]){const was=V.length,ring=[];for(let i=0;i<=20;i++){const g=i/20*2*PI;ring.push([s*.0512+sin(g)*.0325,.222-.006*cos(g),.4515+cos(g)*.0335]);}sweep(ring.map(p=>({p,out:unit([p[0]-s*.0512,0,p[2]-.4515]),w:.0072,t:.0030})),8,kin);for(let i=was;i<V.length;i++)Object.assign(V[i],{a:1,b2:0,ao:.9});}});
+// Under the upper the skin is drawn in a little, so that it can never show through.
+const bare=q=>LEG(q)+(q[1]<.32&&q[2]>.45?.005*step(-.004,-.012,cut([abs(q[0]),q[1],q[2]])):0);
+part('skin',()=>mesh('legs',bare,[[-.17,.06,-.02],[.17,.67,.75]],.0062,v=>{if(cloth(v.p)<.02&&v.p[2]<.24)v.ao*=.55;}));
+part('shoes',()=>{mesh('shoes',shoe,[[-.115,-.012,.45],[.115,.30,.76]],.0042);
+ for(const s of [-1,1]){const was=V.length,ring=[];for(let i=0;i<=20;i++){const g=i/20*2*PI,way=[sin(g),-.30*cos(g),cos(g)],c=[.052,.279,.540];let r=.015;while(r<.06&&LEG(add(c,way,r))<.0015)r+=.0005;const [x,y,z]=add(c,way,r);ring.push([s*x,y,z]);}sweep(ring.map(p=>({p,out:unit([p[0]-s*.052,0,p[2]-.540]),w:.0062,t:.0030})),8,kin);for(let i=was;i<V.length;i++)Object.assign(V[i],{a:1,b2:0,ao:.9});}});
 part('chair',()=>{mesh('shell',chair,[[-.37,-.006,-.36],[.37,.80,.27]],.0088);mesh('cushion',cushion,[[-.25,.40,-.27],[.25,.51,.23]],.011,v=>{v.a=1;});});
 // ---- Her hair: long and silky, a little tangled. Locks from under the head, over her chest, under the sleeves and down into her lap, and as many down her back. a: how much a point follows her head; b2: across the lock.
 const chest=p=>{let d=TORSO(p);d=smin(d,min(upR(p),upL(p)),.05);if(p[1]<.74)d=smin(d,smax(skirt(p),hem(p),.012),.05);return d;},lay=(p,off,hug)=>{for(let k=0;k<6;k++){const d=chest(p);if(d<off||hug)p=add(p,grad(chest,p),-(d-off)*.9);}return p;};

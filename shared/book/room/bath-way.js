@@ -1,6 +1,6 @@
 // The measures of the bathtub room and its hallway, on the DJ's side of the endless room and further down than him: where it is, where you can stand and where the camera fits.
 // Metres. Its doorway is just like the other two (DOOR), with its middle at BATHZ. Everything is a whole number of tiles (TILE).
-import {HALF,DOOR,BATHZ} from './shaders.js';
+import {HALF,DOOR,BATHZ,BEDFROM} from './shaders.js';
 const IN=HALF+DOOR.deep;
 export const TILE=.45,HALLWAY={x0:IN,x1:IN+26*TILE,half:4*TILE,h:8*TILE},BATH={x0:HALLWAY.x1,x1:HALLWAY.x1+27*TILE,half:10*TILE,h:10*TILE};
 // The giant tub: its far end stands against the back wall, with a wide ledge there for the two dry cats. The water is what lies inside in0, in1 and wet.
@@ -18,7 +18,7 @@ export function headOf(name){const {at,tilt,roll}=POSE[name],[c,s,k,l]=[Math.cos
 // The teeth in the water: x from the tub's near end, z, how it is turned, how wide it is.
 export const TEETH=[[0.95,.35,.2,.25],[1.2,-1.55,1.1,.22],[1.1,1.6,2.3,.26],[2.6,.1,.7,.24],[2.3,1.75,1.9,.21],[3.4,-1.75,.3,.25],[3.8,-.35,2.6,.23],[4.6,-1.1,1.5,.24],[4.95,.35,.5,.26],[5.3,1.65,2.9,.22],[5.7,-1.8,.9,.23],[6.1,-.5,2.1,.24],[6.5,.75,.1,.22],[6.8,-1.15,1.3,.2]].map(([x,z,turn,wide])=>({x:TUB.x0+x,z:BATHZ+z,turn,wide}));
 // The bounce house lies along the same wall and ends well before this.
-export const isBath=(x,z)=>x>HALF&&x<60&&z>18;
+export const isBath=(x,z)=>x>HALF&&x<60&&z>18&&z<=BEDFROM;
 export const BATHZONES=[[HALF-.8,IN+.4,BATHZ-DOOR.half+.3,BATHZ+DOOR.half-.3],[HALLWAY.x0+.35,HALLWAY.x1+.45,BATHZ-HALLWAY.half+.35,BATHZ+HALLWAY.half-.35],[BATH.x0+.35,BATH.x1-.35,BATHZ-BATH.half+.35,BATHZ+BATH.half-.35]];
 // What your feet slide along. It reaches into the wall behind, so you are always pushed out into the room.
 export const TUBBOX={x:TUB.x0-.28+7,z:BATHZ,bx:7,bz:TUB.half+.28};

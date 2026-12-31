@@ -8,6 +8,7 @@ import {ROUND,isDark} from './exit.js';
 import {isBounce} from './bounce.js';
 import {TABLEBOX,ROUNDDJ} from './dj-rig.js';
 import {TUBBOX} from './bath-way.js';
+import {BEDBOX} from './bed-way.js';
 import {isMermaid,aside,wet} from './mermaid-way.js';
 import {COUCHBOX} from './couch-rig.js';
 import {TABLE,FEET,DARREN} from './darren-rig.js';
@@ -88,8 +89,8 @@ return {
  you.yaw+=lookX+turned;you.pitch=Math.max(-1.1,Math.min(1.1,you.pitch+lookY));lookX=lookY=0;if(sat){ahead=side=sway=you.vx=you.vz=0;return 0;}
  const mid=you.yaw-turned/2,S=Math.sin(mid),C=Math.cos(mid),X=you.x+S*df+C*ds,Z=you.z-C*df+S*ds;
  const pit=isBounce(X)?keep(X,Z):null;let [x,z]=pit||within(X,Z);
- // You slide along the desk, the bounce house, the bathtub, the door on the hill and its clock instead of through them.
- for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},TABLEBOX,COUCHBOX,TUBBOX,BOX,...SOLID]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
+ // You slide along the desk, the bounce house, the bathtub, the bed, the door on the hill and its clock instead of through them.
+ for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},TABLEBOX,COUCHBOX,TUBBOX,BEDBOX,BOX,...SOLID]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
  const hitX=!pit&&x!==X,hitZ=!pit&&z!==Z;
  // The hole in the floor stops you at its rim, and the chair stops you too; you slide around them.
  let rx=pit?pit[2]:0,rz=pit?pit[3]:0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round},{x:HAND.x,z:HAND.z,a:HAND.r,b:HAND.r},{x:GIRL.x,z:GIRL.z,a:GIRL.r,b:GIRL.r},ROUNDDJ,...FLOWER,{x:BUNNYAT.x,z:BUNNYAT.z,a:BUNNYAT.r,b:BUNNYAT.r},...ROUND]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}

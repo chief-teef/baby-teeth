@@ -2,7 +2,7 @@
 import {deskLayout,fitCamera} from '../camera.js';
 import {ART as VERSION} from '../art-version.js';
 import ART from './desk.json';
-const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href,person:new URL('./person.bin',import.meta.url).href,face:new URL('./person.webp',import.meta.url).href,dj:new URL('./dj.bin',import.meta.url).href,djArt:new URL('./dj.webp',import.meta.url).href,tiles:new URL('./bath-tiles.webp',import.meta.url).href,cats:new URL('./bath-cats.bin',import.meta.url).href,bunny:new URL('./bunny.bin',import.meta.url).href,graves:new URL('./graves.bin',import.meta.url).href,mermaid:new URL('./mermaid.bin',import.meta.url).href,couch:new URL('./couch.bin',import.meta.url).href,bung:new URL('./bung.bin',import.meta.url).href,darren:new URL('./darren.bin',import.meta.url).href,darrenArt:new URL('./darren.webp',import.meta.url).href,stash:new URL('./stash.bin',import.meta.url).href,stashArt:new URL('./stash.webp',import.meta.url).href,fish:new URL('./fish.webp',import.meta.url).href,girl:new URL('./girl.bin',import.meta.url).href,otis:new URL('./otis.bin',import.meta.url).href};
+const FILES={end:new URL('./end.webp',import.meta.url).href,side:new URL('./side.webp',import.meta.url).href,ceil:new URL('./ceil.webp',import.meta.url).href,desk:new URL('./desk.webp',import.meta.url).href,below:new URL('./below-sky.webp',import.meta.url).href,toys:new URL('./toys3d.bin',import.meta.url).href,person:new URL('./person.bin',import.meta.url).href,face:new URL('./person.webp',import.meta.url).href,dj:new URL('./dj.bin',import.meta.url).href,djArt:new URL('./dj.webp',import.meta.url).href,tiles:new URL('./bath-tiles.webp',import.meta.url).href,cats:new URL('./bath-cats.bin',import.meta.url).href,bed:new URL('./bed.webp',import.meta.url).href,bunny:new URL('./bunny.bin',import.meta.url).href,graves:new URL('./graves.bin',import.meta.url).href,mermaid:new URL('./mermaid.bin',import.meta.url).href,couch:new URL('./couch.bin',import.meta.url).href,bung:new URL('./bung.bin',import.meta.url).href,darren:new URL('./darren.bin',import.meta.url).href,darrenArt:new URL('./darren.webp',import.meta.url).href,stash:new URL('./stash.bin',import.meta.url).href,stashArt:new URL('./stash.webp',import.meta.url).href,fish:new URL('./fish.webp',import.meta.url).href,girl:new URL('./girl.bin',import.meta.url).href,otis:new URL('./otis.bin',import.meta.url).href};
 import {COMMON,WALLS,WOOD,TOY,CARD,CAST,EYE,DESK,CHAIR,MIRROR,FOV,HALF,DOOR} from './shaders.js';
 import {GRASS,createLawn} from './grass.js';
 import {deskShade} from './light.js';
@@ -16,6 +16,7 @@ import {createBounce,isBounce} from './bounce.js';
 import {createBubble} from './bubble.js';
 import {taken} from './exit.js';
 import {createBath} from './bath.js';
+import {createBed} from './bed.js';
 import {createMermaid} from './mermaid.js';
 import {isMermaid,paddle,afloat,dodge,perch,reach,around} from './mermaid-way.js';
 import {ROOMS,DOORS,roomAt,wayOut,createSleep} from './rooms.js';
@@ -130,7 +131,7 @@ const quad=gl.createVertexArray();gl.bindVertexArray(quad);fill([-1,-1,1,-1,-1,1
  // The bubble room's water and the view through its bubbles are what the room is, so they stay when the glow is given up for speed.
  wet=()=>lifted;let shine=false,film=lookAt(0,0);
 const mesh=(d,use)=>{const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),use);buffer(0,0,3,28,0);buffer(0,1,4,28,12);return {vao,b,n:d.length/7};};
-let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),soap=createBubble({gl,program,fill,linked}),chair=createChair({gl,program,fill}),mirror=createMirror({gl,program,fill}),bath=createBath({gl,program,fill}),mermaid=createMermaid({gl,program,fill});
+let thick=1,sharp=1.75,lawn=null;const castle=createCastle({gl,program,fill,linked}),soap=createBubble({gl,program,fill,linked}),chair=createChair({gl,program,fill}),mirror=createMirror({gl,program,fill}),bath=createBath({gl,program,fill}),bedroom=createBed({gl,program,fill}),mermaid=createMermaid({gl,program,fill});
 const floorAt=(x,z)=>roomAt(x,z).floor(x,z,made),person=createPerson({gl,program,floorAt}),
  // Otis doesn't wade: he swims there.
  petFloor=(x,z)=>isMermaid(x,z)?paddle(x,z):floorAt(x,z);
@@ -139,7 +140,7 @@ const you={x:0,y:EYE,z:8.2,yaw:0,pitch:.02,vx:0,vz:0,step:0},cam={x:0,y:EYE,z:8.
 const below=createBelow({gl,program,fill,quad,rnd,you,dark,pit:PIT,beside:()=>({x:DESK.x,y:EYE,z:DESK.z+DEEP/2+.9,yaw:0,pitch:-.35}),aside:()=>follow.eyes?0:.24});
 const bounce=createBounce({gl,program,you,dark,door:GATE});
 // What the rooms in rooms.js work with: every module by its name, and what this picture is like.
-const made={castle,soap,bath,mermaid,below,bounce,set,inView,you,eye,still,cat:()=>pet,specks:kind=>float(kind),light:n=>beams.light(set,n,spare(),clock),mist:n=>beams.mist(set,n,spare())},sleep=createSleep();
+const made={castle,soap,bath,bedroom,mermaid,below,bounce,set,inView,you,eye,still,cat:()=>pet,specks:kind=>float(kind),light:n=>beams.light(set,n,spare(),clock),mist:n=>beams.mist(set,n,spare())},sleep=createSleep();
 // up: how high the ground is under the person, for the hill and while they fall.
 // shown: how much of them is there; the mirror always shows them whole, so it has its own (whole).
 let paw=null,up=0,air=0,lifted=0,shown=0,whole=0,w=1,h=1,grainAt=0,clock=0;
@@ -338,7 +339,7 @@ function start(){if(running)return;running=true;last=0;let [ox,oz]=[cam.x,cam.z]
 canvas.addEventListener('webglcontextlost',()=>fail(Error('The room lost its picture')),{signal});
 // Going back to another entry in the browser belongs to the journal, so it is shown at once.
 addEventListener('popstate',()=>{if(busy||!seated)restore();},{signal});
-const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),bath.load({got,url:FILES.tiles,cats:FILES.cats}),castle.load({got,url:FILES.bunny}),mermaid.load({got,url:FILES.graves,her:FILES.mermaid}),person.load({got,url:FILES.person,art:FILES.face}),dj.load({got,url:FILES.dj,art:FILES.djArt}),couch.load({got,url:FILES.couch}),bung.load({got,url:FILES.bung}),darren.load({got,url:FILES.darren,art:FILES.darrenArt}),stash.load({got,url:FILES.stash,art:FILES.stashArt}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
+const files=Promise.all([load(FILES.end,0,false),load(FILES.side,1,true),load(FILES.ceil,2,true),load(FILES.desk,3,false,true),load(FILES.below,10,false),load(FILES.fish,14,false),load(base+'book/desk-wood.png?v='+VERSION,4,true,true),solids(FILES.toys),soap.load({got,url:FILES.girl}),bath.load({got,url:FILES.tiles,cats:FILES.cats}),bedroom.load({got,url:FILES.bed}),castle.load({got,url:FILES.bunny}),mermaid.load({got,url:FILES.graves,her:FILES.mermaid}),person.load({got,url:FILES.person,art:FILES.face}),dj.load({got,url:FILES.dj,art:FILES.djArt}),couch.load({got,url:FILES.couch}),bung.load({got,url:FILES.bung}),darren.load({got,url:FILES.darren,art:FILES.darrenArt}),stash.load({got,url:FILES.stash,art:FILES.stashArt}),otis.load({got,url:FILES.otis,base})]);files.catch(()=>{});await breath();lawn=createLawn({gl,program:grass,buffer,fill,rnd,A});await files;
 gl.activeTexture(gl.TEXTURE4);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);{const n=new Uint8Array(256*256*4);for(let i=0;i<n.length;i+=4){n[i]=rnd()*256;n[i+1]=rnd()*256;n[i+2]=rnd()*256;n[i+3]=(rnd()+rnd())*127.99;}gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,n);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);}
 await castle.paint(quad);await soap.paint(quad);for(const p of programs)await linked(p);if(gl.isContextLost())throw Error('No picture');
 // Try the way up out of sight, and pick the finest picture this device draws in time. It also readies everything, so the first step doesn't stall.

@@ -1,5 +1,5 @@
 // The lawn: three layers of blades in tiles, planted around you as you go. Tiles out of view are skipped.
-import {HALF,DESK,DOOR,BATHZ,MERZ,LAWN,LAWNLIGHT} from './shaders.js';
+import {HALF,DESK,DOOR,BATHZ,MERZ,BEDZ,BEDFROM,LAWN,LAWNLIGHT} from './shaders.js';
 import {COUCH} from './couch-rig.js';
 import {DARREN} from './darren-rig.js';
 import {between} from './see.js';
@@ -16,7 +16,7 @@ void main(){vec2 root=a.xy;
  float left=layer>1.5?1.:clamp((1.-dist/reach)/.75,0.,1.),ends=reach*(.25+.75*fract(b.w*17.));if(layer<1.5&&dist>ends){gl_Position=vec4(2,2,2,1);return;}
  vec4 m=textureLod(lawnS,root/${LAWN}.,0.);vec2 w=wind(root);
  // Nothing grows wild in the doorway.
- float wild=exp(-rim*1.9)*smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.))*smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-(root.x>0.?${BATHZ}.:${MERZ}.))),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*(layer>1.5?smoothstep(reach,reach*.6,dist):smoothstep(ends,ends*.8,dist));
+ float wild=exp(-rim*1.9)*smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-${DOOR.z}.))*smoothstep(${DOOR.half},${DOOR.half+.5},abs(root.y-(root.x>0.?root.y>${BEDFROM}.?${BEDZ}.:${BATHZ}.:${MERZ}.))),h=a.z*(.68+.64*m.g)*(1.+wild*(.5+2.7*m.a*m.a))*(layer>1.5?smoothstep(reach,reach*.6,dist):smoothstep(ends,ends*.8,dist));
  // Under the chair it is trodden down, so its wheels show.
  h*=mix(.26,1.,smoothstep(.3,.62,length(root-chairAt())));
  // None grows up through the couch, and in front of it the lawn is worn short.

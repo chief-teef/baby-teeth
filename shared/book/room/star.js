@@ -36,8 +36,8 @@ const SHED='vec3 shed(float d){return mix(vec3(.10,.52,.60),vec3(.62,.20,.42),.5
 const STARLINE=`float ring_(float a){return ${f(POOL.mid)}+${f(POOL.wave)}*cos(5.*a);}float outside(vec2 p){vec2 q=vec2(${f(POOL.x)},${f(POOL.z)})-p;float r=length(q),a=atan(q.y,q.x);return (r-ring_(a))/length(vec2(1.,${f(5*POOL.wave)}*sin(5.*a)/max(r,.5)));}`;
 // The green light that comes down from the ceiling's edges, d metres from the edge: pale and bright right in the corner, then a long soft fall.
 const GREEN='vec3 green(float d){d=max(d,0.);return vec3(.34,.62,.24)*.50*exp(-d*d/.05)+vec3(.27,.68,.15)*exp(-d*1.8)+vec3(.05,.17,.05)*.7*exp(-d*.75);}';
-// The light of the five candle flames at p on something that faces m. It wavers a little (tick stands still in calm mode).
-const FIRE=`const vec3 FL[5]=vec3[5](${CANDLES.map(c=>v3([c.x,c.h+FLAME,c.z])).join(',')});vec3 fire(vec3 p,vec3 m){float s=0.;for(int i=0;i<5;i++){vec3 l=FL[i]-p;float q=dot(l,l),k=float(i);s+=max(0.,.22+.78*dot(m,l)*inversesqrt(q))*(.9+.06*sin(tick*7.3+k*2.1)+.05*sin(tick*11.7+k*4.3))/(q*1.5+q*q*.9+.10);}return vec3(1.,.46,.13)*s;}`;
+// The light of the candle flames at p on something that faces m. It wavers a little (tick stands still in calm mode).
+const FIRE=`const vec3 FL[${CANDLES.length}]=vec3[](${CANDLES.map(c=>v3([c.x,c.h+FLAME,c.z])).join(',')});vec3 fire(vec3 p,vec3 m){float s=0.;for(int i=0;i<${CANDLES.length};i++){vec3 l=FL[i]-p;float q=dot(l,l),k=float(i);s+=max(0.,.22+.78*dot(m,l)*inversesqrt(q))*(.9+.06*sin(tick*7.3+k*2.1)+.05*sin(tick*11.7+k*4.3))/(q*1.5+q*q*.9+.10);}return vec3(1.,.46,.13)*s;}`;
 // a: what it is. 0 the plain walls, 1 the carpet, 2 the ceilings, 3 the back wall, 4 the wall with the writing, 5 the water.
 const SHELL=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in float a;uniform vec3 R,U,D;uniform vec2 tanF;out vec3 at,nor;flat out int kind;
 void main(){at=v;nor=n;kind=int(a+.5);vec3 r=v-eye;${PLACE}}`,
@@ -69,7 +69,7 @@ void main(){${THROUGH}vec3 c;float far=length(at-eye);
   vec3 e=normalize(at-eye),m=normalize(vec3(-g.x*.32,1.,-g.y*.32)),r=reflect(e,m);float fres=.05+.75*pow(1.-max(0.,-dot(e,m)),4.);r.y=abs(r.y);
   // What it mirrors: the glitch wall, or else the night with a glint of gold.
   if(r.x<-.05){vec3 h=at+r*((${f(X1)}-at.x)/r.x);if(h.y<${f(ROOM.h)}&&abs(h.z-${f(Z)})<${f(ROOM.half)})c+=screen(vec2((${f(Z+ROOM.half)}-h.z)/${f(ROOM.half*2)},1.-h.y/${f(ROOM.h)}))*fres;}
-  for(int i=0;i<5;i++){float k=max(0.,dot(r,normalize(FL[i]-at)));c+=vec3(1.,.55,.16)*(pow(k,900.)*1.3+pow(k,60.)*.05);}c+=vec3(.75,.85,1.)*pow(max(0.,dot(r,normalize(vec3(-.35,.9,.2)))),220.)*.9+vec3(.10,.26,.9)*smoothstep(.05,.30,length(g))*.35;c*=mix(.25,1.,smoothstep(-.12,-.34,d));}
+  for(int i=0;i<${CANDLES.length};i++){float k=max(0.,dot(r,normalize(FL[i]-at)));c+=vec3(1.,.55,.16)*(pow(k,900.)*1.3+pow(k,60.)*.05);}c+=vec3(.75,.85,1.)*pow(max(0.,dot(r,normalize(vec3(-.35,.9,.2)))),220.)*.9+vec3(.10,.26,.9)*smoothstep(.05,.30,length(g))*.35;c*=mix(.25,1.,smoothstep(-.12,-.34,d));}
  else{// Navy, with fine grain and green light from above.
   bool room=at.x<${f(X0+.01)};float top=(at.x>${f(IN-.01)}?${f(DOOR.h)}:room?${f(ROOM.h)}:${f(WAY.h)})-at.y,n=texelFetch(grainS,ivec2(floor((at.xy+at.zy)*130.))&255,0).b,m=soft_(vec2(at.x+at.z,at.y)*.8),side=abs(nor.z);
   c=vec3(.030,.022,.215)*(.72+.42*m)+(n-.5)*vec3(.030,.028,.11)*clamp(1.5-far*.2,.15,1.);c*=mix(.62,1.,smoothstep(0.,1.1,at.y));
@@ -151,8 +151,8 @@ export function createStar({gl,program,fill}){const shell=createKinds({gl,progra
    // Thin round string, softly curling below the knot.
    grid(44,5,(i,j)=>{const t=i*2,k=Math.min(1,t),m=Math.max(0,t-1),g=j*TAU,w=.020*Math.sin(Math.PI*k)*Math.sin(a*9)+.035*m*Math.sin(m*8+a*11),l=.035*m*Math.cos(m*7+b*30)-.035*m*Math.cos(b*30),q=from.map((n,e)=>n+(tie[e]-n)*k+(end[e]-tie[e])*m);return [q[0]+w+Math.cos(g)*.0055,q[1],q[2]+l+Math.sin(g)*.0055,Math.cos(g),.1,Math.sin(g),.52,.42,.44,2,.1,1,1-i,0];});}
   // The candles: round twisted wax, the colored stripe standing out as a ridge; white wax that ran down from the top, a melted hollow, a wick. All are lit (FLAMES).
-  [[.80,.10,.16],[.42,.62,.10],[.05,.50,.60],[.74,.16,.52],[.70,.05,.42]].forEach((c,k)=>{const {x,z,h,r}=CANDLES[k],white=[.92,.88,.90],A=.13,turns=5.2;
-   grid(96,24,(i,j)=>{const a=j*TAU,g=(i*h*turns+j*2)*TAU,q=1+A*Math.cos(g),up=A*r*turns*TAU*Math.sin(g),by=2*A*Math.sin(g)/q,n=[Math.cos(a)-by*Math.sin(a),up,Math.sin(a)+by*Math.cos(a)],l=Math.hypot(...n);return [x+Math.cos(a)*r*q,i*h,z+Math.sin(a)*r*q,...n.map(m=>m/l),...c,4,i*h*turns,j*2,1,0];});
+  [[.80,.10,.16],[.42,.62,.10],[.05,.50,.60],[.74,.16,.52],[.70,.05,.42],[.42,.62,.10],[.05,.50,.60]].forEach((c,k)=>{const {x,z,h,r}=CANDLES[k],white=[.92,.88,.90],A=.13,turns=5.2;
+   grid(84,22,(i,j)=>{const a=j*TAU,g=(i*h*turns+j*2)*TAU,q=1+A*Math.cos(g),up=A*r*turns*TAU*Math.sin(g),by=2*A*Math.sin(g)/q,n=[Math.cos(a)-by*Math.sin(a),up,Math.sin(a)+by*Math.cos(a)],l=Math.hypot(...n);return [x+Math.cos(a)*r*q,i*h,z+Math.sin(a)*r*q,...n.map(m=>m/l),...c,4,i*h*turns,j*2,1,0];});
    const run=a=>.06+.13*Math.max(0,Math.sin(a*2+k*1.7))**3+.09*Math.max(0,Math.sin(a*3+k*2.9))**4;grid(9,32,(i,j)=>{const a=j*TAU,l=run(a),s=Math.min(1,i*2.6),o=r*1.02+.020*Math.sqrt(1-(1-s)**2),lean=1-s;return [x+Math.cos(a)*o,h+.02-l*(1-i),z+Math.sin(a)*o,Math.cos(a)*(1-lean*.6),-lean*.8,Math.sin(a)*(1-lean*.6),...white,4,0,0,0,0];});
    lathe(x,z,[[h+.02,r*1.02+.020],[h+.038,r*1.12],[h+.044,r*.98],[h+.036,r*.80],[h+.024,r*.5],[h+.022,.001]],24,()=>[...white,4,0,0,0,0]);lathe(x,z,[[h+.02,.007],[h+.085,.006],[h+.09,.001]],8,()=>[.05,.03,.03,4,0,0,0,1]);});
   // The bottle of stargazing, its label towards you, and what fell out of it.
@@ -202,4 +202,4 @@ export function createStar({gl,program,fill}){const shell=createKinds({gl,progra
   over({set,inView}){if(!ready)return;
    // The bottle's plastic, its far side first.
    if(inView(BOTTLE.x,.5,BOTTLE.z,.7)){gl.bindVertexArray(things);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.CULL_FACE);for(const face of [gl.FRONT,gl.BACK]){gl.cullFace(face);goods.draw(set,more,k=>k===8);}gl.disable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);}
-   if(!inView(CANDLES[2].x,1.5,CANDLES[2].z,2.7))return;set(flames);more(flames.u);gl.bindVertexArray(cards);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,CANDLES.length*6);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);}};}
+   if(!inView(CANDLES[3].x,1.5,CANDLES[3].z,3.9))return;set(flames);more(flames.u);gl.bindVertexArray(cards);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,CANDLES.length*6);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);}};}

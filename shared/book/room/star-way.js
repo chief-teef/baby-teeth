@@ -16,7 +16,7 @@ export const isStar=(x,z)=>x<-HALF&&z>POOLFROM;
 // The tube gives under your feet; inside, only its thin bottom.
 export function shore(x,z){if(!isStar(x,z)||x>ROOM.x0)return 0;const d=rim(x,z);return d<0?POOL.bottom+(.2-POOL.bottom)*ease(1+d/.22):.2*ease(1-d/.24);}
 // What stands about: the bottle, the row of candles, the balloons.
-export const BOTTLE={...place(7.45,-2.08),r:.26,h:1.12},CANDLES=[7.45,6.35,5.25,4.15,3.05].map(u=>({...place(u,2.34),h:1.35,r:.088})),/* how far above a candle its flame is brightest */FLAME=.15,BUNCH={...place(6.2,1.58),y:3.5};
+export const BOTTLE={...place(7.45,-2.08),r:.26,h:1.12},/* from the back corner to the front one, as far from the one as from the other */CANDLES=[7.45,6.3,5.15,4,2.85,1.7,.55].map(u=>({...place(u,2.34),h:1.35,r:.088})),/* how far above a candle its flame is brightest */FLAME=.15,BUNCH={...place(6.2,1.58),y:3.5};
 export const STARZONES=[[-IN-.4,-HALF+.8,Z-DOOR.half+.3,Z+DOOR.half-.3],[WAY.x1-.45,WAY.x0-.35,Z-WAY.half+.35,Z+WAY.half-.35],[ROOM.x1+.35,ROOM.x0-.35,Z-ROOM.half+.55,Z+ROOM.half-.35]];
 // What your feet slide around.
 export const STARROUND=[{x:BOTTLE.x,z:BOTTLE.z,a:BOTTLE.r+.24,b:BOTTLE.r+.24}];

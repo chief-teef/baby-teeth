@@ -27,6 +27,7 @@ import {LEVELS,SHARE,isSoftware,seek,choose,plan,createQuality,createStopwatch} 
 import {createSeats,LOWER} from './sit.js';
 import {createPerson} from './person.js';
 import {createFrames} from './frames.js';
+import {createCasings,PAINT} from './casing.js';
 import {createDj} from './dj.js';
 import {DJ} from './dj-rig.js';
 import {createCouch} from './couch.js';
@@ -181,7 +182,7 @@ const shadow=()=>{const x=otis.state.x;if(Math.abs(x)>HALF&&!isBelow(x))otisToo(
 // The person. The mirror shows all of them, also when you look through their eyes or stand so close behind that they fade.
 let ground_=false;function body(){otisToo();const much=part?whole:shown;if(much>0&&inView(you.x,.85+up,you.z,1.2))person.draw({set,time:clock},you,much,!part&&follow.within,h/(2*ty*Math.max(.3,Math.hypot(eye[0]-you.x,eye[1]-1-up,eye[2]-you.z))));}
 const STASH=[COUCH.x+1.02,.75,COUCH.z+.1,1.35],far=t=>Math.hypot(t.x-eye[0],t.up-eye[2]);
-const couch=createCouch({gl,program}),frames=createFrames({gl,program}),bung=createBung({gl,program}),dj=createDj({gl,program}),darren=createDarren({gl,program}),stash=createStash({gl,program}),smoke=createSmoke({gl,program});let said='',with_=null;
+const couch=createCouch({gl,program}),frames=createFrames({gl,program}),casings=createCasings({gl,program}),bung=createBung({gl,program}),dj=createDj({gl,program}),darren=createDarren({gl,program}),stash=createStash({gl,program}),smoke=createSmoke({gl,program});let said='',with_=null;
 // Whom you could talk to here.
 const talker=()=>rise<1||seated?null:dj.near(you)?dj:darren.near(you)&&Math.abs(you.x)<HALF?darren:null;
 // What the DJ or Darren says hangs over his head, and stays inside the picture; walking off ends it.
@@ -224,12 +225,12 @@ function view(glass,people=true){if(people)body();
  if(desk){set(wood);gl.uniform1i(wood.u.deskT,3);gl.uniform1i(wood.u.woodT,4);gl.uniform1f(wood.u.up,lifted);gl.uniform1f(wood.u.flat_,.02+.98*lifted);gl.bindVertexArray(solidMesh.vao);gl.drawArrays(gl.TRIANGLES,0,solidMesh.n);gl.bindVertexArray(bookMesh.vao);gl.drawArrays(gl.TRIANGLES,0,bookMesh.n);}
  if(seen.length){set(toy);gl.uniform1f(toy.u.up,lifted);gl.uniform1f(toy.u.pass,0);gl.enable(gl.CULL_FACE);for(const t of seen){settle(toy,t);gl.bindVertexArray(t.toy.body.vao);paint(t.toy.body,part?2:t.fine);}gl.disable(gl.CULL_FACE);}
  if(glass)mirror.frame(set);
- frames.draw({set,inView,eye},!!part);
+ frames.draw({set,inView,eye},!!part);casings.draw({set,inView,eye},!!part);
  const wall=()=>{set(walls);gl.uniform1i(walls.u.endT,0);gl.uniform1i(walls.u.sideT,1);gl.uniform1i(walls.u.ceilT,2);};
  // The doorways, each with what shows through it, unless you are past it yourself.
  /* the walls around the doorways first, all with one painter, then what shows through them */const ways=DOORS.filter(r=>eye[0]*r.door.side<=HALF).map(r=>[r,meet(doorway(r.door),pane)]).filter(([,box])=>box);if(ways.length){wall();gl.uniform1f(walls.u.layer,1);for(const [r] of ways)r.rim(made);}
  for(const [r,box] of ways){const was=pane;pane=box;only(box);(r.through||r.draw)({...made,inView:inside(r),t:clock});pane=was;awake.add(r);if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
- lawn.draw({set,eye,D,R,U,ty,w,h,thick,coarse:!!part,pane});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);frames.shade({set});
+ lawn.draw({set,eye,D,R,U,ty,w,h,thick,coarse:!!part,pane});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);frames.shade({set});casings.shade({set});
  // Not in the mirror, which is far off.
  if(!part){if(stash_)stash.glass({set,eye},stash_);if(inView(COUCH.x+1.07,1.1,COUCH.z,1.9))smoke.draw({set},clock);}
  float(0);
@@ -371,4 +372,4 @@ let later;addEventListener('resize',()=>{clearTimeout(later);later=setTimeout(()
 const state=()=>({eyes:follow.eyes,sat:table.mode,shown,far:follow.far,seated,busy,rise,lifted,running,near:close,spot,chat:chat&&spot==='sit',duck:leap.duck,high:leap.high,low:leap.low,thick,sharp,level,pace,glow:shine});
 const size=()=>({w:DESK.w,d:DEEP});
 const list=()=>things.map(t=>({n:t.n,x:t.x,z:t.up??t.z,w:t.w,h:t.h,a:t.a}));
-/* chat: Space sits you down here, but there is also someone to talk to. T talks wherever anyone is near, sitting or standing. */return {getUp,sitDown,jump,talk(){if(!busy&&!broken)talker()?.talk();},rise(){if(!busy&&table.mode==='seated')getOff();},state,size,list,you,cam,person:person.state,otis:pet,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,use(n){use(n);quality.force({level});},shine(on){shine=on;quality.force({glow:on});},castle:castle.moves,jester:castle.bunny,below:below.moves,bounce:bounce.state,bubbles:soap.state,crossHer:crosses.her,table:table.state,smoking:person.smoking,darren,rooms:ROOMS,hop:leap.space,ground,hold(on){hold=on;}};}
+/* chat: Space sits you down here, but there is also someone to talk to. T talks wherever anyone is near, sitting or standing. */return {getUp,sitDown,jump,talk(){if(!busy&&!broken)talker()?.talk();},rise(){if(!busy&&table.mode==='seated')getOff();},state,size,list,you,cam,person:person.state,otis:pet,chair:chair.at,look(){follow.toggle();return follow.eyes;},walk,draw,use(n){use(n);quality.force({level});},shine(on){shine=on;quality.force({glow:on});},casing:PAINT,castle:castle.moves,jester:castle.bunny,below:below.moves,bounce:bounce.state,bubbles:soap.state,crossHer:crosses.her,table:table.state,smoking:person.smoking,darren,rooms:ROOMS,hop:leap.space,ground,hold(on){hold=on;}};}

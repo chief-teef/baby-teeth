@@ -1,6 +1,6 @@
 // The one command after a change to the room: npm run check. It looks at which files changed and runs only what those can break.
 //   npm run check -- [--since=ref] [--only=room or test,...  (bath is the room, room-bath only the test)] [--all] [--budget] [--push] [--calm] [--plan]
-// Changed = differs from origin/main (or --since), committed or not, plus new files. What then runs:
+// Changed = differs from where this branch left origin/main (or from --since), committed or not, plus new files. What then runs:
 //   a file of one room (OWN in room-places.mjs; bath-way.js goes with bath.js)  -> that room's tests, all the limits, its places in the budget
 //   scripts/room/x.mjs                                                         -> the room whose model it makes
 //   other files of the room, shared/book, blog (the core)                      -> every room test, all the limits; the budget only with --budget
@@ -16,7 +16,9 @@ if(flag('--passed')){const p=note('passed');if(p&&p.tree===treeHash())console.lo
 const ALSO={exit:['bubble','dark'],fish:['bubble']},TESTED={dark:'bubble'},TOOLS=['budget','limits','places','speed','compare','check','warm','shot','kit','page'],ALONE=['controls','person'];
 const TESTS=fs.readdirSync(path.join(ROOT,'tests')).flatMap(f=>(f.match(/^room-(.+)\.mjs$/)||[]).slice(1)).filter(n=>!TOOLS.includes(n));
 const owners=stem=>{if(ALSO[stem])return ALSO[stem];let best='',room=null;for(const [r,files] of Object.entries(OWN))for(const f of [r,...files])if((stem===f||stem.startsWith(f+'-'))&&f.length>best.length){best=f;room=r;}return room?[room]:[];};
-const since=flag('--since')||'origin/main',files=flag('--all')||flag('--only')?[]:[...new Set([...lines(git(['diff','--name-only','--no-renames',since])),...lines(git(['ls-files','-o','--exclude-standard']))])];
+// Without --since: what is new here since this branch left origin/main, not what others have published meanwhile.
+const left=()=>{try{return git(['merge-base','origin/main','HEAD']).trim();}catch{return 'origin/main';}};
+const since=flag('--since')||left(),files=flag('--all')||flag('--only')?[]:[...new Set([...lines(git(['diff','--name-only','--no-renames',since])),...lines(git(['ls-files','-o','--exclude-standard']))])];
 const rooms=new Map(),tests=new Set(),why=[];let core=!!flag("--all"),limitsAll=core||!!flag("--push"),server=false;
 const touch=(stem,f)=>{const rs=owners(stem);if(!rs.length){core=true;why.push(f);}for(const r of rs)(rooms.get(r)||rooms.set(r,new Set()).get(r)).add(stem);};
 for(const f of files){let m;
@@ -36,7 +38,7 @@ const wanted=core?PLACES:PLACES.filter(q=>[...rooms.keys()].some(r=>inRoom(q,r))
 const words=list=>[...new Set(list.map(q=>q[0].split(',').map(s=>s.trim()).filter(Boolean).map(s=>[PLACES.filter(o=>o[0].includes(s)&&!list.includes(o)).length,-s.length,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])[0][2]))].join(',');
 const room=core||limitsAll||rooms.size>0||tests.size>0,limits=core||limitsAll||rooms.size?'all':null,budget=flag('--all')||flag('--budget')?'all':!core&&wanted.length?words(wanted):null;
 const pool=[...tests].filter(t=>!ALONE.includes(t)).sort(),alone=[...tests].filter(t=>ALONE.includes(t)).sort();
-console.log(`changed since ${since}: ${files.length} file${files.length===1?'':'s'}${core?`; core (${why.slice(0,3).join(', ')||'--all'}${why.length>3?', ...':''})`:''}${rooms.size?`; rooms: ${[...rooms.keys()].join(', ')}`:''}`);
+console.log(`changed since ${flag('--since')||'origin/main'}: ${files.length} file${files.length===1?'':'s'}${core?`; core (${why.slice(0,3).join(', ')||'--all'}${why.length>3?', ...':''})`:''}${rooms.size?`; rooms: ${[...rooms.keys()].join(', ')}`:''}`);
 console.log(`plan: npm test${server?' + test:server':''}${room?`; tests: ${[...pool,...alone].join(' ')||'none'}; limits: ${limits?'all places':'none'}; budget: ${budget==='all'?'all places':budget?wanted.length+' places':core?'left out (--budget)':'none'}`:'; nothing of the room changed'}`);
 if(flag('--plan'))process.exit(0);
 const began=Date.now(),tree=treeHash(),done=[],say=(name,state,s,more='')=>console.log(`${state.padEnd(6)} ${name.padEnd(18)} ${String(s).padStart(5)} s${more}`);

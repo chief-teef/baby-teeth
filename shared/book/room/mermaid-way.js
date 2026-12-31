@@ -10,15 +10,15 @@ export const isMermaid=(x,z)=>x<-HALF&&z>FROM;
 // The stepping stones: x, z, how wide (half); the first two are lower, so you step up from the doorway bit by bit. Down the hallway a little to and fro, then on towards the pool's near end.
 export const STEPS=[[-7.3,.05,.52],[-8.25,-.22,.5],[-9.2,.2,.54],[-10.2,.3,.5],[-11.15,-.12,.55],[-12.15,-.32,.5],[-13.1,.08,.53],[-14.1,.34,.51],[-15.05,.02,.55],[-16.05,-.26,.52],[-17,.02,.54],[-18,.36,.55],[-18.95,.78,.52],[-19.85,1.3,.56],[-20.8,1.75,.62]].map(([x,z,r],i)=>({x,z:Z+z,r,top:[.05,.09][i]??TOP}));
 // The coffin pool (its heights are before it sank: all of it, and she, stand sunk metres lower): at the middle of its near end (where she rests her head), along (ax, az) to its far end. Half its width at the near end, at the shoulders (out: how far along those are) and at the far end.
-const A=.62;export const POOL={x:-24.4,z:Z+1.6,ax:-Math.cos(A),az:-Math.sin(A),long:4.8,near:.62,wide:1.15,out:3.5,far:.62,h:.78,water:.6,sunk:.22};
+const A=.62;export const POOL={x:-24.4,z:Z+1.6,ax:-Math.cos(A),az:-Math.sin(A),long:4,near:.62,wide:1.15,out:2.92,far:.62,h:.78,water:.6,sunk:.22};
 // Her head as the pool has it, at: its middle; turned to the side you come from, lifted, and tipped a little (degrees). HEAD.x, .y, .z: its own directions, across, up and the way she faces. Her shape and her paint both read it.
 const facing=(turn,lift,tip)=>{const [a,b,c]=[turn,lift,tip].map(n=>n*Math.PI/180),F=[-Math.cos(a),0,Math.sin(a)],X=[Math.sin(a),0,Math.cos(a)],f=F.map((n,i)=>n*Math.cos(b)+(i===1?Math.sin(b):0)),h=F.map((n,i)=>(i===1?Math.cos(b):0)-n*Math.sin(b));return {x:X.map((n,i)=>n*Math.cos(c)+h[i]*Math.sin(c)),y:h.map((n,i)=>n*Math.cos(c)-X[i]*Math.sin(c)),z:f};};
-export const HEAD={at:[.41,1.135,.03],...facing(16,2,-6)};
+export const HEAD={at:[.47,1.095,.03],...facing(16,2,-6)};
 // Its corners on the floor plan, in a row around it. A place as the pool has it: [along, across].
 export const poolAt=(x,z)=>{const a=x-POOL.x,b=z-POOL.z;return [a*POOL.ax+b*POOL.az,-a*POOL.az+b*POOL.ax];},fromPool=(u,v)=>[POOL.x+u*POOL.ax-v*POOL.az,POOL.z+u*POOL.az+v*POOL.ax];
 export const CORNERS=[[0,-POOL.near],[POOL.out,-POOL.wide],[POOL.long,-POOL.far],[POOL.long,POOL.far],[POOL.out,POOL.wide],[0,POOL.near]];
 // Its six sides: which way each looks out, and how far out it lies.
-export const SIDES=CORNERS.map((p,i)=>{const q=CORNERS[(i+1)%6],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=[(q[1]-p[1])/l,-(q[0]-p[0])/l],s=Math.sign(n[0]*(p[0]-2.4)+n[1]*p[1]);return [n[0]*s,n[1]*s,s*(n[0]*p[0]+n[1]*p[1])];});
+export const SIDES=CORNERS.map((p,i)=>{const q=CORNERS[(i+1)%6],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=[(q[1]-p[1])/l,-(q[0]-p[0])/l],s=Math.sign(n[0]*(p[0]-POOL.long/2)+n[1]*p[1]);return [n[0]*s,n[1]*s,s*(n[0]*p[0]+n[1]*p[1])];});
 export const offPool=(x,z)=>{const [u,v]=poolAt(x,z);return Math.max(...SIDES.map(([a,b,c])=>a*u+b*v-c));};
 // What else stands in the water and stops you: rounds x, z, a, b as in controls.js.
 // The gravestones (scripts/room/graves.mjs): how wide and thick each shape is where you walk (half), and how high.
@@ -37,11 +37,11 @@ export const GRAVES=[
  [-19.1,4.4,'steps',.95,130,4,-6,.75],[-22.1,5,'plain',1,150,-5,9,.3],[-25,4.7,'steps',1.05,150,5,5,.5],[-29.8,-.2,'gothic',1.1,86,3,6,.5],[-23.1,-2.3,'slab',.85,50,-4,8,.45],[-30.9,-7.4,'tall',1.05,40,4,-5,.6],[-27.9,3.9,'slab',.95,140,-6,-7,.8]
 ].map(([x,z,shape,size,yaw,back,side,tone])=>({x,z:Z+z,shape,size,yaw:yaw*Math.PI/180,back:back*Math.PI/180,side:side*Math.PI/180,tone}));
 // The hands that reach out of the water, as the pool has their places [along, across], or [x, z from MERZ, 1]: which of the four (mermaid.mjs), how it is turned (degrees), size.
-export const HANDS=[[.55,2.75,0,0,35,1.12],[1.5,-2.35,0,1,-40,1],[.75,-2.75,0,3,-70,1.05],[6.35,1.75,0,2,20,1.15],[-20.6,-2.6,1,3,10,1],[-22.9,6.3,1,2,140,1.05],[-28.7,-5.9,1,0,60,1],[-31.6,-1.2,1,3,90,1.15]].map(([a,b,plain,shape,yaw,size])=>{const [x,z]=plain?[a,Z+b]:fromPool(a,b);return {x,z,shape,size,yaw:yaw*Math.PI/180};});
+export const HANDS=[[.1,-2.6,0,0,-145,1.12],[3.45,-1.5,0,1,-40,1],[2.9,-3.8,0,3,-70,1.05],[5.55,1.75,0,2,20,1.15],[-20.6,-2.6,1,3,10,1],[-22.9,6.3,1,2,140,1.05],[-28.7,-5.9,1,0,60,1],[-31.6,-1.2,1,3,90,1.15]].map(([a,b,plain,shape,yaw,size])=>{const [x,z]=plain?[a,Z+b]:fromPool(a,b);return {x,z,shape,size,yaw:yaw*Math.PI/180};});
 // Lily pads: place, how wide (half), where the notch is.
-export const PADS=[[-1.15,1.75,0,.46,.4],[-.75,-1.75,0,.36,2.1],[1.9,-2.95,0,.50,4],[3.4,-2.35,0,.34,1.2],[5.75,.95,0,.44,3],[2.9,2.25,0,.32,5.2],[-20.9,-5.6,1,.42,.9],[-21.2,3.3,1,.38,2.8],[-26.2,6.2,1,.45,1.9],[-30.9,3.2,1,.40,4.4],[-25.9,-6,1,.36,3.6]].map(([a,b,plain,r,turn])=>{const [x,z]=plain?[a,Z+b]:fromPool(a,b);return {x,z,r,turn};});
+export const PADS=[[-1.15,1.75,0,.46,.4],[-.75,-1.75,0,.36,2.1],[1.9,-2.95,0,.50,4],[3.0,-2.35,0,.34,1.2],[4.95,.95,0,.44,3],[2.9,2.25,0,.32,5.2],[-20.9,-5.6,1,.42,.9],[-21.2,3.3,1,.38,2.8],[-26.2,6.2,1,.45,1.9],[-30.9,3.2,1,.40,4.4],[-25.9,-6,1,.36,3.6]].map(([a,b,plain,r,turn])=>{const [x,z]=plain?[a,Z+b]:fromPool(a,b);return {x,z,r,turn};});
 // Her tail fin swings up and down past the pool's far end, as far along as to and as far across as half (test-results/room-mermaid/tail.mjs measures it): nobody stands or swims there.
-export const FIN={at:5.1,to:5.78,half:.7};
+export const FIN={at:POOL.long+.3,to:POOL.long+.98,half:.7};
 export const STANDING=GRAVES.map(({x,z,shape,size,yaw})=>{const [w,t,h]=SHAPES[shape],c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));return {x,z,a:(c*w+s*t)*size+.27,b:(s*w+c*t)*size+.27,h:h*size+BOTTOM};}).concat(HANDS.map(({x,z,size})=>({x,z,a:.16*size+.2,b:.16*size+.2,h:.8*size+WATER})),(([x,z])=>({x,z,a:1,b:1,h:1.9}))(fromPool(FIN.at,0)));
 const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t));
 // How high the ground is. Stones that nearly touch carry you over the gap between them; past their edge it goes down to the bottom.

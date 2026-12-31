@@ -27,7 +27,7 @@ try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm
  // Where the seat isn't offered but he is near, Space talks to him.
  await put(COUCH.x+1.2,COUCH.z+1.2);await walk(5);assert.equal((await state()).spot,'talk','talks from his own side');
  // Sitting down beside him, from all sides, and up again.
- for(const [i,x,z,yaw,key] of [[1,-3.85,20.4,W,'KeyD'],[1,-4.7,19.6,W,'KeyS'],[1,-5.2,19.2,Math.PI,'KeyW'],[1,-5.1,20.45,Math.PI/2,'KeyA']]){await put(x,z,yaw);await walk(60);assert.equal((await state()).spot,'sit');await p.keyboard.press('Space');
+ for(const [i,x,z,yaw,key] of [[1,COUCH.x+2.12,COUCH.z-.6,W,'KeyD'],[1,COUCH.x+1.27,COUCH.z-1.4,W,'KeyS'],[1,COUCH.x+.77,COUCH.z-1.8,Math.PI,'KeyW'],[1,COUCH.x+.87,COUCH.z-.55,Math.PI/2,'KeyA']]){await put(x,z,yaw);await walk(60);assert.equal((await state()).spot,'sit');await p.keyboard.press('Space');
   const s=await walk(280),now=await state(),at=await p.evaluate(()=>({yaw:bookRoom.room.person().yaw,feet:bookRoom.room.person().feet,table:bookRoom.room.table()}));assert.equal(now.sat,'seated');assert.equal(now.spot,'talk');assert.equal(at.table.seat,i);
   for(let k=1;k<s.length;k++)if(!calm)assert.ok(Math.hypot(s[k][0]-s[k-1][0],s[k][1]-s[k-1][1])<.06,'no leaps on the way down');
   assert.ok(Math.abs(Math.sin(at.yaw)-1)<.03,'faces the DJ: '+at.yaw);for(const f of at.feet||[]){assert.ok(f.x>COUCH.x+COUCH.deep,'feet in front: '+f.x);assert.ok(!onTable(f.x,f.z,.08),'feet clear of the table');}
@@ -37,7 +37,7 @@ try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm
   for(let k=0;k<12;k++){await p.evaluate(y=>{bookRoom.room.you.yaw=y;},k*Math.PI/6);const [,,,,cx,cy,cz]=(await walk(40)).at(-1);assert.ok(cx>-6.5&&clearCouch(cx,cy,cz,.02)&&clearDarren(cx,cy,cz,.02),`camera from the seat, ${k}: ${[cx,cy,cz]}`);}
   await p.keyboard.down(key);await walk(3);await p.keyboard.up(key);const u=await walk(420),e=u.at(-1);assert.equal((await state()).sat,'');for(const [X,Z] of u)assert.ok(!onTable(X,Z,.18),`walks through the table on the way out: ${X},${Z}`);assert.ok(clearCouch(e[0],.1,e[1],.1),'stands clear of it');look([e],'after standing up');assert.ok(Math.hypot(e[2]-e[0],e[3]-e[1])<1.6,'Otis is back: '+e);}
  // Through their own eyes the view turns to Darren with them, and he shows.
- await put(-4.7,19.6);await walk(30);await p.evaluate(()=>bookRoom.room.look());await walk(40);await p.keyboard.press('Space');await walk(240);{const y=await p.evaluate(()=>bookRoom.room.you.yaw);assert.ok(-Math.cos(y)>.95,'eyes between Darren and Bung Bung: '+y);}
+ await put(COUCH.x+1.27,COUCH.z-1.4);await walk(30);await p.evaluate(()=>bookRoom.room.look());await walk(40);await p.keyboard.press('Space');await walk(240);{const y=await p.evaluate(()=>bookRoom.room.you.yaw);assert.ok(-Math.cos(y)>.95,'eyes between Darren and Bung Bung: '+y);}
  // Smoking along: not at once, the joint in the hand all the way, at the lips when it glows, and back where it lay.
  {const s=await p.evaluate(()=>{const r=bookRoom.room,out=[];for(let i=0;i<60*45;i++){r.walk(1/60);const {joint:j,mouth,exhale}=r.smoking;out.push([j.p[0],j.p[1],j.p[2],j.ember,Math.hypot(j.p[0]-mouth[0],j.p[1]-mouth[1],j.p[2]-mouth[2]),exhale,r.person().smoke.held?1:0,j.m[1],j.m[4],j.m[7]]);}return out;}),took=s.findIndex(a=>a[6]);
   if(calm)assert.ok(s.every(a=>a[0]===JOINTREST.p[0]&&!a[5]),'with less motion it lies still');
@@ -51,7 +51,7 @@ try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm
  await p.evaluate(()=>bookRoom.room.look());
  await p.evaluate(()=>bookRoom.room.hold(false));
  // Back to the desk straight from the couch.
- await put(-4.7,19.6);await jump.waitFor({state:'visible'});assert.match(await jump.textContent(),/sit/i);await jump.click();await p.waitForFunction(()=>bookRoom.room.state().sat==='seated');
+ await put(COUCH.x+1.27,COUCH.z-1.4);await jump.waitFor({state:'visible'});assert.match(await jump.textContent(),/sit/i);await jump.click();await p.waitForFunction(()=>bookRoom.room.state().sat==='seated');
  // He greets you once; then Space, or the button, is for talking, and getting up has its own.
  if(SIT.length)await p.waitForFunction(w=>w.includes(document.querySelector('.room-say').textContent),SIT);assert.match(await jump.textContent(),/talk/i);assert.match(await rise.textContent(),/stand/i);await say.waitFor({state:'hidden'});await p.waitForTimeout(500);assert.ok(await say.isHidden(),'greets once');
  for(const [w,h] of [[1200,760],[390,780],[780,360]]){await p.setViewportSize({width:w,height:h});for(const eyes of [0,1]){await p.evaluate(e=>{const r=bookRoom.room;if(!!r.state().eyes!==!!e)r.look();},eyes);await p.waitForTimeout(600);if(await say.isHidden()){if(eyes)await p.keyboard.press('Space');else await jump.click();}await p.waitForFunction(w=>w.includes(document.querySelector('.room-say').textContent),TALK,{timeout:20000});

@@ -11,7 +11,7 @@ const level=(x,y,z)=>{const w=max(row(0,y),.004),f=row(1,y),c=row(2,y),b=row(3,y
 const round=(x,y,z)=>{const far=egg([x,y,z],[0,.012,-.018],[.12,.18,.15]);if(far>.06)return far;if(y>.186||y<-.172)return max(far,.004);const e=.002,l=level(x,y,z),g=hypot(level(x+e,y,z)-level(x-e,y,z),level(x,y+e,z)-level(x,y-e,z),level(x,y,z+e)-level(x,y,z-e))/(2*e);return l/max(g,5);};
 const bump=(a,b)=>Math.exp(-(a*a+b*b));
 // The opening between her lids, as FACE in mermaid-pool.js has it: x .050, y -.020 its middle, .0345 half as wide.
-export const EYE={x:.0500,y:-.0200,w:.0345,up:.0094,low:.0098,tilt:.0052};
+export const EYE={x:.0500,y:-.0200,w:.0345,up:.0062,low:.0082,tilt:.0092};
 const lids=(x,y)=>{const u=(x-EYE.x)/EYE.w,a=max(0,1-u*u),t=EYE.tilt*u;return [EYE.y+t-EYE.low*a**.80,EYE.y+t+EYE.up*a**.62,a];};
 export const face=(x,y,z)=>{const q=[x,y,z],X=abs(x),a=[X,y,z];let d=smax(round(x,y,z),-.1575-y,.010);if(d>.05)return d;
  // Soft full cheeks, high up; the hollow beside the nose and under the brow; a softly raised brow.
@@ -24,6 +24,7 @@ export const face=(x,y,z)=>{const q=[x,y,z],X=abs(x),a=[X,y,z];let d=smax(round(
   d+=.0040*bump((X-.0072)/.0030,(y+.0665)/.0026)*step(.115,.122,z);
   // The dip over the lips; full lips, barely parted; soft corners; the dip above a small round chin.
   d+=.0014*bump(x/.0032,(y+.0795)/.0085)-.0006*bump((X-.0062)/.0026,(y+.0800)/.008);
-  d=smin(d,egg(a,[.0074,-.0938,.1186],[.0160,.0058,.0096]),.007);d=smin(d,egg(a,[.0058,-.1060,.1185],[.0150,.0082,.0112]),.007);
-  const meet=-.0994+4.2*x*x;d+=.0013*Math.exp(-(((y-meet)/.0015)**2))*step(.026,.010,X);d+=.0026*bump((X-.0280)/.0050,(y+.0975)/.0060);d+=.0022*bump(x/.020,(y+.1235)/.0055);}
+  d=smin(d,egg(a,[.0074,-.0940,.1186],[.0185,.0054,.0096]),.007);d=smin(d,egg(a,[.0058,-.1062,.1185],[.0172,.0078,.0112]),.007);
+  // A wicked smile: wide, its corners drawn far up into the cheeks, one higher than the other, a crease beside each.
+  const meet=-.1010+11*x*x+.11*x,end=-.0847+.11*.0385*Math.sign(x);d+=.0013*Math.exp(-(((y-meet)/.0015)**2))*step(.037,.016,X);d+=.0032*bump((X-.0395)/.0050,(y-end-.0010)/.0062);d-=.0016*bump((X-.054)/.015,(y-end-.0100)/.014);d+=.0022*bump(x/.020,(y+.1235)/.0055);}
  return d;};

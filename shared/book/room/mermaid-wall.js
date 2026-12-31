@@ -1,6 +1,6 @@
 // The stone walls of the hallway to the mermaid room: real blocks, each of its own size, standing out by its own amount, with worn edges and chipped corners, and the shader text that lights them.
 import {MERZ} from './shaders.js';
-import {WAY,WATER} from './mermaid-way.js';
+import {WAY,WATER,POOL} from './mermaid-way.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4);
 // Lays blocks over a flat piece of wall and adds their triangles to d (place, normal, kind). O: its corner; U, V: along and up it; N: the way it faces; w, h: its size. high, wide: about how big a block is; deep: how far one stands out.
 // A normal is as long as the place is open: short deep in a joint. The part of the kind behind the point is the block's own number.
@@ -36,3 +36,22 @@ export const ROCK=`vec3 rock_(vec3 at,vec3 n,float key,float far){vec3 X=dFdx(at
  float wet=smoothstep(.23,.10,dry-hollow*.09+(w.g-.5)*.22+(b.r-.5)*.10)*(1.-.5*moss);c*=mix(vec3(1),vec3(.36,.42,.52),wet);c*=.55+.45*smoothstep(.0,.05,dry);
  vec3 L=normalize(vec3(-.80,.62,.25)),h=normalize(L+e);float lie=dot(n,L),w_=cast_(at.xz*1.2+n.xz*.3)*(1.-top);vec3 lamp=vec3(.12,.11,.17)+vec3(1.04,.97,1.18)*1.15*max(0.,lie)+vec3(.20,.17,.34)*max(0.,n.y)+vec3(.08,.72,.86)*(.32+1.1*w_)*max(0.,.55-n.y)*exp(-max(0.,dry)*2.2);
  return c*lamp*1.45+vec3(.60,.72,1.)*(pow(max(0.,dot(n,h)),70.)*wet*1.1+pow(max(0.,dot(n,h)),18.)*.05)+vec3(.04,.24,.28)*wet*pow(1.-max(0.,dot(n,e)),3.);}`;
+// The mermaid room's own walls: the same blocks, bigger and with fewer corners (18 triangles each), for they stand further off and half in the mist. A joint is a short normal, as in lay.
+export function pile(d,{O,U,V,N,w,h,kind,high=.66,wide=1.15,deep=.20,seed=1}){let s=seed*7919|0;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+ const cut=(l,by,vary)=>{const n=Math.max(1,Math.round(l/by)),r=Array.from({length:n},()=>1-vary/2+vary*rnd()),all=r.reduce((a,b)=>a+b);let t=0;return [0,...r.map(k=>t+=k*l/all)];},rows=cut(h,high,.5),E=.07;
+ for(let j=0;j<rows.length-1;j++){const line=cut(w,wide,.9),H=rows[j+1]-rows[j];
+  for(let i=0;i<line.length-1;i++){const key=rnd(),out=deep*(.30+.70*rnd()),W=line[i+1]-line[i],tu=(rnd()-.5)*.30,tv=(rnd()-.5)*.30,su=[0,E/W,1-E/W,1],sv=[0,E/H,1-E/H,1];
+   const corner=(a,b)=>{const edge=a%3===0||b%3===0,du=a<2?-1:1,dv=b<2?-1:1,z=edge?0:Math.max(.02,out+(su[a]-.5)*W*tu*.5+(sv[b]-.5)*H*tv*.5),u=line[i]+su[a]*W,v=rows[j]+sv[b]*H;
+    const n=edge?[0,1,2].map(k=>N[k]*.5+U[k]*(a%3?0:du)+V[k]*(b%3?0:dv)):[0,1,2].map(k=>N[k]+U[k]*(du*.20-tu)+V[k]*(dv*.20-tv)),l=(edge?.16:1)/Math.hypot(...n);return [...[0,1,2].map(k=>O[k]+U[k]*u+V[k]*v+N[k]*z),...n.map(c=>c*l),kind+key*.45];};
+   for(let b=0;b<3;b++)for(let a=0;a<3;a++)for(const [x,y] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])d.push(...corner(a+x,b+y));}}}
+// Their stone, much cheaper than wall_, for it fills the picture in the room: two looks at the grain, and its light is worked out at the blocks' corners (GLINT, in the first half of the shader).
+// soft_: mist, -, the water's light, damp; lit: the light there.
+export const GLINT=`vec3 glint_(vec3 v,vec3 n){n=normalize(n);vec3 to=vec3(${f(POOL.x+POOL.ax*2.4)},.9,${f(POOL.z+POOL.az*2.4)})-v;float d=length(to);
+ // Lit by the pool, pale and pink, and by a little violet from above.
+ return vec3(.050,.048,.105)+vec3(.10,.10,.30)*max(0.,n.y*.6+.4)+vec3(.92,.70,1.22)*(max(0.,dot(n,to/d))*.85+.15)*1.05/(1.+d*d*.030);}`;
+export const RUIN=`vec3 ruin_(vec3 at,vec2 p,float key,float open_,float far,vec4 soft_,vec3 lit){vec2 q=p+key*41.;float up=max(0.,at.y-(${f(WATER)}));
+ vec4 a=textureLod(lawnS,q*.33,log2(1.+far*.30)),b=textureLod(lawnS,q.yx*1.9+.17,log2(1.+far*.9));
+ vec3 c=mix(vec3(.15,.145,.19),vec3(.43,.42,.49),key*.75+a.g*.5-.12)*(.62+.62*b.r);c=mix(c,c*vec3(1.05,.86,.80),smoothstep(.5,.7,a.b)*.5);c*=(1.-.35*smoothstep(.44,.30,b.g))*mix(.04,1.,smoothstep(.16,.95,open_));
+ float moss=smoothstep(.50,.72,b.b*.55+a.g*.35+soft_.w*.34+(1.-open_)*.16);c=mix(c,mix(vec3(.025,.075,.045),vec3(.13,.27,.12),b.r*a.g*3.4),moss*.85);float wet=smoothstep(1.5,.05,up+(a.r-.5)*1.6)*(1.-moss*.7);c*=1.-.45*wet;
+ // The grain catches the light a little differently everywhere; the water lights the foot of the wall (its moving lines are left out: the mist hides most of them, and they cost).
+ return c*(lit*(.72+.9*(a.r-b.g+.3))+vec3(.06,.48,.57)*soft_.z*(.30+.5*b.b))*1.5;}`;

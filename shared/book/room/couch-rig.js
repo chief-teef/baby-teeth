@@ -1,6 +1,8 @@
-// Where the torn couch stands: against the left-hand wall, straight across from the DJ, facing him. x, z: its middle; wide, deep: half of what it takes up.
+// Where the torn couch stands: against the left-hand wall, across from the DJ and DOWN metres further along towards the mermaid room's doorway, facing the far wall. x, z: its middle; wide, deep: half of what it takes up.
+// Darren, Bung Bung, the flower table, the smoke, the seats, the shadows and the worn grass all hang off COUCH, so this one number moves the whole corner.
+export const DOWN=2.5;
 import {DJ} from './dj-rig.js';
-export const COUCH={x:-5.97,z:DJ.z,wide:1.38,deep:.5,h:.86,arm:.68,seat:.42};
+export const COUCH={x:-5.97,z:DJ.z+DOWN,wide:1.38,deep:.5,h:.86,arm:.68,seat:.42};
 // How much longer each half is than the couch was first modelled (couch.mjs): room for Bung Bung between two people.
 export const LONGER=.24;
 // You slide along this; it reaches far into the wall, so you never come out behind it.

@@ -47,6 +47,11 @@ export const seated=page=>page.waitForFunction(()=>{const s=bookRoom.room.state(
 export const hold=(page,on=true)=>page.evaluate(on=>bookRoom.room.hold(on),on);
 // n steps of the room by hand, as frames of dt seconds; draw: each one is drawn too, as the running room does. Says where you are then.
 export const step=(page,n=1,{draw=false,dt=1/60}={})=>page.evaluate(([n,draw,dt])=>{const r=bookRoom.room;window.roomClock??=performance.now()/1000%1000;for(let i=0;i<n;i++){r.walk(dt);if(draw)r.draw(roomClock+=dt);}return {x:r.you.x,y:r.you.y,z:r.you.z};},[n,draw,dt]);
+// Step until this is so in the page (asked before the first step and after each): how many steps it took, or -1 if it never was within most.
+// The stepped room's waitForFunction. fn runs in the page, with arg.
+export const stepUntil=(page,fn,{most=900,draw=false,dt=1/60,arg}={})=>page.evaluate(([fn,most,draw,dt,arg])=>{const r=bookRoom.room,so=(0,eval)('('+fn+')');window.roomClock??=performance.now()/1000%1000;for(let i=0;;i++){if(so(arg))return i;if(i>=most)return -1;r.walk(dt);if(draw)r.draw(roomClock+=dt);}},[String(fn),most,draw,dt,arg]);
+// Let the room run by itself (not held) until it has drawn n more frames of its own.
+export const frames=(page,n=20)=>page.evaluate(n=>new Promise(done=>{const f=()=>n-->0?requestAnimationFrame(f):done();requestAnimationFrame(f);}),n);
 // Put the person somewhere: any of x, y, z, yaw, pitch.
 export const place=(page,where)=>page.evaluate(where=>{Object.assign(bookRoom.room.you,where);},where);
 // A key event inside the page, without the browser's keyboard: type is keydown or keyup.

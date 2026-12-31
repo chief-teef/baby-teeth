@@ -1,18 +1,19 @@
 // The bathtub room in the real page: in through its doorway and hallway and out again, the tub stops you from every side, and the camera and Otis stay out of the tub and the walls. Args: [address] [--calm]
-import assert from 'node:assert/strict';import {chromium} from '@playwright/test';import {serveBuild} from './static-server.mjs';
+import assert from 'node:assert/strict';import {openRoom,words,GPU,getUp,step,frames,sitDown,own} from './room-page.mjs';
 import {HALF,DOOR,BATHZ} from '../shared/book/room/shaders.js';import {BATH,HALLWAY,TUB,TUBBOX,CATS} from '../shared/book/room/bath-way.js';
-const calm=process.argv.includes('--calm'),given=process.argv.slice(2).find(a=>!a.startsWith('--')),site=given?null:await serveBuild(),url=given||site.url,errors=[];
-const b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist']});let bad=0;
-try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm?'reduce':'no-preference'});p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&errors.push(m.text()));
- p.setDefaultTimeout(20000);await p.goto(url);await p.waitForFunction(()=>window.bookRoom);await p.locator('.room-seat').click();await p.waitForFunction(()=>bookRoom.room&&!bookRoom.room.state().seated&&!bookRoom.room.state().busy,null,{timeout:40000});await p.locator('.room-view').focus();
+const {calm,url}=words();let bad=0,room=null;const all=()=>room?[...room.errors,...room.warnings]:[];
+try{room=await openRoom({url,viewport:{width:1200,height:760},calm,args:GPU,getUp:false});const p=room.page;
+ await getUp(p,{hold:true});await p.locator('.room-view').focus();
  const label=await p.locator('.room-view').getAttribute('aria-label');for(const w of [/bathtub/i,/faucet/i,/knobs/i])assert.match(label,w,'the description names it');
  const X0=BATH.x0,front=TUBBOX.x-TUBBOX.bx,near=(a,b,what,by=.06)=>assert.ok(Math.abs(a-b)<by,`${what}: ${a}, expected ${b}`);
- // For real, with the keys and every frame drawn: in through the doorway up to the tub, along both aisles, and out again.
- const put=(x,z,deg,pitch=0)=>p.evaluate(([x,z,d,pitch])=>{Object.assign(bookRoom.room.you,{x,z,yaw:d*Math.PI/180,pitch});},[x,z,deg,pitch]),at=()=>p.evaluate(()=>{const {you,otis,cam}=bookRoom.room;return {x:you.x,z:you.z,otis:{...otis},cam:{...cam}};}),press=async(k,ms)=>{await p.keyboard.down(k);await p.waitForTimeout(ms);await p.keyboard.up(k);};
- await put(4.5,BATHZ,90);await p.waitForTimeout(700);await press('KeyW',10500);let a=await at();near(a.x,front,'in from the endless room and up to the tub');near(a.z,BATHZ,'straight in');
- await p.waitForTimeout(1500);a=await at();assert.ok(Math.hypot(a.otis.x-a.x,a.otis.z-a.z)<1.6&&a.otis.x>BATH.x0,'Otis comes in too: '+JSON.stringify(a.otis));
- for(const [x,z,d] of [[HALF+4,BATHZ,90],[HALF+8,BATHZ+1,270],[X0+6.25,BATHZ+3.6,40],[X0+6.25,BATHZ-3.6,140],[X0+11.25,BATHZ+3.6,300],[X0+1.85,BATHZ,90]]){await put(x,z,d,-.2);await p.waitForTimeout(600);}
- await put(X0+2.75,BATHZ,270);await p.waitForTimeout(500);await press('KeyW',10000);a=await at();assert.ok(a.x<HALF-1&&Math.abs(a.z-BATHZ)<1,'out again: '+[a.x,a.z]);await p.waitForTimeout(1500);assert.ok((await at()).otis.x<HALF,'Otis comes out too');
+ // With the real keys and every step drawn: in through the doorway up to the tub, along both aisles, and out again.
+ // The room is stepped by hand, a sixtieth of a second at a time; wait(ms) is that much of the room's time, not of ours.
+ const wait=ms=>step(p,Math.round(ms*.06),{draw:true});
+ const put=(x,z,deg,pitch=0)=>p.evaluate(([x,z,d,pitch])=>{Object.assign(bookRoom.room.you,{x,z,yaw:d*Math.PI/180,pitch});},[x,z,deg,pitch]),at=()=>p.evaluate(()=>{const {you,otis,cam}=bookRoom.room;return {x:you.x,z:you.z,otis:{...otis},cam:{...cam}};}),press=async(k,ms)=>{await p.keyboard.down(k);await wait(ms);await p.keyboard.up(k);};
+ await put(4.5,BATHZ,90);await wait(700);await press('KeyW',10500);let a=await at();near(a.x,front,'in from the endless room and up to the tub');near(a.z,BATHZ,'straight in');
+ await wait(1500);a=await at();assert.ok(Math.hypot(a.otis.x-a.x,a.otis.z-a.z)<1.6&&a.otis.x>BATH.x0,'Otis comes in too: '+JSON.stringify(a.otis));
+ for(const [x,z,d] of [[HALF+4,BATHZ,90],[HALF+8,BATHZ+1,270],[X0+6.25,BATHZ+3.6,40],[X0+6.25,BATHZ-3.6,140],[X0+11.25,BATHZ+3.6,300],[X0+1.85,BATHZ,90]]){await put(x,z,d,-.2);await wait(600);}
+ await put(X0+2.75,BATHZ,270);await wait(500);await press('KeyW',10000);a=await at();assert.ok(a.x<HALF-1&&Math.abs(a.z-BATHZ)<1,'out again: '+[a.x,a.z]);await wait(1500);assert.ok((await at()).otis.x<HALF,'Otis comes out too');
  // The rest without drawing, one step at a time. In the page: is this place in the walls or in the tub?
  await p.evaluate(m=>{const {HALF,DOOR,BATHZ,BATH,HALLWAY,TUB,TUBBOX,CATS}=m,r=bookRoom.room,y=r.you;r.hold(true);window.B={step:n=>{for(let i=0;i<n;i++)r.walk(1/60);},key:(t,code)=>dispatchEvent(new KeyboardEvent(t,{code,shiftKey:false})),least:{you:9,otis:9,cam:9},seen:new Set(),bad:[],n:0};
   // How far x, z is from the tub's outside, below zero inside it.
@@ -52,8 +53,8 @@ try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm
  // Out again from beside the tub's far end.
  let e=await p.evaluate(a=>B.go(...a),[X0+11.25,BATHZ+3.6,270,8]);assert.ok(e[0]<BATH.x0+.5,'back along the aisle: '+e);e=await p.evaluate(a=>B.go(...a),[X0+1.25,BATHZ,270,9]);assert.ok(e[0]<HALF-1,'and out: '+e);await clean('the way out');
  const {least,n}=await p.evaluate(()=>({least:B.least,n:B.n}));
- // Sitting down from in here ends at the desk.
- await p.evaluate(()=>bookRoom.room.hold(false));await put(X0+2.25,BATHZ,90);await p.waitForTimeout(500);assert.equal(await p.evaluate(()=>document.querySelector('.room-view').getContext('webgl2').getError()),0,'WebGL error');
- await p.keyboard.press('Escape');await p.waitForFunction(()=>bookRoom.room.state().seated&&!bookRoom.room.state().busy,null,{timeout:15000});
- const real=errors.filter(e=>!/cloudflareinsights/.test(e));assert.deepEqual(real,[]);console.log(`bathtub room: all fine${calm?' (calm)':''}, ${n} steps looked at; you came within ${least.you.toFixed(2)} of the tub and Otis within ${least.otis.toFixed(2)}`);
-}catch(e){bad=1;console.log('FAILED',e.message,errors.slice(0,5));}await b.close();process.exit(bad);
+ // Sitting down from in here ends at the desk. First the room runs by itself for a moment, as it does for a visitor.
+ await p.evaluate(()=>bookRoom.room.hold(false));await put(X0+2.25,BATHZ,90);await frames(p,20);assert.equal(await p.evaluate(()=>document.querySelector('.room-view').getContext('webgl2').getError()),0,'WebGL error');
+ await sitDown(p);
+ assert.deepEqual(own(all()),[]);console.log(`bathtub room: all fine${calm?' (calm)':''}, ${n} steps looked at; you came within ${least.you.toFixed(2)} of the tub and Otis within ${least.otis.toFixed(2)}`);
+}catch(e){bad=1;console.log('FAILED',e.message,all().slice(0,5));}await room?.close();process.exit(bad);

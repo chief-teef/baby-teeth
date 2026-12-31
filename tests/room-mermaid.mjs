@@ -1,17 +1,18 @@
 // The mermaid room in the real page: in by the stepping stones, off them into the water and up again, out through the doorway; the pool stops you from every side; the camera stays above the water,
 // out of the pool and the walls, and Otis swims. Args: [address] [--calm]
-import assert from 'node:assert/strict';import {chromium} from '@playwright/test';import {serveBuild} from './static-server.mjs';
+import assert from 'node:assert/strict';import {openRoom,words,GPU,getUp,step,frames} from './room-page.mjs';
 import {HALF,DOOR,MERZ,EYE} from '../shared/book/room/shaders.js';import * as M from '../shared/book/room/mermaid-way.js';import {DARK} from '../shared/book/room/exit.js';
-const calm=process.argv.includes('--calm'),given=process.argv.slice(2).find(a=>!a.startsWith('--')),site=given?null:await serveBuild(),url=given||site.url,errors=[];
+const {calm,url}=words();let room=null;
 assert.ok(MERZ-M.MER.half>DARK.z1,'the room is clear of the dark room');assert.ok(M.WATER-M.BOTTOM>.35&&M.WATER-M.BOTTOM<.5,'the water is knee high');
-const b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist']});
-try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm?'reduce':'no-preference'});p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&errors.push(m.text()));
- p.setDefaultTimeout(20000);await p.goto(url);await p.waitForFunction(()=>window.bookRoom);await p.locator('.room-seat').click();await p.waitForFunction(()=>bookRoom.room&&!bookRoom.room.state().seated&&!bookRoom.room.state().busy,null,{timeout:60000});await p.locator('.room-view').focus();
- // For real, with the keys and every frame drawn: in from the endless room, along the stones, and out again.
- const put=(x,z,deg)=>p.evaluate(([x,z,d])=>{Object.assign(bookRoom.room.you,{x,z,yaw:d*Math.PI/180,pitch:0});},[x,z,deg]),at=()=>p.evaluate(()=>{const {you,otis}=bookRoom.room;return {x:you.x,y:you.y,z:you.z,otis:{...otis}};}),press=async(k,ms)=>{await p.keyboard.down(k);await p.waitForTimeout(ms);await p.keyboard.up(k);};
- await put(-4.5,MERZ,-90);await p.waitForTimeout(700);await press('KeyW',2600);let a=await at();assert.ok(a.x<-HALF-2&&Math.abs(a.y-EYE-M.TOP)<.05,'in by the stones, dry: '+JSON.stringify(a));
- await press('KeyW',5000);await p.waitForTimeout(1500);a=await at();assert.ok(a.x<M.MER.x0,'into the room: '+a.x);assert.ok(Math.hypot(a.otis.x-a.x,a.otis.z-a.z)<1.8,'Otis comes too: '+JSON.stringify(a));
- await put(M.MER.x0-2,MERZ,90);await p.waitForTimeout(500);await press('KeyW',11000);a=await at();assert.ok(a.x>-HALF+1&&a.y===EYE,'out again, on the level: '+JSON.stringify(a));await p.waitForTimeout(1500);assert.ok((await at()).otis.x>-HALF,'Otis comes out too');
+try{room=await openRoom({url,viewport:{width:1200,height:760},calm,args:GPU,getUp:false});const p=room.page;
+ await getUp(p,{hold:true});await p.locator('.room-view').focus();
+ // With the real keys and every step drawn: in from the endless room, along the stones, and out again.
+ // The room is stepped by hand, a sixtieth of a second at a time; wait(ms) is that much of the room's time, not of ours.
+ const wait=ms=>step(p,Math.round(ms*.06),{draw:true});
+ const put=(x,z,deg)=>p.evaluate(([x,z,d])=>{Object.assign(bookRoom.room.you,{x,z,yaw:d*Math.PI/180,pitch:0});},[x,z,deg]),at=()=>p.evaluate(()=>{const {you,otis}=bookRoom.room;return {x:you.x,y:you.y,z:you.z,otis:{...otis}};}),press=async(k,ms)=>{await p.keyboard.down(k);await wait(ms);await p.keyboard.up(k);};
+ await put(-4.5,MERZ,-90);await wait(700);await press('KeyW',2600);let a=await at();assert.ok(a.x<-HALF-2&&Math.abs(a.y-EYE-M.TOP)<.05,'in by the stones, dry: '+JSON.stringify(a));
+ await press('KeyW',5000);await wait(1500);a=await at();assert.ok(a.x<M.MER.x0,'into the room: '+a.x);assert.ok(Math.hypot(a.otis.x-a.x,a.otis.z-a.z)<1.8,'Otis comes too: '+JSON.stringify(a));
+ await put(M.MER.x0-2,MERZ,90);await wait(500);await press('KeyW',11000);a=await at();assert.ok(a.x>-HALF+1&&a.y===EYE,'out again, on the level: '+JSON.stringify(a));await wait(1500);assert.ok((await at()).otis.x>-HALF,'Otis comes out too');
  // The rest without drawing, one step at a time.
  await p.evaluate(({m,HALF,DOOR,MERZ,EYE})=>{const r=bookRoom.room,y=r.you;r.hold(true);const {WAY,MER,POOL,SIDES,WATER,STANDING,SWIM,PADS,HANDS,STEPS,FIN}=m;
   const off=(x,z)=>{const a=x-POOL.x,b=z-POOL.z,u=a*POOL.ax+b*POOL.az,v=-a*POOL.az+b*POOL.ax;return Math.max(...SIDES.map(([p,q,c])=>p*u+q*v-c));};
@@ -42,6 +43,6 @@ try{const p=await b.newPage({viewport:{width:1200,height:760},reducedMotion:calm
   const [cx,cz]=M.fromPool(2.4,0);for(let i=0;i<12;i++){const g=i/12*Math.PI*2,x=cx+Math.cos(g)*4.4,z=cz+Math.sin(g)*4.4,yaw=Math.atan2(cx-x,z-cz);const at=await go(x,z,yaw,2.2);assert.ok(M.offPool(at[0],at[2])>.29,'stopped at the pool: '+at);await clean('to the pool from '+i+(eyes?' (own eyes)':''));await p.evaluate(()=>B.round());await clean('turning round at the pool, '+i+(eyes?' (own eyes)':''));}
   // Along all four walls and into the corners.
   for(const [x,z,yaw] of [[-19,MERZ-7,-Math.PI/2],[-33,MERZ-7,Math.PI],[-33,MERZ+7,Math.PI/2],[-19,MERZ+7,0]]){await go(x,z,yaw,5);await p.evaluate(()=>B.round());await clean('along the walls'+(eyes?' (own eyes)':''));}}
- const n=await p.evaluate(()=>[B.n,B.low]);await p.evaluate(()=>{bookRoom.room.hold(false);Object.assign(bookRoom.room.you,{x:-20,z:47});});await p.waitForTimeout(400);
- assert.deepEqual(errors,[],'nothing went wrong in the page');console.log(`mermaid room${calm?' (calm)':''}: ok, ${n[0]} looks, lowest ${n[1].toFixed(2)} m`);
-}finally{await b.close();await site?.close?.();}
+ const n=await p.evaluate(()=>[B.n,B.low]);await p.evaluate(()=>{bookRoom.room.hold(false);Object.assign(bookRoom.room.you,{x:-20,z:47});});/* the room runs by itself for a moment, as it does for a visitor */await frames(p,20);
+ assert.deepEqual([...room.errors,...room.warnings],[],'nothing went wrong in the page');console.log(`mermaid room${calm?' (calm)':''}: ok, ${n[0]} looks, lowest ${n[1].toFixed(2)} m`);
+}finally{await room?.close();}

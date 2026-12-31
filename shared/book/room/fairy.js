@@ -5,7 +5,7 @@ import {unpacked} from './mermaid-pool.js';
 import {FAIRY,DOT,MID,GROUND,CROP,KIND} from './fairy-parts.js';
 // frames.js keeps its carving on this unit too, so both bind their own before they draw.
 const f=n=>n.toFixed(5),UNIT=30;
-const GLAZE=[`layout(location=0) in vec4 v;layout(location=1) in vec3 m;layout(location=2) in vec4 k;${VIEW}out vec3 at,n,own;out vec2 on;flat out float kind;void main(){own=v.xyz*${f(32767/12000)};n=m;on=k.xy;kind=floor(k.z*255.+.5);at=own+vec3(${[FAIRY.x,FAIRY.up,FAIRY.z].map(f)});gl_Position=seen(at);}`,
+const GLAZE=[`layout(location=0) in vec4 v;layout(location=1) in vec3 m;layout(location=2) in vec4 k;${VIEW}out vec3 at,n,own;out vec2 on;flat out float kind;void main(){own=v.xyz*${f(32767/12000)};n=m;on=k.xy;kind=floor(k.z*255.+.5);at=own*${f(FAIRY.big)}+vec3(${[FAIRY.x,FAIRY.up,FAIRY.z].map(f)});gl_Position=seen(at);}`,
 `in vec3 at,n,own;in vec2 on;flat in float kind;uniform sampler2D wings;out vec4 o;
 // What the glaze mirrors: bright clouds above, purple grass below.
 vec3 sky(vec3 r){float cloud=smoothstep(-.4,.7,sin(r.x*3.3+1.)+sin(r.z*4.1+r.y*2.4)*.8);return mix(vec3(.34,.16,.36),mix(vec3(.55,.74,.68),vec3(1.,.98,.95),cloud),smoothstep(-.22,.25,r.y));}
@@ -17,7 +17,7 @@ void main(){vec3 e=normalize(eye-at),m=normalize(n);if(dot(m,e)<0.)m=-m;float op
  else if(kind<${f(KIND.hair+.5)}){c=mix(vec3(.20,.42,.27),vec3(.46,.78,.46),smoothstep(.10,.85,lit));c=mix(c,vec3(.45,.85,.42),rim*.4);c*=1.-ink*.45;shine*=.7;}
  else if(kind<${f(KIND.tooth+.5)}){c=mix(vec3(.60,.61,.50),vec3(.97,.94,.82),smoothstep(.16,.98,lit));c=mix(c,vec3(.52,.55,.42),rim*.85);shine*=.7;}
  else if(kind<${f(KIND.lower+.5)}){vec2 uv=vec2((own.x*${f(DOT)}+${f(MID-CROP[0])})/${f(CROP[2])},(${f(GROUND-CROP[1])}-own.y*${f(DOT)})/${f(CROP[3])});c=texture(wings,uv).rgb;c*=.60+.52*lit;c+=c*c*.15;c=mix(c,vec3(.42,.80,.78),rim*.35);gloss*=1.5;}
- else {float vein=sin(own.x*31.+sin(own.y*17.+own.z*9.)*2.4+sin(own.z*23.)*1.7);c=mix(vec3(.05,.13,.10),vec3(.15,.31,.23),smoothstep(.05,.9,lit))+vec3(.10,.17,.13)*smoothstep(.93,1.,vein)*lit;if(kind>${f(KIND.rock+.5)})c*=mix(.5,1.,smoothstep(-.72,-.30,own.y));shine*=.8;}
+ else {float vein=sin(own.x*31.+sin(own.y*17.+own.z*9.)*2.4+sin(own.z*23.)*1.7);c=mix(vec3(.05,.13,.10),vec3(.15,.31,.23),smoothstep(.05,.9,lit))+vec3(.10,.17,.13)*smoothstep(.93,1.,vein)*lit;if(kind>${f(KIND.rock+.5)})c*=mix(.5,1.,smoothstep(${f(-FAIRY.up/FAIRY.big)},-.12,own.y));shine*=.8;}
  c+=(sky(reflect(-e,m))*gloss+shine)*mix(.3,1.,open);
  c=grade(c)+spill(at)*.45*open;float d=fogged(distance(at,eye));o=vec4(grain(mix(c,gloom(d),d),.025),1);}`];
 export function createFairy({gl,program}){const glaze=program(...GLAZE);let mesh=null;return {

@@ -15,13 +15,15 @@ export function hashOf(paths=[]){const at=new Map(lines(git(['ls-files','-s','--
  for(const f of loose)at.delete(f);if(here.length)lines(git(['hash-object','--stdin-paths'],here.join('\n')+'\n')).forEach((h,i)=>at.set(here[i],h));return sha([...at].sort((a,b)=>a[0]<b[0]?-1:1).map(e=>e.join(' ')).join('\n'));}
 // What the blog build reads (scripts/build.mjs blog, blog/astro.config.mjs).
 export const FEEDS=['blog','shared','public','config','content','media','scripts/build.mjs','scripts/verify-notebook.mjs','package-lock.json'].filter(f=>fs.existsSync(path.join(ROOT,f)));
-export const buildHash=()=>hashOf(FEEDS),treeHash=()=>hashOf(),fresh=(h=buildHash())=>note('built')?.hash===h&&fs.existsSync(path.join(ROOT,'dist-blog/index.html'));
+export const buildHash=()=>hashOf(FEEDS),treeHash=()=>hashOf(),stamp=()=>{try{return fs.statSync(path.join(ROOT,'dist-blog/index.html')).mtimeMs;}catch{return 0;}};
+// Fresh: these files were built here, and nothing else (a plain npm run build:blog, tests/blog-build.mjs) has written dist-blog since.
+export const fresh=(h=buildHash())=>{const b=note('built');return b?.hash===h&&!!b.at&&b.at===stamp();};
 // Runs a program with everything it says going to a log. -> {ok, secs, log}
 export function run(name,args,{env={},cmd=process.execPath}={}){const log=path.join(LOGS,name.replace(/\W+/g,'-')+'.log'),out=fs.openSync(log,'w'),began=Date.now();
  return new Promise(done=>{const c=spawn(cmd,args,{cwd:ROOT,env:{...ENV,...env},stdio:['ignore',out,out],windowsHide:true});c.on('error',e=>{fs.writeSync(out,String(e));done({ok:false,secs:secs(began),log});});c.on('close',code=>{fs.closeSync(out);done({ok:code===0,secs:secs(began),log});});});}
 export const tail=(log,n=15)=>fs.readFileSync(log,'utf8').trimEnd().split('\n').filter(l=>l.trim()).slice(-n).map(l=>'   '+(l.length>300?l.slice(0,300)+'...':l)).join('\n');
 // Builds dist-blog when what feeds it has changed since the last build made here. -> {ok, built, secs, log}
-export async function build(force){const h=buildHash();if(!force&&fresh(h))return {ok:true,built:false,secs:'0.0'};note('built',null);const r=await run('build',['scripts/build.mjs','blog']);if(r.ok&&buildHash()===h)note('built',{hash:h,when:new Date().toISOString()});return {...r,built:true};}
+export async function build(force){const h=buildHash();if(!force&&fresh(h))return {ok:true,built:false,secs:'0.0'};note('built',null);const r=await run('build',['scripts/build.mjs','blog']);if(r.ok&&buildHash()===h)note('built',{hash:h,at:stamp(),when:new Date().toISOString()});return {...r,built:true};}
 // A running room-warm.mjs, or null. It answers itself, so a note left behind by one that died is not believed.
 export async function warm(){const w=note('warm');if(!w)return null;try{const r=await fetch(w.url+'__warm/ping',{signal:AbortSignal.timeout(2000)}),j=await r.json();if(j.pid===w.pid)return w;}catch{}note('warm',null);return null;}
 const EXE=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe'].find(f=>fs.existsSync(f));

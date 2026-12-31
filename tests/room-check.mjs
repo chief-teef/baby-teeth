@@ -56,7 +56,7 @@ if(room){const page=path.join(ROOT,'tests/room-page.mjs'),shared=fs.existsSync(p
 const unitOk=await unit;await serverTest;
 const failed=done.filter(d=>d.state==='FAIL'),flaky=done.filter(d=>d.state==='flaky');
 for(const d of failed.slice(0,2))console.log(`\n${d.name} failed, the end of ${rel(d.log)}:\n${tail(d.log,failed.length>1?8:15)}`);if(failed.length>2)console.log('\nalso failed: '+failed.slice(2).map(d=>`${d.name} (${rel(d.log)})`).join(', '));
-const same=treeHash()===tree;if(!failed.length&&same){const p=note('passed'),was=p?.tree===tree?p:{};note('passed',{tree,unit:!!(was.unit||unitOk),limits:!!(was.limits||limitsOk),when:new Date().toISOString()});}
+const same=treeHash()===tree;if(failed.length&&note('passed')?.tree===tree)note('passed',null);if(!failed.length&&same){const p=note('passed'),was=p?.tree===tree?p:{};note('passed',{tree,unit:!!(was.unit||unitOk),limits:!!(was.limits||limitsOk),when:new Date().toISOString()});}
 const p=!failed.length&&same?note('passed'):null;
 console.log(`${failed.length?'FAILED':'ALL FINE'}: ${done.length-failed.length} of ${done.length} steps passed${flaky.length?`, ${flaky.length} flaky`:''}, ${secs(began)} s.${!same?' Files changed while this ran, so nothing was noted for the push.':p?` A push of exactly this ${p.limits?'tests nothing again':'still runs all the limits (--push does them here)'}.`:''}`);
 process.exit(failed.length?1:0);

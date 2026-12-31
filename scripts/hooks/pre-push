@@ -28,11 +28,13 @@ stop() { printf '\nPUSH STOPPED, nothing was published. %s\n' "$1" >&2; exit 1; 
 command -v node >/dev/null 2>&1 || stop "Node was not found, so the room could not be tested."
 [ -d node_modules ] || stop "node_modules is missing in $top, so the room could not be tested. Run: npm install"
 [ -z "$foreign" ] || stop "What is being pushed is not what is checked out in $top, so the tests would look at something else. Push from the checkout that holds it."
-[ -z "$(git status --porcelain --untracked-files=no -- shared blog tests scripts package.json)" ] || echo "pre-push: there are changes here that are not committed; they are tested along with the rest."
+loose=$(git status --porcelain -- shared blog tests scripts public config content media package.json package-lock.json)
+[ -z "$loose" ] || echo "pre-push: there are changes here that are not committed; they are tested along with the rest."
 # git tells its hooks which repository they belong to; the tests must not inherit that.
 unset $(git rev-parse --local-env-vars)
 # What "npm run check" already passed for exactly the files as they are now (tests/room-check.mjs notes it) is not done a second time.
-passed=$([ -f tests/room-check.mjs ] && node tests/room-check.mjs --passed 2>/dev/null)
+# Files that are not committed were part of what it checked but are not part of the push, so then everything runs here.
+passed=$([ -z "$loose" ] && [ -f tests/room-check.mjs ] && node tests/room-check.mjs --passed 2>/dev/null)
 case "$passed" in *unit*limits*) echo "pre-push: npm run check already passed the tests and the speed limits for exactly this."; exit 0;; esac
 log=$(mktemp) && trap 'rm -f "$log"' EXIT
 echo "pre-push: this changes the room or the blog, so it is tested first (about half a minute)."

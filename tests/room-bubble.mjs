@@ -3,7 +3,7 @@
 import {openRoom,words,SOFT,getUp} from './room-page.mjs';
 import assert from 'node:assert/strict';
 const {calm,url}=words();
-const room=await openRoom({url,calm,args:SOFT,getUp:false}),p=room.page,errors=room.errors;
+const room=await openRoom({url,calm,args:SOFT,getUp:false,apart:true/* the one that always draws without a graphics card */}),p=room.page,errors=room.errors;
 try{p.setDefaultTimeout(20000);
  await getUp(p,{stand:false});const seat=p.locator('.room-seat');
  const r=await p.evaluate(()=>{const r=bookRoom.room,y=r.you,out={},step=n=>{for(let i=0;i<n;i++)r.walk(1/60);},key=(t,code)=>dispatchEvent(new KeyboardEvent(t,{code,shiftKey:false}));step(200);

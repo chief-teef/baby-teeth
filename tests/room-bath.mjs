@@ -54,7 +54,10 @@ try{room=await openRoom({url,viewport:{width:1200,height:760},calm,args:GPU,getU
  let e=await p.evaluate(a=>B.go(...a),[X0+11.25,BATHZ+3.6,270,8]);assert.ok(e[0]<BATH.x0+.5,'back along the aisle: '+e);e=await p.evaluate(a=>B.go(...a),[X0+1.25,BATHZ,270,9]);assert.ok(e[0]<HALF-1,'and out: '+e);await clean('the way out');
  const {least,n}=await p.evaluate(()=>({least:B.least,n:B.n}));
  // Sitting down from in here ends at the desk. First the room runs by itself for a moment, as it does for a visitor.
- await p.evaluate(()=>bookRoom.room.hold(false));await put(X0+2.25,BATHZ,90);await frames(p,20);assert.equal(await p.evaluate(()=>document.querySelector('.room-view').getContext('webgl2').getError()),0,'WebGL error');
+ await p.evaluate(()=>bookRoom.room.hold(false));await put(HALF-1.5,BATHZ,90);await frames(p,20);
+ // The one walk in real time of all the room tests: a real key, the room's own clock and frames, in through the doorway.
+ {const at=()=>p.evaluate(()=>({x:bookRoom.room.you.x,cat:Math.hypot(bookRoom.room.otis.x-bookRoom.room.you.x,bookRoom.room.otis.z-bookRoom.room.you.z)})),from=await at();await p.keyboard.down('KeyW');await p.waitForTimeout(1800);await p.keyboard.up('KeyW');await frames(p,30);const to=await at();assert.ok(to.x-from.x>1.5&&to.x>HALF,`walks in by itself: from ${from.x} to ${to.x}`);assert.ok(to.cat<4,'Otis comes along by himself: '+to.cat);}
+ assert.equal(await p.evaluate(()=>document.querySelector('.room-view').getContext('webgl2').getError()),0,'WebGL error');
  await sitDown(p);
  assert.deepEqual(own(all()),[]);console.log(`bathtub room: all fine${calm?' (calm)':''}, ${n} steps looked at; you came within ${least.you.toFixed(2)} of the tub and Otis within ${least.otis.toFixed(2)}`);
 }catch(e){bad=1;console.log('FAILED',e.message,all().slice(0,5));}await room?.close();process.exit(bad);

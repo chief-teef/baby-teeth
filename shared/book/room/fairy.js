@@ -9,9 +9,9 @@ const GLAZE=[`layout(location=0) in vec4 v;layout(location=1) in vec3 m;layout(l
 `in vec3 at,n,own;in vec2 on;flat in float kind;uniform sampler2D wings;out vec4 o;
 // What the polish mirrors: bright clouds above, purple grass below.
 vec3 sky(vec3 r){float cloud=smoothstep(-.4,.7,sin(r.x*3.3+1.)+sin(r.z*4.1+r.y*2.4)*.8);return mix(vec3(.50,.36,.52),mix(vec3(.66,.80,.76),vec3(1.,.98,.95),cloud),smoothstep(-.22,.25,r.y));}
-float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float cloudy(vec3 p){vec3 i=floor(p),u=p-i;u=u*u*(3.-2.*u);vec2 o=vec2(0,1);
- vec4 l=mix(vec4(hash(i),hash(i+o.yxx),hash(i+o.xyx),hash(i+o.yyx)),vec4(hash(i+o.xxy),hash(i+o.yxy),hash(i+o.xyy),hash(i+o.yyy)),u.z);vec2 m=mix(l.xy,l.zw,u.y);return mix(m.x,m.y,u.x);}
+// Four corners of the noise at once, for a weak chip.
+float cloudy(vec3 p){vec3 i=floor(p),u=p-i;u=u*u*(3.-2.*u);vec4 k=fract((i.x+vec4(0,1,0,1))*.1031)*17.+fract((i.y+vec4(0,0,1,1))*.1137)*23.+fract(i.z*.0973)*29.,a=fract(k*(k+3.71)*.317),b=k+fract((i.z+1.)*.0973)*29.-fract(i.z*.0973)*29.;b=fract(b*(b+3.71)*.317);
+ a=mix(a,b,u.z);vec2 m=mix(a.xy,a.zw,u.y);return mix(m.x,m.y,u.x);}
 void main(){vec3 e=normalize(eye-at),m=normalize(n);if(dot(m,e)<0.)m=-m;float open=on.x,ink=1.-on.y,far=distance(at,eye),face=clamp(dot(m,e),0.,1.);
  bool plinth=kind>${f(KIND.lower+.5)},wing=!plinth&&kind>${f(KIND.tooth+.5)};
  // Her own two lamps stand in front of her, for the sun is at her back; the first draws her shape, the second only lifts the dark side.
@@ -26,7 +26,7 @@ void main(){vec3 e=normalize(eye-at),m=normalize(n);if(dot(m,e)<0.)m=-m;float op
  else if(kind>${f(KIND.hair+.5)}){dark=vec3(.38,.39,.37);pale=vec3(.95,.925,.85);line=vec3(.76,.79,.78);}
  vec3 c=mix(dark,pale,smoothstep(.06,1.02,lit));
  // Marble: soft clouds in the stone and veins that wander through it, some thin, some faint and broad.
- float soft=cloudy(own*4.),bend=cloudy(own*vec3(7.,5.,7.)+11.);vec3 q=own*vec3(2.3,1.5,2.3)+vec3(soft,bend,soft)*.75+(cloudy(own*19.)-.5)*.16+(cloudy(own*47.)-.5)*.055;float v=abs(cloudy(q)-.5),w=abs(cloudy(q*2.1+5.)-.5);
+ float soft=.5+.25*(sin(own.x*7.3+sin(own.y*5.1+1.)*1.7)+sin(own.z*8.1+own.y*6.3+sin(own.x*4.7)*1.3)),bend=.5+.25*(sin(own.y*9.7+sin(own.z*7.9+2.)*1.6)+sin(own.x*11.3-own.y*4.9+sin(own.z*6.1)*1.4));vec3 q=own*vec3(2.3,1.5,2.3)+vec3(soft,bend,soft)*.75+(cloudy(own*23.)-.5)*.17;float v=abs(cloudy(q)-.5),w=abs(cloudy(q*2.1+5.)-.5);
  c*=.96+.08*soft;c*=mix(vec3(1),line,clamp(smoothstep(.016,.0,v)*.62*smoothstep(.2,.65,bend)+smoothstep(.13,.0,v)*.26+smoothstep(.022,.0,w)*.42*smoothstep(.3,.65,soft)+smoothstep(.10,.0,w)*.12,0.,1.));
  c*=1.-ink*.42;
  // The polish: a wide soft light with a small bright one in it, and the room at the edges.

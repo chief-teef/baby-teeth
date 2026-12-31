@@ -31,8 +31,11 @@ command -v node >/dev/null 2>&1 || stop "Node was not found, so the room could n
 [ -z "$(git status --porcelain --untracked-files=no -- shared blog tests scripts package.json)" ] || echo "pre-push: there are changes here that are not committed; they are tested along with the rest."
 # git tells its hooks which repository they belong to; the tests must not inherit that.
 unset $(git rev-parse --local-env-vars)
+# What "npm run check" already passed for exactly the files as they are now (tests/room-check.mjs notes it) is not done a second time.
+passed=$([ -f tests/room-check.mjs ] && node tests/room-check.mjs --passed 2>/dev/null)
+case "$passed" in *unit*limits*) echo "pre-push: npm run check already passed the tests and the speed limits for exactly this."; exit 0;; esac
 log=$(mktemp) && trap 'rm -f "$log"' EXIT
 echo "pre-push: this changes the room or the blog, so it is tested first (about half a minute)."
-npm test </dev/null >"$log" 2>&1 || { sed -n '/failing tests:/,$p' "$log" | grep -vE '^ +at |^ *$|^ *(generatedMessage|code|actual|expected|operator|diff):|^ *[{}]' | head -40 >&2; [ -s "$log" ] && grep -q 'failing tests:' "$log" || tail -20 "$log" >&2; stop "A test failed. See all of it with: npm test"; }
-npm run -s test:speed </dev/null >"$log" 2>&1 || { sed -n '/^THE ROOM HAS/,$p' "$log" | grep . >&2 || tail -30 "$log" >&2; stop "The room has got too heavy, or could not be checked. See all of it with: npm run test:speed"; }
+echo "$passed" | grep -q unit || npm test </dev/null >"$log" 2>&1 || { sed -n '/failing tests:/,$p' "$log" | grep -vE '^ +at |^ *$|^ *(generatedMessage|code|actual|expected|operator|diff):|^ *[{}]' | head -40 >&2; [ -s "$log" ] && grep -q 'failing tests:' "$log" || tail -20 "$log" >&2; stop "A test failed. See all of it with: npm test"; }
+echo "$passed" | grep -q limits || npm run -s test:speed </dev/null >"$log" 2>&1 || { sed -n '/^THE ROOM HAS/,$p' "$log" | grep . >&2 || tail -30 "$log" >&2; stop "The room has got too heavy, or could not be checked. See all of it with: npm run test:speed"; }
 echo "pre-push: tests and speed limits are fine."

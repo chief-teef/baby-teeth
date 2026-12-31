@@ -15,6 +15,7 @@
     "test:drawing": "node tests/drawing.mjs",
     "test:reliability": "node tests/reliability-browser.mjs",
     "test:server": "node --test tests/server.test.js",
+    "check": "node tests/room-check.mjs",
     "dev:worker": "wrangler dev",
     "deploy:worker": "wrangler deploy",
     "deploy:blog": "wrangler deploy --config wrangler.blog.jsonc",

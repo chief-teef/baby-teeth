@@ -1,12 +1,12 @@
 // The measures of the mermaid room and its hallway, in the left-hand wall past Darren and the dark room: where it is, how deep the water stands, where you can walk and where the camera fits.
 // Metres. Its doorway is just like the others (DOOR), with its middle at MERZ; everything runs away from it along -x. The dark room behind the EXIT ends at z 42.6, so nothing here may come nearer than FROM.
-import {HALF,DOOR,MERZ} from './shaders.js';
+import {HALF,DOOR,MERZ,POOLFROM} from './shaders.js';
 const IN=HALF+DOOR.deep,Z=MERZ;
 export const FROM=43,WAY={x0:-IN,x1:-IN-11,half:1.7,h:3.5},MER={x0:-IN-11,x1:-IN-28,half:8.5,h:8};
 // Where the water stands, what lies under it, how high the tops of the stepping stones are, and how low Otis is while he swims: his back, his head and his tail stay out of the water.
 export const WATER=-.13,BOTTOM=-.54,TOP=.13,SWIM=-.41;
-// left of the wall and past the dark room.
-export const isMermaid=(x,z)=>x<-HALF&&z>FROM;
+// left of the wall, past the dark room and before the star pool.
+export const isMermaid=(x,z)=>x<-HALF&&z>FROM&&z<=POOLFROM;
 // The stepping stones: x, z, how wide (half); the first two are lower, so you step up from the doorway bit by bit. Down the hallway a little to and fro, then on towards the pool's near end.
 export const STEPS=[[-7.3,.05,.52],[-8.25,-.22,.5],[-9.2,.2,.54],[-10.2,.3,.5],[-11.15,-.12,.55],[-12.15,-.32,.5],[-13.1,.08,.53],[-14.1,.34,.51],[-15.05,.02,.55],[-16.05,-.26,.52],[-17,.02,.54],[-18,.36,.55],[-18.95,.78,.52],[-19.85,1.3,.56],[-20.8,1.75,.62]].map(([x,z,r],i)=>({x,z:Z+z,r,top:[.05,.09][i]??TOP}));
 // The coffin pool (its heights are before it sank: all of it, and she, stand sunk metres lower): at the middle of its near end (where she rests her head), along (ax, az) to its far end. Half its width at the near end, at the shoulders (out: how far along those are) and at the far end.

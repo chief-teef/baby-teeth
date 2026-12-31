@@ -1,10 +1,11 @@
 // What the speed checks of the room share (room-budget.mjs measures time, room-limits.mjs counts, room-rooms.test.js reads the list): the places they stand at,
 // which files belong to which room, and the counters that sit between the page and the graphics chip.
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
-import {HALF,DOOR,BATHZ,MERZ,BEDZ,CROSSZ,COMMON} from '../shared/book/room/shaders.js';import {IN,HALL,ROOM as SOAPROOM,TABLE,DARK,EXIT,END} from '../shared/book/room/exit.js';
+import {HALF,DOOR,BATHZ,MERZ,BEDZ,CROSSZ,POOLZ,COMMON} from '../shared/book/room/shaders.js';import {IN,HALL,ROOM as SOAPROOM,TABLE,DARK,EXIT,END} from '../shared/book/room/exit.js';
 import {BATH,HALLWAY,TUB} from '../shared/book/room/bath-way.js';import {WAY,MER,POOL} from '../shared/book/room/mermaid-way.js';import {DJ} from '../shared/book/room/dj-rig.js';import {HALL as NEONHALL,ROOM as NEON} from '../shared/book/room/castle.js';
 import {BED,WAY as BEDWAY,ROOM as BEDROOM} from '../shared/book/room/bed-way.js';
 import {WAY as CROSSWAY,ROOM as CROSSROOM,SPOT} from '../shared/book/room/cross-way.js';
+import {WAY as STARWAY,ROOM as STARROOM,POOL as STARPOOL} from '../shared/book/room/star-way.js';
 import {COUCH} from '../shared/book/room/couch-rig.js';import {BUNNY} from '../shared/book/room/bunny.js';import {LAND} from '../shared/book/room/below.js';import {MIDDLE} from '../shared/book/room/bounce.js';
 export const N=0,E=Math.PI/2,S=Math.PI,W=-Math.PI/2,Z=DOOR.z;
 // name, where the person stands (x, z), where they look (yaw, pitch), 'sit' to sit down there first. Add a line for every new room or big thing. The camera is 2.7 m behind them.
@@ -53,6 +54,13 @@ export const PLACES=[
  ['crosses, the picture',SPOT.x,SPOT.z,SPOT.yaw*Math.PI/180,-.12],
  ['crosses, close',CROSSROOM.x1-3.3,CROSSZ+1.1,SPOT.yaw*Math.PI/180+.35,0],
  ['crosses, looking back out',CROSSROOM.x1-1.2,CROSSZ-1.2,W,0],
+ ['lawn to the star pool doorway',-3,POOLZ,W,0],
+ ['star pool hallway',STARWAY.x0-4,POOLZ,W,0],
+ ['star pool, the picture',STARROOM.x0-1.9,POOLZ-.2,W,-.16],
+ ['star pool, in the water',STARPOOL.x+.3,STARPOOL.z,W,-.3],
+ ['star pool, the writing',STARROOM.x0-4,POOLZ-1.7,S,.05],
+ ['star pool, close to the screen',STARROOM.x1+1.2,POOLZ-1.1,W,.1],
+ ['star pool, looking back out',STARROOM.x1+1,POOLZ-.6,E,0],
  ['door frame, close',HALF-1.6,BATHZ+.6,E+.35,.15],
  ['fairy statue, close',-1.9,2.7,N-.3,.15]];
 // In the page, before each place: gets up when still sitting. SIT: from where you stand, sits down there and looks through your own eyes.
@@ -60,7 +68,7 @@ export const SEAT=`window.UP=R=>{if(R.state().sat!=='seated')return;if(R.state()
 // Doorways between two rooms, other than those to the endless room: the two rooms, and the corners of the opening.
 export const BETWEEN=[['bubble','dark',[-.1,EXIT.h+.2].flatMap(y=>[-1,1].map(s=>[EXIT.x+s*(EXIT.half+.2),y,END]))]];
 // The room (its id in rooms.js) each file with a painter in it belongs to. Its painters may only work while that room can be seen. A new room's files go here too.
-export const OWN={open:['fairy','fairy-parts','grass','frames','casing','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],bedroom:['bed'],crosses:['cross','cross-her','cross-way'],mermaid:['mermaid','mermaid-pool','mermaid-air','mermaid-flies'],hill:['below']};
+export const OWN={open:['fairy','fairy-parts','grass','frames','casing','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],bedroom:['bed'],crosses:['cross','cross-her','cross-way'],starpool:['star','star-way'],mermaid:['mermaid','mermaid-pool','mermaid-air','mermaid-flies'],hill:['below']};
 // Painters that work in more than one room, or for all of them.
 export const SHARED=['bake','beams','chair','glow','kinds','mirror','otis','person','shaders','specks'];
 // A shader belongs to the file that holds its lines, so new ones name themselves.

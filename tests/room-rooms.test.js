@@ -33,8 +33,10 @@ test('no two pictures share a texture unit',()=>{const has=[],odd=[],claim=(n,f,
  assert.ok(has.length>20,'This test no longer finds the units in shared/book/room; correct the patterns in tests/room-rooms.test.js.');
  // All units are taken, so these take turns: allowed only while each binds its own picture again at the start of its draw().
  const TURNS={30:['fairy.js','frames.js']},turns=n=>{const who=has.filter(h=>h[0]===n).map(h=>h[1]);return !!TURNS[n]&&who.length===TURNS[n].length&&who.every(f=>TURNS[n].includes(f)&&/\n\s*draw\((?:(?!drawElements|drawArrays|\n\s*shade\()[\s\S])*?activeTexture\(gl\.TEXTURE0\+UNIT\);gl\.bindTexture\(/.test(FILES.find(q=>q[0]===f)[1]));};
+ // The first of these only needs its unit while the room loads: merge() copies its picture elsewhere, and hang() then puts the other's there for good.
+ const AFTER={29:['cross.js','star.js']},handed=n=>{const who=has.filter(h=>h[0]===n).map(h=>h[1]),of=f=>FILES.find(q=>q[0]===f)[1];return !!AFTER[n]&&who.every(f=>AFTER[n].includes(f))&&/crosses\.merge\(\);starpool\.hang\(\);/.test(of('room.js'))&&!/\n\s*draw\([\s\S]*\bUNIT\b/.test(of('cross.js'))&&/\n\s*hang\(\)\{gl\.activeTexture\(gl\.TEXTURE0\+UNIT\)/.test(of('star.js'));};
  const free=[...Array(32).keys()].filter(n=>!has.some(h=>h[0]===n)),what=`Free units: ${free.join(', ')||'none, so put pictures together into one'}.`;
- none([...new Set(has.map(h=>h[0]))].filter(n=>has.filter(h=>h[0]===n).length>1&&!turns(n)).map(n=>`Unit ${n} is used by ${has.filter(h=>h[0]===n).map(h=>h[1]).join(' and by ')}.`),what+' Give the new one a free unit.');
+ none([...new Set(has.map(h=>h[0]))].filter(n=>has.filter(h=>h[0]===n).length>1&&!turns(n)&&!handed(n)).map(n=>`Unit ${n} is used by ${has.filter(h=>h[0]===n).map(h=>h[1]).join(' and by ')}.`),what+' Give the new one a free unit.');
  none(baked.filter(([n],i)=>baked.findIndex(b=>b[0]===n)!==i).map(([n,f])=>`${f} bakes onto UNITS.${n}, which another picture already has.`),'Add a new name to UNITS in bake.js. '+what);
  none(has.filter(h=>h[0]>31).map(h=>`${h[1]} uses unit ${h[0]}, but there are only 0 to 31.`),what);});
 // One loop drives everything. A second one would go on while the room sleeps or while you sit at the desk, and nobody would see what it costs.

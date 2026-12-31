@@ -18,12 +18,13 @@
 //  keeps   rooms that stay awake while you are in this one. The neon floor's give also lowers the camera a little in the bath.
 //  budget  the most it may cost, in ms on the weak chip at the finest quality. tests/room-budget.mjs says so when a place costs more.
 // a holds what a painter needs (set, inView, eye, t ...), and every module by its name (castle, soap ...).
-import {HALF,DOOR,BATHZ,MERZ,BEDZ,CROSSZ} from './shaders.js';
+import {HALF,DOOR,BATHZ,MERZ,BEDZ,CROSSZ,POOLZ} from './shaders.js';
 import {HALL,ROOM} from './castle.js';
 import {HALL as SOAPHALL,EXIT,DARK,TABLE,isDark} from './exit.js';
 import {isBath,HALLWAY,BATH} from './bath-way.js';
 import {isBed,WAY as BEDWAY,ROOM as BEDROOM} from './bed-way.js';
 import {isCross,WAY as CROSSWAY,ROOM as CROSSROOM} from './cross-way.js';
+import {isStar,shore,WAY as STARWAY,ROOM as STARROOM} from './star-way.js';
 import {isMermaid,bed,WAY,MER} from './mermaid-way.js';
 import {isBelow,ground,LAND} from './below.js';
 import {isBounce,MIDDLE} from './bounce.js';
@@ -43,6 +44,8 @@ export const ROOMS=[
  // Before the dark room and the bubble room, which claim everything left of the wall.
  {id:'mermaid',door:{side:-1,z:MERZ},way:[[-IN,DOOR.half,DOOR.h],[WAY.x1,WAY.half,WAY.h]],has:isMermaid,floor:bed,warm:[[-HALF-4,MERZ],[MER.x0-1.5,MERZ]],budget:24,
   rim:a=>a.mermaid.rim(),draw:a=>a.mermaid.draw(a)},
+ {id:'starpool',door:{side:-1,z:POOLZ},way:[[-IN,DOOR.half,DOOR.h],[STARWAY.x1,STARWAY.half,STARWAY.h]],has:isStar,floor:shore,warm:[[-HALF-4,POOLZ],[STARROOM.x0-1.5,POOLZ]],budget:24,
+  rim:a=>a.starpool.rim(),draw:a=>a.starpool.draw(a),step:(dt,a)=>a.starpool.step(dt,a.you,a.still()),over:a=>a.starpool.over(a),through(a){a.starpool.draw(a);a.starpool.over(a);}},
  {id:'neon',door:{side:1,z:Z},way:[[IN,DOOR.half,DOOR.h],[HALL.x1,HALL.half,HALL.h]],has:x=>x>HALF,floor:(x,z,a)=>a.castle.floorAt(x,z),warm:[[HALF+6,Z],[ROOM.x0+2,Z]],budget:24,catchUp:1.5,
   gloss:{back:[.06,.04,.14]},rim:a=>a.castle.rim(),draw:a=>a.castle.draw(a),step:(dt,a)=>a.castle.step(dt,a.you,a.still()),rest:a=>Object.values(a.castle.moves()).flat().every(n=>Math.abs(n)<1e-7)},
  {id:'dark',back:{side:-1,z:Z},has:isDark,floor:(x,z,a)=>a.soap.floorAt(x,z),warm:[[TABLE.x+2,TABLE.z]],budget:15,

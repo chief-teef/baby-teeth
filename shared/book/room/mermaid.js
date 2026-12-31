@@ -145,4 +145,4 @@ export function createMermaid({gl,program,fill}){const shell=createKinds({gl,pro
    // The water last, for it is seen through.
    set(flood);gl.uniform4f(flood.u.wade,you.x,you.z,hot,went);{const o=cat();gl.uniform4f(flood.u.cat,o.x,o.z,o.thin?afloat(o.x,o.y,o.z):0,swum);gl.uniform2f(flood.u.nose,Math.sin(o.yaw),-Math.cos(o.yaw));}gl.uniform2f(flood.u.rings,now.dipped,now.flicked);gl.bindVertexArray(sea);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.drawArrays(gl.TRIANGLES,0,flat.length/3);if(room_)pool.clear({set,inView,now,eye,tall});
    // What hangs in the air, last: only from inside, growing as you come down the hallway.
-   if(room_&&eye[0]<-IN-1){const much=Math.min(1,(-IN-1-eye[0])/4);air.draw(set,much,Math.min(1,(MER.x0+6-eye[0])/3));}gl.disable(gl.BLEND);}};}
+   if(room_&&eye[0]<-IN-1){const much=Math.min(1,(-IN-1-eye[0])/4);air.draw(set,much);}gl.disable(gl.BLEND);}};}

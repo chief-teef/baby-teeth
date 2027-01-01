@@ -58,6 +58,7 @@ export const PLACES=[
  ['star pool hallway',STARWAY.x0-4,POOLZ,W,0],
  ['star pool, the picture',STARROOM.x0-1.9,POOLZ-.2,W,-.16],
  ['star pool, in the water',STARPOOL.x+.3,STARPOOL.z,W,-.3],
+ ['star pool, sitting between the ducks, through your own eyes',STARPOOL.x+.5,STARPOOL.z,W,0,'sit'],
  ['star pool, the writing',STARROOM.x0-4,POOLZ-1.7,S,.05],
  ['star pool, close to the screen',STARROOM.x1+1.2,POOLZ-1.1,W,.1],
  ['star pool, looking back out',STARROOM.x1+1,POOLZ-.6,E,0],

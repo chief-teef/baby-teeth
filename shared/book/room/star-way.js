@@ -26,4 +26,4 @@ export function asideStar(x,z){if(!isStar(x,z)||x>ROOM.x0)return [x,z];
   const p=x-POOL.x,q=z-POOL.z,r=Math.hypot(p,q),far=ring(Math.atan2(-q,-p))+POOL.tube+.2;if(r<far){x=POOL.x+(r?p/r:1)*far;z=POOL.z+(r?q/r:0)*far;}z=Math.max(z,Z-ROOM.half+.45);}return [x,z];}
 export function clearStar(x,y,z,m=.2){const w=Math.abs(z-Z);if(y<.22)return false;if(x>-IN-m-.05&&x<-HALF+m+.05)return w<DOOR.half-m&&y<DOOR.h-m;if(x<WAY.x0-m&&x>WAY.x1-m-.05)return w<WAY.half-m&&y<WAY.h-m;
  if(!(x<ROOM.x0-m&&x>ROOM.x1+m&&w<ROOM.half-m&&/* below the stars on their strings */y<3.45))return false;const [u,v]=inRoom(x,z);
- return !(v>2.05&&y<1.9)&&!(y>2.45&&v>.55&&u>5.2&&u<7.2)&&!(y<BOTTLE.h+.1&&Math.hypot(x-BOTTLE.x,z-BOTTLE.z)<BOTTLE.r+.12);}
+ return !(y<.46&&rim(x,z)<.28)&&!(v>2.05&&y<1.9)&&!(y>2.45&&v>.55&&u>5.2&&u<7.2)&&!(y<BOTTLE.h+.1&&Math.hypot(x-BOTTLE.x,z-BOTTLE.z)<BOTTLE.r+.12);}

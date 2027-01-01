@@ -3,6 +3,7 @@
 import {EYE} from './shaders.js';
 import {CHAIRS,TABLE,isDark,taken} from './exit.js';
 import {createCouchSit,curve} from './couch-sit.js';
+import {createStarSit} from './star-sit.js';
 const TAU=Math.PI*2,REACH=1.2;
 // How far the chair slides out and how far it stays out; where the hips are on the seat and the ankles from there (along the way it faces); how far apart the feet are; where they stand before they sit, from the chair's own place.
 const OUT=.36,STAY=.06,HIPS=-.045,SHINS=.375,WIDE=.09,STAND=.15;
@@ -46,7 +47,7 @@ export function createSit(you){let mode='',u=0,seat=-1,side=1,road=null,long=0,f
    return {done,facing:p.facing,way:walks?way_:0,vx:walks?(you.x-x)/dt:0,vz:walks?(you.z-z)/dt:0,sit:p.k?p:null,k:p.k};}};}
 // How much lower the head is once they sit.
 export const LOWER=.335;
-// Every place you can sit down on, as one: the table's chairs and the couch. Whichever you used last answers. nodes: corners Otis goes round it by.
-export function createSeats(you){const table=createSit(you),couch=createCouchSit(you);let now=table;table.nodes=[...Array(12)].map((_,i)=>polar(i*Math.PI/6,1.75));
- return {get mode(){return now.mode;},get wait(){return now.wait;},get nodes(){return now.nodes;},get look(){return now.look;},get watch(){return now.watch;},get couch(){return now===couch;},state:()=>({...table.state(),...now.state()}),near:()=>now.mode?-1:Math.max(table.near(),couch.near()),
-  sit(){now=couch.near()>=0?couch:table;now.sit();},rise(){now.rise();},step:(dt,still)=>now.step(dt,still),clear(){table.clear();couch.clear();}};}
+// Every place you can sit down on, as one: the table's chairs, the couch and the star pool. Whichever you used last answers. nodes: corners Otis goes round it by.
+export function createSeats(you){const table=createSit(you),couch=createCouchSit(you),pool=createStarSit(you);let now=table;table.nodes=[...Array(12)].map((_,i)=>polar(i*Math.PI/6,1.75));
+ return {get mode(){return now.mode;},get wait(){return now.wait;},get nodes(){return now.nodes;},get look(){return now.look;},get watch(){return now.watch;},get couch(){return now===couch;},get wet(){return !!now.wet;},get lower(){return now.lower||LOWER;},state:()=>({...table.state(),...now.state()}),near:()=>now.mode?-1:Math.max(table.near(),couch.near(),pool.near()),
+  sit(){now=couch.near()>=0?couch:pool.near()>=0?pool:table;now.sit();},rise(){now.rise();},step:(dt,still)=>now.step(dt,still),clear(){table.clear();couch.clear();pool.clear();}};}

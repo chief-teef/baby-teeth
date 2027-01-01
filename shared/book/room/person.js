@@ -178,7 +178,7 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
     const o=-a-u*step,e=a+(1-u)*step,g0=under(sx+dx*o*go,sz+dz*o*go);g1=under(sx+dx*e*go,sz+dz*e*go);meet=g1+(g0-g1)*(1-u)*(1-down);lift+=Math.abs(g1-g0)*.05*Math.sin(Math.PI*u)*go;return mix(g0,g1,ease(-.1,1,u));})(),g=mix(real,base,air),c=Math.cos(tip),q=Math.sin(tip),ay=ANKLE,az=-edge;
    return {k,hold:(hold||go<.02)&&air<.3,near:hold||go<.02?1:near*go,next:hold||go<.02?null:[meet,ease(0,1,u)*go*(1-air)],tip,x,g:real,at:[x,g+lift+ay*c+edge*q,z+edge+az*c+ay*q],touch:[x,g+lift,z+edge],out:(i?1:-1)*(.12*idle+.04)};});
   // Sitting: the feet are where they were put (sit.js, in the room), flat on the floor.
-  if(sit)feet.forEach((o,i)=>{const w=sit.feet[i],[fx,fz]=toBody(w.x-you.x,w.z-you.z),m=calm?1:sit.sure;o.tip*=1-m;o.x=mix(o.x,fx,m);o.at=[o.x,mix(o.at[1],base+ANKLE+w.lift,m),mix(o.at[2],fz,m)];o.touch=[o.x,mix(o.touch[1],base+w.lift,m),mix(o.touch[2],fz-.012,m)];o.hold=true;});
+  if(sit)feet.forEach((o,i)=>{const w=sit.feet[i],[fx,fz]=toBody(w.x-you.x,w.z-you.z),m=calm?1:sit.sure;o.tip=mix(o.tip,w.tip||0,m);o.x=mix(o.x,fx,m);o.at=[o.x,mix(o.at[1],base+ANKLE+w.lift,m),mix(o.at[2],fz,m)];o.touch=[o.x,mix(o.touch[1],base+w.lift,m),mix(o.touch[2],fz-.012,m)];o.hold=true;});
   // The hips are as high as the legs allow, a little lower with each landing.
   const wave=2*Math.PI*s.phase,mid=wave+(.5-down)*Math.PI,sway=idle*(1-low_)*.02*(1+.12*Math.sin(t*.7))+go*(1-.5*run)*.022*Math.sin(mid),/* the hip over the standing foot is the high one */roll=idle*(1-low_)*.045-go*mix(.075,.05,run)*Math.sin(mid),twist=go*mix(.15,.2,run)*Math.cos(wave);
   // They sink onto each foot and fly a little between two, in one unbroken curve; with a foot always down (slowly, crouched) they rise over it instead.
@@ -206,7 +206,7 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
    place('fore'+k,mul(rx(-(.5*duck+.2*idle+.5*air+go*(mix(.42,1.2,run)+mix(.42,.36,run)*ahead*much)*(1-.75*duck))),rz(g*(-.03-.1*run-go*mix(.12,.24,run)*ahead))));
    place('hand'+k,mul(rx(-.1+go*mix(.2,.16,run)*w3),rz(g*(-.1))));}
   // Their hands go to their lap: elbows out and back, and everything turned only as far as it needs to be.
-  if(low_)for(const [k,g] of [['L',1],['R',-1]]){const S_=B['arm'+k].at,E=B['fore'+k].at,W=B['hand'+k].at,A1=size(sub(E,S_)),A2=size(sub(W,E)),q=ease(.15,1,low_),goal=[g*LAP[0],top+LAP[1]+.002*breath,LAP[2]],want=W.map((n,j)=>mix(n,goal[j],q)),to=sub(want,S_),l=Math.min((A1+A2)*.995,size(to)),d=to.map(n=>n/size(to)),c=clamp((A1*A1+l*l-A2*A2)/(2*A1*l),-1,1),was=sub(E,S_),out=[g*.75,-.1,-.8];
+  if(low_)for(const [k,g] of [['L',1],['R',-1]]){const S_=B['arm'+k].at,E=B['fore'+k].at,W=B['hand'+k].at,A1=size(sub(E,S_)),A2=size(sub(W,E)),q=ease(.15,1,low_),lap=sit?.lap||LAP,goal=[g*lap[0],top+lap[1]+.002*breath,lap[2]],want=W.map((n,j)=>mix(n,goal[j],q)),to=sub(want,S_),l=Math.min((A1+A2)*.995,size(to)),d=to.map(n=>n/size(to)),c=clamp((A1*A1+l*l-A2*A2)/(2*A1*l),-1,1),was=sub(E,S_),out=[g*.75,-.1,-.8];
    let ax=was.map((n,j)=>mix(n/A1,out[j],q));const dd=ax[0]*d[0]+ax[1]*d[1]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax)||1,sn=Math.sqrt(1-c*c),elbow=add(S_,d.map((n,j)=>(n*c+ax[j]/la*sn)*A1)),wrist=add(S_,d.map(n=>n*l)),fore=mul(aim(sub(W,E),sub(wrist,elbow)),B['fore'+k].m),R_=J['hand'+k],tip=sub(R_,J['fore'+k]),hand=mul(fore,ry(g*TWIST*q)),now=put(hand,tip),flat=[-g*.045,-.03,.21];
    B['arm'+k]={m:mul(aim(was,sub(elbow,S_)),B['arm'+k].m),at:S_};B['fore'+k]={m:mul(fore,ry(g*TWIST*.45*q)),at:elbow};B['hand'+k]={m:mul(aim(now,now.map((n,j)=>mix(n,flat[j],q))),hand),at:wrist};}
   // The arm that smokes: from its lap to the ashtray and to the lips, always bent so that two fingers hold the joint.
@@ -217,7 +217,8 @@ export function createPerson({gl,program,floorAt}){const paint=program(...PERSON
    s.short=Math.max(0,size(to)-l);s.elbow=add(S_,E);part('arm',whole(ARM.upper,frame(E,n)),S_);part('fore',whole(ARM.fore,frame(F,add(n,h[0]))),end('arm','fore'));part('hand',whole(ARM.hand,h),end('fore','hand'));}
   for(const [i,o] of feet.entries()){const {k}=o,hip=add(B.pelvis.at,put(B.pelvis.m,sub(J['thigh'+k],J.pelvis))),to=sub(o.at,hip),l=Math.min(REACH,Math.max(.2,size(to))),d=to.map(n=>n/size(to)),bend=Math.acos(clamp((THIGH*THIGH+l*l-SHIN*SHIN)/(2*THIGH*l),-1,1)),kn=(i?-1:1)*(.1*idle+.03+.3*duck);
    // Knees go forward, a touch outward.
-   let ax=[kn,0,1];const dd=ax[0]*d[0]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax),knee=add(hip,d.map((n,j)=>(n*Math.cos(bend)+ax[j]/la*Math.sin(bend))*THIGH)),ankle=add(hip,d.map(n=>n*l)),T=aim(sub(J['shin'+k],J['thigh'+k]),sub(knee,hip)),H=aim(sub(J['foot'+k],J['shin'+k]),sub(ankle,knee)),yaw=ry(-o.out);
+   // With the legs stretched out on the ground (pole) they go up.
+   let ax=[kn,sit?.pole||0,1];const dd=ax[0]*d[0]+ax[1]*d[1]+ax[2]*d[2];ax=sub(ax,d.map(n=>n*dd));const la=size(ax),knee=add(hip,d.map((n,j)=>(n*Math.cos(bend)+ax[j]/la*Math.sin(bend))*THIGH)),ankle=add(hip,d.map(n=>n*l)),T=aim(sub(J['shin'+k],J['thigh'+k]),sub(knee,hip)),H=aim(sub(J['foot'+k],J['shin'+k]),sub(ankle,knee)),yaw=ry(-o.out);
    B['thigh'+k]={m:mul(T,ry(-o.out*.5)),at:hip};B['shin'+k]={m:mul(H,yaw),at:knee};B['foot'+k]={m:mul(yaw,rx(o.tip)),at:ankle};}
   const Y=ry(phi),world=p=>add([you.x,0,you.z],put(Y,p));
   BONES.forEach((n,i)=>{const {m,at}=B[n],r=mul(Y,m),o=sub(world(at),put(r,J[n]));for(let j=0;j<3;j++){M[i*12+j*4]=r[j*3];M[i*12+j*4+1]=r[j*3+1];M[i*12+j*4+2]=r[j*3+2];M[i*12+j*4+3]=o[j];}});

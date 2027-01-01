@@ -6,6 +6,7 @@ import {ROOM,WAY,POOL,BOTTLE,CANDLES,FLAME,BUNCH,rim as outside,inPool} from './
 import {createKinds,joined} from './kinds.js';
 import {UNITS,SOFT2} from './bake.js';
 import {unpacked} from './mermaid-pool.js';
+import {soak} from './star-sit.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,Z=POOLZ,UNIT=29,IN=WAY.x0,TAU=Math.PI*2,X0=ROOM.x0,X1=ROOM.x1;
 // Seen from the endless room, only what the doorway shows, and the haze of the way there.
 const THROUGH=`float away=0.;if(eye.x>${f(-HALF)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(at.x<${f(-HALF-.001)}&&(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)}))discard;away=fogged(length(g-eye));}`,
@@ -179,7 +180,10 @@ export function createStar({gl,program,fill}){const shell=createKinds({gl,progra
  // The five flames, two triangles each.
  const cards=gl.createVertexArray();gl.bindVertexArray(cards);fill(CANDLES.flatMap((c,i)=>[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]].flatMap(q=>[...q,c.x,c.h+.055,c.z,i])));for(const [i,n,o] of [[0,2,0],[1,4,8]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,24,o);}gl.bindVertexArray(null);
  // The ducks: where, which way they look, and how they sway. The left one looks to the right, the right one to the left. home: where they drift back to.
- const HOME=[[POOL.x+.05,POOL.z+.27,-Math.PI/2+.12],[POOL.x-.06,POOL.z-.27,Math.PI/2-.10]],now={tick:20,ducks:HOME.map(([x,z,yaw],i)=>({x,z,yaw,vx:0,vz:0,way:i*2.4+.5})),drops:Array.from({length:6},()=>[0,0,-99,0]),next:0,last:null};
+ const HOME=[[POOL.x+.05,POOL.z+.27,-Math.PI/2+.12],[POOL.x-.06,POOL.z-.27,Math.PI/2-.10]],now={tick:20,ducks:HOME.map(([x,z,yaw],i)=>({x,z,yaw,vx:0,vz:0,way:i*2.4+.5})),drops:Array.from({length:6},()=>[0,0,-99,0]),next:0,last:null,near:0,sunk:false};
+ // Which place beside them a duck takes: the two sort themselves by which is further to that side, so they never cross over the legs.
+ const LINE=Array.from({length:120},(_,i)=>{const a=i*Math.PI/60,l=POOL.mid+POOL.wave*Math.cos(5*a);return [POOL.x-l*Math.cos(a),POOL.z-l*Math.sin(a)];}),/* how far a duck is from the middle of the tube, measured truly */toLine=(x,z)=>{let d=9;for(const [a,b] of LINE)d=Math.min(d,Math.hypot(a-x,b-z));return d;};
+ const bed=i=>{const [a,b]=soak.now.beds,side=k=>(k.x-b.x)*(a.x-b.x)+(k.z-b.z)*(a.z-b.z),mine=side(now.ducks[i]),other=side(now.ducks[1-i]);return mine>other||mine===other&&!i?0:1;};
  const flatDucks=new Float32Array(8),flatDrops=new Float32Array(24),splash=(x,z,much)=>{now.drops[now.next]=[x,z,now.tick,much];now.next=(now.next+1)%6;};
  const more=u=>{if(u.tick)gl.uniform1f(u.tick,now.tick);if(u.duck)gl.uniform4fv(u.duck,flatDucks);if(u.drops)gl.uniform4fv(u.drops,flatDrops);};
  const pack=()=>{now.ducks.forEach((k,i)=>flatDucks.set([k.x,k.z,k.yaw,k.way],i*4));now.drops.forEach((k,i)=>flatDrops.set(k,i*4));};pack();
@@ -188,14 +192,14 @@ export function createStar({gl,program,fill}){const shell=createKinds({gl,progra
   // Once the crosses' scratches have moved elsewhere (cross.js merge), their place on the chip is free for this room's picture.
   hang(){gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGB8,picture.width,picture.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGB,gl.UNSIGNED_BYTE,picture);picture.close();picture=null;for(const [k,n] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,n);ready=true;},
   // you: where the visitor stands. In calm mode nothing moves by itself, and the ducks lie where they were painted.
-  step(dt,you,still){if(still){now.ducks.forEach((k,i)=>{[k.x,k.z,k.yaw]=HOME[i];k.vx=k.vz=0;});for(const k of now.drops)k[3]=0;now.last=null;pack();return;}
-   now.tick+=dt;const wet=inPool(you.x,you.z);if(!wet)now.last=null;else if(!now.last||Math.hypot(you.x-now.last[0],you.z-now.last[1])>.28){splash(you.x,you.z,now.last?.75:1.15);now.last=[you.x,you.z];}
-   now.ducks.forEach((k,i)=>{const [hx,hz,yaw]=HOME[i],t=now.tick*.21+i*2.6,to=[hx+.10*Math.sin(t),hz+.07*Math.sin(t*1.37+1)];let ax=(to[0]-k.x)*.35,az=(to[1]-k.z)*.35;
-    const push=(x,z,far,much)=>{const p=k.x-x,q=k.z-z,l=Math.hypot(p,q)||.01;if(l<far){ax+=p/l*(far-l)*much;az+=q/l*(far-l)*much;}};if(wet)push(you.x,you.z,.62,9);const o=now.ducks[1-i];push(o.x,o.z,.40,5);
+  step(dt,you,still){if(still){now.ducks.forEach((k,i)=>{[k.x,k.z,k.yaw]=HOME[i];k.vx=k.vz=0;if(soak.now){const b=soak.now.beds[bed(i)];k.x=b.x;k.z=b.z;}});for(const k of now.drops)k[3]=0;now.last=null;pack();return;}
+   now.tick+=dt;const s=soak.now;now.near+=((s?s.k:0)-now.near)*(1-Math.exp(-dt*1.2));/* a big ring as they sink into the water */if(!!s&&s.k>.7!==now.sunk){now.sunk=!now.sunk;splash(s.hips.x,s.hips.z,1.6);}else if(!s)now.sunk=false;const wet=inPool(you.x,you.z);if(!wet)now.last=null;else if(!now.last||Math.hypot(you.x-now.last[0],you.z-now.last[1])>.28){splash(you.x,you.z,now.last?.75:1.15);now.last=[you.x,you.z];}
+   now.ducks.forEach((k,i)=>{const [hx,hz,yaw]=HOME[i],t=now.tick*.21+i*2.6,b=s?.beds[bed(i)],to=[(b?b.x:hx)+(b?.03:.10)*Math.sin(t),(b?b.z:hz)+(b?.03:.07)*Math.sin(t*1.37+1)],pull=b?.8:.35;let ax=(to[0]-k.x)*pull,az=(to[1]-k.z)*pull;
+    const push=(x,z,far,much)=>{const p=k.x-x,q=k.z-z,l=Math.hypot(p,q)||.01;if(l<far){ax+=p/l*(far-l)*much;az+=q/l*(far-l)*much;}};if(s){/* clear of the body and the legs */const p=s.feet.x-s.hips.x,q=s.feet.z-s.hips.z,l=Math.max(0,Math.min(1,((k.x-s.hips.x)*p+(k.z-s.hips.z)*q)/(p*p+q*q||1)));push(s.hips.x+p*l,s.hips.z+q*l,.38,14);}else if(wet)push(you.x,you.z,.62,9);const o=now.ducks[1-i];push(o.x,o.z,.40,5);
     k.vx=(k.vx+ax*dt)*Math.exp(-dt*1.1);k.vz=(k.vz+az*dt)*Math.exp(-dt*1.1);k.x+=k.vx*dt;k.z+=k.vz*dt;
     // Never through the tube: back towards the middle.
-    for(let n=0;n<4;n++){const over=outside(k.x,k.z)+POOL.tube+.17;if(over<=0)break;const p=POOL.x-k.x,q=POOL.z-k.z,l=Math.hypot(p,q)||1;k.x+=p/l*over;k.z+=q/l*over;k.vx*=.5;k.vz*=.5;}
-    k.yaw=yaw+.35*Math.sin(now.tick*.17+i*1.9)+(k.x-hx)*.8;});pack();},
+    for(let n=0;n<4;n++){const over=POOL.tube+.11-toLine(k.x,k.z);if(over<=0)break;const p=POOL.x-k.x,q=POOL.z-k.z,l=Math.hypot(p,q)||1;k.x+=p/l*over;k.z+=q/l*over;k.vx*=.5;k.vz*=.5;}
+    const own=yaw+.35*Math.sin(now.tick*.17+i*1.9)+(k.x-hx)*.8*(1-now.near);/* beside someone they look up at them */const to_=Math.atan2(you.z-k.z,you.x-k.x)+.25*Math.sin(now.tick*.3+i*2);k.yaw=own+Math.atan2(Math.sin(to_-own),Math.cos(to_-own))*now.near;});pack();},
   draw({set,inView}){if(!ready)return;const pool=inView(POOL.x,.2,POOL.z,1.6),seen={0:pool,1:inView(X0-4,4.1,Z,3.6),3:inView(BUNCH.x,BUNCH.y,BUNCH.z,1.2),2:inView(X0-4,ROOM.h/2,Z,5.4),6:pool,8:false},/* the walls only the room has: the screen, the writing, the water */walls={3:inView(X1,ROOM.h/2,Z,3.7),4:inView(X0-4,ROOM.h/2,Z+ROOM.half,4.8),5:pool};
    gl.bindVertexArray(things);goods.draw(set,more,k=>seen[k]);gl.bindVertexArray(room);shell.draw(set,more,k=>walls[k]??true);gl.bindVertexArray(null);},
   // The flames shine over everything behind them, so they come last.

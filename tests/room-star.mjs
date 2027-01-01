@@ -37,6 +37,12 @@ try{room=await openRoom({url,viewport:{width:1200,height:760},calm,args:GPU,getU
  if(calm)assert.deepEqual(seen,{...seen,ticks:0,sway:0,away:0,wet:0,moved:0},'still in calm mode');
  else{assert.ok(seen.ticks>17,'the clock runs');assert.ok(seen.sway>.02&&seen.sway<.5,'the ducks sway: '+seen.sway);assert.ok(seen.away>.1&&seen.far>.3,'a duck drifts away from you: '+JSON.stringify(seen));assert.ok(seen.wet>=3&&!seen.stray,'ripples where you wade: '+JSON.stringify(seen));}
  await clean('in the pool');
+ // Sitting in the middle between the ducks, from every side: in the very middle, feet and ducks clear of the tube and of each other, Otis dry; Space gets you up again, and so does walking.
+ for(let i=0;i<10;i++){const t=await p.evaluate(([P,i])=>{const r=bookRoom.room,y=r.you,a=i*Math.PI/5+.2,far=i%2?1.55:.3;Object.assign(y,{x:P.x+far*Math.cos(a),z:P.z+far*Math.sin(a),yaw:i*.63,pitch:0});B.step(40);const offer=document.querySelector('.room-jump').textContent;let n=0,leap=0,was=[y.x,y.z];
+   const one=()=>{r.walk(1/60);leap=Math.max(leap,Math.hypot(y.x-was[0],y.z-was[1]));was=[y.x,y.z];B.look();};r.jump();while(r.state().sat!=='seated'&&n++<900)one();const sat=r.state().sat;for(let k=0;k<480;k++)one();
+   const off=Math.hypot(y.x-P.x,y.z-P.z),q=r.person(),feet=q.feet.map(f=>B.rim(f.x,f.z)),f=[Math.sin(q.yaw),-Math.cos(q.yaw)],ducks=B.pool.ducks.map(k=>[(k.x-y.x)*f[0]+(k.z-y.z)*f[1],(k.x-y.x)*f[1]-(k.z-y.z)*f[0]]);
+   if(i%2)B.key('keydown','KeyW');else r.jump();n=0;while(r.state().sat&&n++<900)one();B.key('keyup','KeyW');return {offer,sat,off,leap,feet,ducks,up:!r.state().sat};},[POOL,i]);
+  const what='sitting '+i+': '+JSON.stringify(t);assert.match(t.offer,/sit down/i,what);assert.ok(t.sat==='seated'&&t.up&&t.off<.01,what);assert.ok(t.feet.every(d=>d<-POOL.tube-.05),'feet off the tube, '+what);assert.ok(t.ducks.every(d=>d[0]>.15&&Math.abs(d[1])>.25)&&t.ducks[0][1]*t.ducks[1][1]<0,'a duck on either side, '+what);if(!calm)assert.ok(t.leap<.06,'no jumps, '+what);await clean(what);}
  for(const eyes of [false,true]){if(eyes)await p.evaluate(()=>{B.key('keydown','KeyV');B.key('keyup','KeyV');B.step(60);});const how=eyes?' (own eyes)':'';
   // Straight at everything that stands there, from several sides, then all the way round on the spot.
   const deg=(x,z,X,Z)=>Math.atan2(X-x,-(Z-z))*180/Math.PI,spot=(u,v)=>{const q=place(u,v);return [q.x,q.z];},walks=[['the back corner by the candles',...spot(4.6,0),place(7.6,1.9)],['the bottle, from the doorway',...spot(.6,-1.6),BOTTLE],['the bottle, along the back wall',...spot(7.6,.3),BOTTLE],

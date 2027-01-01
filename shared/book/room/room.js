@@ -47,6 +47,8 @@ import {clearCouch} from './couch-rig.js';
 import {createFollow} from './follow.js';
 import {createOtis} from './otis.js';
 import {createWay} from './otis-way.js';
+import {createDip} from './star-otis.js';
+import {soak} from './star-sit.js';
 import {createGlow,lookAt} from './glow.js';
 import {open} from './castle.js';
 import {createSpecks} from './specks.js';
@@ -167,7 +169,7 @@ const GLASS=[MIRROR.low,MIRROR.arch+MIRROR.half].flatMap(y=>[-MIRROR.half,MIRROR
 function reflect(){const box=meet(extent(GLASS),pane),was=pane;if(!box||box[2]-box[0]<.004||box[3]-box[1]<.004)return;const turn=()=>{for(const v of [eye,D,R,U])v[2]=-v[2];};
  part=pane=box;only(box);turn();gl.frontFace(gl.CW);view(false);turn();gl.frontFace(gl.CCW);only(box);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);part=null;pane=was;mirror.glass(set);}
 // Otis, who follows you around. He keeps out of the furniture, the walls and the hole.
-const way=createWay({ground:petFloor,dodge:(x,z)=>isStar(x,z)?asideStar(x,z):isCross(x,z)?asideCross(x,z):dodge(x,z),perch,reach,around,even:x=>!isBounce(x),keep:(x,z,h)=>isBounce(x)?bounce.keep(x,z,h,.3):[x,z],free:(x,z,h=0)=>!(taken.chair&&[taken.chair,taken.out].some(c=>Math.hypot(x-c.x,z-c.z)<.42))&&(h>0&&bounce.going()||open(x,Math.max(petFloor(x,z),isMermaid(x,z)?-.3:-9)+.55+h,z)&&/* he doesn't jump onto the couch or the table */outside(x,z)&&clearCouch(x,.1,z))&&Math.hypot(x-FAIRY.x,z-FAIRY.z)>FAIRY.r+.08&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
+const way=createWay({ground:petFloor,dip:createDip({ground:petFloor,still:()=>still()}),dodge:(x,z)=>isStar(x,z)?asideStar(x,z):isCross(x,z)?asideCross(x,z):dodge(x,z),perch,reach,around,even:x=>!isBounce(x),keep:(x,z,h)=>isBounce(x)?bounce.keep(x,z,h,.3):[x,z],free:(x,z,h=0)=>!(taken.chair&&[taken.chair,taken.out].some(c=>Math.hypot(x-c.x,z-c.z)<.42))&&(h>0&&bounce.going()||open(x,Math.max(petFloor(x,z),isMermaid(x,z)?-.3:-9)+.55+h,z)&&/* he doesn't jump onto the couch or the table */outside(x,z)&&clearCouch(x,.1,z))&&Math.hypot(x-FAIRY.x,z-FAIRY.z)>FAIRY.r+.08&&!(Math.abs(x-DESK.x)<DESK.w/2+.2&&Math.abs(z-DESK.z)<DEEP/2+.2)&&Math.hypot(x-DESK.x-CHAIR.x,z-DESK.z-DEEP/2-CHAIR.out)>CHAIR.r+.16&&Math.hypot((x-PIT.x)/PIT.a,(z-PIT.z)/PIT.b)>1,
  spots(){const {R,z}=paw,front=DESK.z+DEEP/2,back=DESK.z-DEEP/2-.4,left=DESK.x-DESK.w/2-.4,right=Math.max(R+.75,DESK.x+CHAIR.x+CHAIR.r+.35),route=[{x:right,z:front+CHAIR.out},{x:DESK.x+CHAIR.x+.2,z:front+1.3}];
   return {spot:{x:R+.32,z:z-.07,yaw:-Math.PI/2},route,nodes:[...route,{x:R+.7,z:z-.07},{x:R+.45,z:back},{x:left,z:back},{x:left,z:front+.4}]};}}),pet=way.state,otis=createOtis({gl,program,ground:petFloor,afloat});
 function beside(){way.join({x:you.x,z:you.z,yaw:Math.PI/2});pet.thin=1;otis.step(0,pet,null);}
@@ -180,7 +182,7 @@ function cat(dt){const face=rise<1||seated?[cam.x,cam.y,cam.z]:[you.x,1.5+up,you
  otis.step(dt,{...pet,x:pet.x+x,z:pet.z+z},face,still(),{phi:Math.PI*1.5,big:1-soft(Math.min(1,lifted*1.15)),
   left(k,big){const y=TOP+.003+.04*k,h=(y-TOP)/(from.y-TOP),X=tip+(from.x-tip)*h,Z=mid+(from.z-mid)*h,a=paw.R-.085+x,b=paw.z+z;return [a+(X-a)*big+.074*k,y,b+(Z-b)*big];},
   right(k){return [paw.R+.012+x+.066*k,TOP-.02,paw.z+z-.14];}});}
-function otisToo(only=false){const at=otis.state;if(!pet.thin||!inView(at.x,at.y+(pet.rear?.5:.25),at.z,pet.rear?.95:otis.reach))return;const far=Math.hypot(eye[0]-at.x,eye[1]-at.y-.25,eye[2]-at.z);otis.draw({set,time:clock},{thin:part||pet.rear?pet.thin:pet.thin*Math.min(1,Math.max(0,far/.3-1.2)),dots:h/(2*ty*Math.max(.3,far)),shade:only?'only':!part&&!ground_&&Math.abs(at.x)>HALF&&!isBelow(at.x),drawn:pet.rear?1-soft(Math.min(1,Math.max(0,(lifted-.06)/.5))):0,...pet.rear&&onPage()});}
+function otisToo(only=false){const at=otis.state;if(!pet.thin||!inView(at.x,at.y+(pet.rear?.5:.25),at.z,pet.rear?.95:/* sitting, his tail lies round him */pet.sit===1&&!pet.air?.42:otis.reach))return;const far=Math.hypot(eye[0]-at.x,eye[1]-at.y-.25,eye[2]-at.z);otis.draw({set,time:clock},{thin:part||pet.rear?pet.thin:pet.thin*Math.min(1,Math.max(0,far/.3-1.2)),dots:Math.min(/* beside you in the star pool his finest fur would cost the most and hardly show */soak.cat?.wet?519:1e9,h/(2*ty*Math.max(.3,far))),shade:only?'only':!part&&!ground_&&Math.abs(at.x)>HALF&&!isBelow(at.x),drawn:pet.rear?1-soft(Math.min(1,Math.max(0,(lifted-.06)/.5))):0,...pet.rear&&onPage()});}
 // ground_: the ground isn't painted yet, so his shadow comes after it (shadow).
 const shadow=()=>{const x=otis.state.x;if(Math.abs(x)>HALF&&!isBelow(x))otisToo(true);};
 // The person. The mirror shows all of them, also when you look through their eyes or stand so close behind that they fade.

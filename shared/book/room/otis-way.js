@@ -13,8 +13,9 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),turn=a=>Math.atan2(Math.sin(a
 // ground(x,z): how high the ground is; free(x,z,h): can he be there, h above it; keep(x,z,h): the nearest place he can be in the air.
 // dodge(x,z): the nearest place clear of what he goes round; perch(x,z,yaw,way): a place on the stepping stones while you walk on them, or null (mermaid-way.js).
 // reach(x,z): the nearest place he can get to; around(a,b): the way there round everything, or null where he needs none (both mermaid-way.js).
+// dip: takes over while he is in the star pool or leaping in and out of it (star-otis.js).
 // even(x,z): the floor there has steps at most, so his body rises evenly also while he jumps; in the bounce house it moves, and he moves with it.
-export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z],dodge=(x,z)=>[x,z],perch=()=>null,reach=(x,z)=>({x,z}),around=()=>null}){
+export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=(x,z)=>[x,z],dodge=(x,z)=>[x,z],perch=()=>null,reach=(x,z)=>({x,z}),around=()=>null,dip=null}){
  const s={x:0,y:0,z:0,yaw:0,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'};let waits=false,high=0,past=[],trail=[],time=0,long=1,path=null,quiet=0,was=null,side=1,dive=null,ahead=-1,stuck=0,mark=null;
  const swing=(yaw,k)=>{s.yaw=turn(s.yaw+turn(yaw-s.yaw)*k);};
  // The shortest way from a to b by the corners, clear of everything he can't walk through.
@@ -30,13 +31,13 @@ export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=
  // How high he is now, given how high you are (hop: above the floor, below 0 while it gives under you).
  function leap(dt,hop){for(const p of past)p[0]+=dt;past.push([0,hop]);while(past.length>1&&past[1][0]>=LAG)past.shift();return Math.max(0,clamp(past[0][1],hop-APART,hop+APART));}
  function join(you){const p=beside(you);Object.assign(s,{...p,y:ground(p.x,p.z),yaw:you.yaw,speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'follow'});past=[];trail=[];quiet=0;dive=null;was={x:you.x,z:you.z};}
- function home(){Object.assign(s,{speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'});trail=[];was=dive=null;}
+ function home(){dip?.clear();Object.assign(s,{speed:0,way:0,air:0,dip:0,sit:0,thin:0,rear:0,mode:'desk'});trail=[];was=dive=null;}
  // At the desk, his paw on it.
  function there(mode='there'){const {spot}=spots();Object.assign(s,{...spot,y:ground(spot.x,spot.z),speed:0,way:0,air:0,dip:0,sit:0,thin:1,rear:1,mode});trail=[];was=dive=null;time=0;}
  return {state:s,join,home,there,
   up(still=false){there('stand');side=1;quiet=0;if(still)Object.assign(s,{rear:0,mode:'follow'});trail=spots().route.map(p=>({...p}));},
   // Sitting down: he runs back round the desk and rises to it. From very far off he is first seen on the last stretch.
-  back(still=false){s.air=s.dip=high=0;past=[];if(still||s.mode==='desk'){there();return;}if(s.rear){s.mode='rise';time=s.rear*RISE;return;}const {spot,nodes}=spots(),far=Math.hypot(s.x-spot.x,s.z-spot.z);
+  back(still=false){dip?.clear();s.air=s.dip=high=0;past=[];if(still||s.mode==='desk'){there();return;}if(s.rear){s.mode='rise';time=s.rear*RISE;return;}const {spot,nodes}=spots(),far=Math.hypot(s.x-spot.x,s.z-spot.z);
    if(far>LONGEST*1.6||Math.abs(s.y-ground(spot.x,spot.z))>.5){const n=nodes[1]||nodes[0]||spot;Object.assign(s,{x:n.x,z:n.z,y:ground(n.x,n.z),thin:0});}
    path=road({x:s.x,z:s.z},spot,nodes);let l=0;for(let i=1;i<path.length;i++)l+=path[i].l=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);
    while(l>LONGEST){const a=path[0],b=path[1],k=Math.min(1,(l-LONGEST)/b.l);l-=k*b.l;s.thin=0;if(k===1)path.shift();else{path[0]={x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k};b.l*=1-k;break;}}
@@ -62,7 +63,8 @@ export function createWay({spots,even=()=>false,ground=()=>0,free=()=>true,keep=
     s.x=a.x+(b.x-a.x)*k;s.z=a.z+(b.z-a.z)*k;s.y=ground(s.x,s.z);s.way=at-path.gone;path.gone=at;s.speed=dt?s.way/dt:0;if(path.long-at<.3)swing(spots().spot.yaw,1-Math.exp(-dt*12));else face(b.x-a.x,b.z-a.z,dt*1.5);
     if(time===1){s.mode='rise';time=0;s.speed=0;}return s;}
    // The hole, the doors and the spiral take you somewhere else at once: he comes along.
-   if(was&&Math.hypot(you.x-was.x,you.z-was.z)>LEAP){high=Math.max(0,hop);join(you);if(wait){s.x=wait.x;s.z=wait.z;}s.y+=high;s.air=clamp(high/.35);return s;}
+   if(was&&Math.hypot(you.x-was.x,you.z-was.z)>LEAP){dip?.clear();high=Math.max(0,hop);join(you);if(wait){s.x=wait.x;s.z=wait.z;}s.y+=high;s.air=clamp(high/.35);return s;}
+   if(dip){const d=dip.step(dt,s,you);if(d===true){s.thin=Math.min(1,s.thin+dt*2.5);s.speed=0;was={x:you.x,z:you.z};trail=[];past=[];high=quiet=stuck=0;mark=null;return s;}if(d){wait=d;nodes=dip.nodes;}}
    const old=high;high=leap(dt,hop);s.air=clamp(high/.35);s.dip=high?0:clamp(-hop/.6);if(hop)quiet=0;
    s.thin=Math.min(1,s.thin+dt*2.5);const fast=was&&dt?Math.hypot(you.x-was.x,you.z-was.z)/dt:0;was={x:you.x,z:you.z};
    const mine=wait||beside(you),end=trail[trail.length-1]||s;if(!!wait!==waits){waits=!!wait;trail=road({x:s.x,z:s.z},mine,nodes).slice(1).map(p=>({...p}));}

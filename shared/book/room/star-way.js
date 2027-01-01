@@ -20,7 +20,7 @@ export const BOTTLE={...place(7.45,-2.08),r:.26,h:1.12},/* from the back corner 
 export const STARZONES=[[-IN-.4,-HALF+.8,Z-DOOR.half+.3,Z+DOOR.half-.3],[WAY.x1-.45,WAY.x0-.35,Z-WAY.half+.35,Z+WAY.half-.35],[ROOM.x1+.35,ROOM.x0-.35,Z-ROOM.half+.55,Z+ROOM.half-.35]];
 // What your feet slide around.
 export const STARROUND=[{x:BOTTLE.x,z:BOTTLE.z,a:BOTTLE.r+.24,b:BOTTLE.r+.24}];
-// Otis stays dry, beside the rim, and clear of the bottle and the candles.
+// Walking, Otis stays beside the rim (he leaps in: star-otis.js), and clear of the bottle and the candles.
 export function asideStar(x,z){if(!isStar(x,z)||x>ROOM.x0)return [x,z];
  for(let i=0;i<3;i++){{const o=BOTTLE,a=.38,p=(x-o.x)/a,q=(z-o.z)/a,l=Math.hypot(p,q);if(l<1){x=o.x+(l?p/l:1)*a;z=o.z+(l?q/l:0)*a;}}
   const p=x-POOL.x,q=z-POOL.z,r=Math.hypot(p,q),far=ring(Math.atan2(-q,-p))+POOL.tube+.2;if(r<far){x=POOL.x+(r?p/r:1)*far;z=POOL.z+(r?q/r:0)*far;}z=Math.max(z,Z-ROOM.half+.45);}return [x,z];}

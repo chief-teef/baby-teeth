@@ -23,14 +23,14 @@ ARMS.L.e=bend(ARMS.L.s,ARMS.L.w,UPPER,FORE,[1,.15,.25]);
 const LEGS=(()=>{const hipR=[.045,.455,-.045],hipL=[.045,.597,-.045],ground=(x,z,r)=>cushion(x,z)+r,leg=(h,kx,kz,ky,ax,az,ay)=>{const k=add(h,unit(sub([kx,ky,kz],h)),THIGH),a=add(k,unit(sub([ax,ay,az],k)),SHIN);return {h,k,a};};return {R:leg(hipR,.355,.155,ground(.355,.155,.030),.70,-.01,ground(.68,-.01,.024)),L:leg(hipL,.290,.235,ground(.29,.235,.092),.610,.085,ground(.60,.08,.078))};})();
 // ---- Her head, in centimetres from the chin: ONE smooth oval, its width and depth slow curves of the height, so nothing can bulge. Only the nose is a shape of its own; lids, lips and chin are low soft swells on it.
 const HY=10.6,skull=q=>egg(q,[0,13.5,-1.2],[6.95,8.1,8.7]);
-const mass=q=>{const y=q[1]-.30*max(0,.3-q[2])*step(9,1,q[1]),wide=mix(6.12,7.02,step(8.5,15.5,y))*(1+.045*exp(-(((y-4.2)/2.6)**2))),deep=q[2]>-1?mix(8.6,11.6,step(7.2,.4,y)):8.9;return egg([q[0]/wide*7,(y-HY)/(y>HY?11:HY)*HY,(q[2]+1)/deep*8.6],[0,0,0],[7,HY,8.6])*.88;};
-const slit=x=>4.40-.06*exp(-((x/.42)**2))+.05*exp(-(((abs(x)-.9)/.55)**2))+.20*step(.9,2.3,abs(x));
+const mass=q=>{const y=q[1]-.30*max(0,.3-q[2])*step(9,1,q[1]),wide=mix(mix(6.05,6.72,step(1.5,9,y)),7.25,step(9,15,y)),deep=q[2]>-1?mix(8.6,11.2,step(7.2,.8,y)):8.9,v=y>HY?((y-HY)/10.5)**1.3:(y-HY)/10.1;return egg([q[0]/wide*7,v*HY,(q[2]+1)/deep*8.6],[0,0,0],[7,HY,8.6])*.86;};
+const slit=x=>4.40-.06*exp(-((x/.42)**2))+.05*exp(-(((abs(x)-.9)/.55)**2))+.34*step(.8,2.3,abs(x));
 const swell=(x,y,cx,cy,sx,sy)=>exp(-(((x-cx)/sx)**2)-((y-cy)/sy)**2);
 function face(q){const x=abs(q[0]),y=q[1],m=[x,y,q[2]],w=step(0,3,q[2]);let d=mass(q);
- if(w>0){const mouth=step(2.35,1.2,x);d+=w*(.46*swell(x,y,2.35,11.35,1.5,1.05)-.40*swell(x,y,3.02,10.85,1.45,.80)-.10*swell(x,y,2.9,12.9,2.0,.8)-.10*swell(x,y,3.9,8.2,2.0,1.7)-.50*swell(x,y,0,1.8,1.8,1.3)
-  -mouth*(.17*swell(0,y,0,4.95,1,.52)+.25*swell(0,y,0,3.78,1,.60)-.10*swell(0,y,0,slit(q[0]),1,.22))+.05*swell(x,y,0,5.95,.32,.5));
+ if(w>0){const mouth=step(2.35,1.2,x);d+=w*(.46*swell(x,y,2.35,11.35,1.5,1.05)-.40*swell(x,y,3.15,10.85,1.45,.80)-.10*swell(x,y,2.9,12.9,2.0,.8)-.10*swell(x,y,3.9,8.2,2.0,1.7)-.50*swell(x,y,0,1.8,1.8,1.3)
+  -mouth*(.17*swell(0,y,0,4.95,1,.52)+.20*swell(0,y,0,3.92,1,.55)-.10*swell(0,y,0,slit(q[0]),1,.22))+.05*swell(x,y,0,5.95,.32,.5));
   // A soft nose, low at the bridge, round at the tip.
-  let n=cone(q,[0,12.2,6.75],[0,9.0,8.05],.50,.74);n=smin(n,egg(q,[0,7.95,8.52],[.98,.86,.96]),.9);n=smin(n,egg(m,[1.00,7.62,7.72],[.54,.62,.86]),.85);d=smin(d,n,1.7);d=smax(d,-egg(m,[.56,6.95,8.15],[.30,.27,.52]),.20);}
+  let n=cone(q,[0,12.2,6.70],[0,9.2,7.75],.46,.62);n=smin(n,egg(q,[0,8.15,8.25],[.84,.76,.90]),.9);n=smin(n,egg(m,[.90,7.82,7.60],[.46,.54,.78]),.85);d=smin(d,n,1.7);d=smax(d,-egg(m,[.48,7.22,7.95],[.26,.22,.46]),.20);}
  return d;}
 // ---- Her body under the cloth: half width, half depth, middle, by h.
 const TORSO=stack([[-.14,.132,.092,-.012],[-.07,.152,.106,-.014],[0,.153,.107,-.012],[.06,.136,.098,-.008],[.13,.115,.086,-.002],[.20,.118,.086,.001],[.28,.130,.090,0],[.36,.142,.088,-.006],[TALL-.07,.140,.078,-.010],[TALL-.035,.110,.064,-.012],[TALL-.012,.072,.054,-.012],[TALL+.008,.053,.048,-.012],[TALL+.03,.045,.043,-.010]]);

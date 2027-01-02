@@ -17,4 +17,4 @@ export const ofHead=p=>{const d=p.map((n,i)=>n-HEAD.O[i]);return [HEAD.L,HEAD.U,
 export const PALM=[-6,5,0];
 export const KIND={skin:0,face:1,hair:2,tee:3,rib:4,jeans:5,sock:6,steel:7,cord:8,pendant:9};
 // The face art is laid round her head: across, 0 in the middle, `wide` to either side; up from the chin, from `low` to `top`. The eyes are drawn in the shader.
-export const FACE={wide:13,low:-3,top:19},EYES={u:3.02,y:10.85,size:.96};
+export const FACE={wide:13,low:-3,top:19},EYES={u:3.15,y:10.85,size:1.14};

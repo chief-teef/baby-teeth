@@ -17,10 +17,10 @@ ${SOFT2}
 float thin(float d,float wide){float aa=fwidth(d)+1e-6;return (1.-smoothstep(wide-aa*.5,wide+aa,abs(d)))*min(1.,wide/aa*1.6);}
 void main(){float far=length(at-eye),away=fogged(far);
  vec3 n=normalize(nor),e=normalize(eye-at),base=vec3(.5),shadow=vec3(.42,.2,.44),extra=vec3(0);float gloss=0.,hard=40.,line=0.,wrap=1.,sheen=0.,shade_=tone.x;vec2 tx=q/6.,dx=dFdx(tx),dy=dFdy(tx);
- if(kind<=${K.face}){vec3 plain=vec3(.935,.755,.690);base=plain;gloss=.10;hard=20.;shadow=vec3(.88,.74,.78);sheen=.22;
+ if(kind<=${K.face}){vec3 plain=vec3(.935,.755,.690);base=plain;gloss=.10;hard=20.;shadow=vec3(.96,.86,.87);sheen=.22;
   if(kind==${K.face}){vec2 g=vec2(tx.x*${f(FACE.wide*2)}-${f(FACE.wide)},${f(FACE.top)}-tx.y*${f(FACE.top-FACE.low)});vec3 c=textureGrad(faceT,tx,dx,dy).rgb;base=mix(plain,(c*c*.55+c*.45)*vec3(1.007,1.052,1.069),smoothstep(${f(FACE.wide)},${f(FACE.wide-1.4)},abs(g.x))*smoothstep(${f(FACE.low)},${f(FACE.low+1.5)},g.y));
    // Her eyes: large, grey-green with a dark rim, long dark lashes above and below.
-   float s=g.x<0.?-1.:1.;vec2 m=vec2(g.x*s-${f(EYES.u)},g.y-${f(EYES.y)})/${f(EYES.size)};if(abs(m.x)<2.3&&abs(m.y)<1.7){float aa=max(length(dx),length(dy))*${f(22/EYES.size)};m.y-=.05*m.x;float k=max(0.,1.-m.x*m.x/2.56),lo=-.62*k*(1.15-.15*k)+.02,hi=mix(.58*k*(1.35-.35*k)+.03,lo+.03,mood.x),in_=smoothstep(-aa,aa,min(hi-m.y,m.y-lo));
+   float s=g.x<0.?-1.:1.;vec2 m=vec2(g.x*s-${f(EYES.u)},g.y-${f(EYES.y)})/${f(EYES.size)};if(abs(m.x)<2.3&&abs(m.y)<1.7){float aa=max(length(dx),length(dy))*${f(22/EYES.size)};m.y-=.05*m.x;float k=max(0.,1.-m.x*m.x/2.56),lo=-.62*k*(1.15-.15*k)+.02,hi=mix(.51*k*(1.35-.35*k)+.03,lo+.03,mood.x),in_=smoothstep(-aa,aa,min(hi-m.y,m.y-lo));
     vec2 i=vec2(m.x*s-mood.z*.50,m.y-.06-mood.w*.28);float d=length(i),a=atan(i.y,i.x);vec3 ball=mix(vec3(.86,.76,.76),vec3(.96,.945,.94),smoothstep(1.6,.7,abs(m.x)));
     vec3 iris=mix(vec3(.60,.70,.63),vec3(.33,.43,.42),smoothstep(.25,.66,d));iris=mix(iris,vec3(.62,.56,.38),smoothstep(.46,.28,d)*.55);iris*=.84+.22*sin(a*17.+sin(a*7.)*2.);iris=mix(iris,vec3(.09,.12,.14),smoothstep(.56,.70,d));iris*=mix(1.18,.72,smoothstep(-.5,.5,i.y));
     ball=mix(ball,iris,smoothstep(.70+aa,.70-aa,d));ball=mix(ball,vec3(.015,.010,.016),smoothstep(.31+aa,.31-aa,d));ball*=mix(.55,1.,smoothstep(-.02,.34,hi-m.y));ball=mix(ball,vec3(1),max(smoothstep(.15+aa,.15-aa,length(i-vec2(.24,.26))),.6*smoothstep(.07+aa,.07-aa,length(i+vec2(.24,.26)))));

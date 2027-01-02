@@ -1,21 +1,23 @@
 // How Raia on the flower bed is painted, in the same ink and airbrush as Darren (darren-paint.js) and the DJ, and her ink outline. Shapes: scripts/room/raia.mjs, face art: raia-paint.mjs.
-// mood: x eyelids closed 0-1, y stir (how much loose hair moves, 0 when still), z eyes to her left 1 or right -1, w eyes up 1 or down -1 (her lids follow). feed: how far the pictures on her phone have moved, and how bright its screen is.
+// mood: x eyelids closed 0-1, y stir (how much loose hair moves, 0 when still), z eyes to her left 1 or right -1, w eyes up 1 or down -1 (her lids follow). feed: how far the pictures on her phone have moved, how bright its screen is, how far her lips are pursed, the light in her pen's end. lamp: where her phone is in the room.
 // Hair and fur (STRANDS) are flat strips cut into strands here: q.x is which pattern (whole part) and the way across, q.y down the strand, tone.y how thin it is, nor the way it runs.
-import {BONES,KIND,FACE,EYES,HEAD,PHONE,inRoom,toHead} from './raia-rig.js';
+import {BONES,KIND,FACE,EYES,HEAD,toHead} from './raia-rig.js';
 import {SOFT2} from './bake.js';
 // A direction of hers, and a place, in the room.
 const dir=([x,y,z])=>`vec3(${[-z,y,x].map(n=>n.toFixed(4))})`,spot=p=>`vec3(${p.map(n=>n.toFixed(4))})`,MID=toHead([0,11,-1]);
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 export const RAIASHADER=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec2 a;layout(location=5) in vec4 more;
-uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}],mood;const float ink=0.;out vec3 at,nor,rest;out vec2 q,tone;flat out int kind;
+uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}],mood,feed;const float ink=0.;out vec3 at,nor,rest;out vec2 q,tone;flat out int kind;
 void main(){vec3 p=v*(32767./16000.);kind=int(more.x*255.+.5);q=a*(32767./4000.);rest=p;tone=vec2(more.z,more.w*1.25);
  // Loose ends stir in the breeze.
  p+=more.y*mood.y*vec3(.0060,.0015,.0050)*sin(time*vec3(1.3,1.7,1.1)+p.zxx*23.+p.y*9.);
+ // Her lips close round the pen, and when she breathes out.
+ if(kind==${K.face}&&feed.z>0.){vec3 m=p-${spot(toHead([0,4.45,7]))};float k=feed.z*exp(-dot(m,m)*7500.);p+=k*(${spot(HEAD.F.map(n=>n*.0026))}-${spot(HEAD.L)}*dot(m,${spot(HEAD.L)})*.30);}
  vec4 x=vec4(0),y=vec4(0),z=vec4(0);for(int i=0;i<2;i++){int k=int(b[i])*3;x+=bones[k]*w[i];y+=bones[k+1]*w[i];z+=bones[k+2]*w[i];}
  vec4 h=vec4(p,1);at=vec3(dot(x,h),dot(y,h),dot(z,h));nor=normalize(vec3(dot(x.xyz,n.xyz),dot(y.xyz,n.xyz),dot(z.xyz,n.xyz)));vec3 r=at-eye;float far=length(r);
  if(ink>0.){float fat=clamp(far*tanF.y/size.y*2.5,.0008,.02)*(.62+.62*sin(p.x*61.+p.y*47.+sin(p.y*31.+p.z*53.)*2.)*sin(p.y*23.+p.z*37.)+.28);if(kind>=${K.steel})fat=min(fat,kind==${K.steel}?.00012:.0005);at+=nor*fat;r=at-eye;}
  float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.08,d);if(ink>0.&&(kind==${K.hair}||kind==${K.fur}||kind==${K.screen}))gl_Position=vec4(2,2,2,1);}`,
-`in vec3 at,nor,rest;in vec2 q,tone;flat in int kind;out vec4 o;uniform sampler2D faceT;uniform vec4 mood;uniform vec2 feed;const bool STRANDS=false;
+`in vec3 at,nor,rest;in vec2 q,tone;flat in int kind;out vec4 o;uniform sampler2D faceT;uniform vec4 mood,feed;uniform vec3 lamp;const bool STRANDS=false;
 ${SOFT2}
 float thin(float d,float wide){float aa=fwidth(d)+1e-6;return (1.-smoothstep(wide-aa*.5,wide+aa,abs(d)))*min(1.,wide/aa*1.6);}
 void main(){float far=length(at-eye),away=fogged(far);
@@ -65,6 +67,18 @@ void main(){float far=length(at-eye),away=fogged(far);
   if(t>1.&&t<5.&&abs(m.x)<3.15){vec2 p=vec2(m.x,t-3.);c=mix(.25+.65*h,.2+.7*h.yzx,smoothstep(-2.,2.,p.y+sin(p.x*1.3+h.x*6.)));c=mix(c,.35+.65*h.zxy,smoothstep(.06,-.06,length(p-vec2(h.y*2.-1.,h.z-.5))-.7-.5*h.x));}
   c=mix(c,vec3(.55),step(abs(t-5.4),.07)*step(-2.9,m.x)*step(m.x,1.5*h.y)+step(abs(t-5.8),.07)*step(-2.9,m.x)*step(m.x,-1.+2.*h.z));c*=1.-smoothstep(.02,-.02,length(max(abs(m-vec2(0,6.35))-vec2(.62,.0),0.))-.17);
   o=vec4(mix(c*feed.y,gloom(away),away),1);return;}
+ else if(kind==${K.pen}){// Her pen: clear and ice-blue stones of many sizes, a steel-blue ring, golden oil in a clear tank with a gold ring, a steel-blue collar, a clear pinkish mouthpiece.
+  float s=q.y+5.3,aa=fwidth(s)+1e-4,g=q.x,front=abs(dot(n,e)),edge=1.-front;vec3 r=reflect(-e,n);float band=smoothstep(.2,.8,r.y*.5+.5+.2*sin(r.x*6.+r.z*4.));gloss=.9;hard=55.;shadow=vec3(.62,.60,.74);
+  if(s<6.98){vec2 u=vec2(g*1.9099,s/.30),c0=floor(u),who=vec2(0),off=vec2(0);float best=9.;
+   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 c=c0+vec2(i,j),w=vec2(mod(c.x,12.),c.y),h=fract(sin(vec2(dot(w,vec2(12.9,78.2)),dot(w,vec2(39.3,11.1))))*437.5),o=u-c-.5-(h-.5)*.50;float d=length(o)/(.40+.30*h.x);if(d<best){best=d;who=h;off=o;}}
+   float facet=floor(atan(off.y,off.x)*.95493+who.y*6.),f1=fract(sin(facet*3.7+who.x*91.+floor(dot(e,vec3(9.,7.,8.)))*1.3)*437.5);vec3 gem=mix(vec3(.80,.90,.95),vec3(.30,.68,.84),smoothstep(.35,.9,who.y))*mix(.42,1.25,best<.45?.55+.45*who.x:f1);
+   gem=mix(gem,vec3(.16,.30,.40),smoothstep(.82,1.08,best))+1.1*smoothstep(.93,1.,f1)*step(best,.9);base=mix(gem,vec3(.60,.78,.86)*mix(.8,1.15,band),smoothstep(.25,.9,fwidth(u.y)));if(s<.10)base=vec3(.30,.50,.62)*mix(.6,1.3,band);
+   extra=vec3(.25,.75,1.)*feed.w*smoothstep(.55,.0,s)*1.3;}
+  else if(s<7.53||(s>8.72&&s<9.17))base=mix(vec3(.24,.42,.52),vec3(.72,.88,.95),band);
+  else if(s<7.86)base=mix(vec3(.50,.34,.09),vec3(1.,.84,.42),band);
+  else if(s<8.72){base=mix(vec3(.90,.60,.16),vec3(.98,.90,.80),smoothstep(8.30-aa,8.30+aa,s+.04*sin(g*2.)));base=mix(base,vec3(.42,.36,.36),.55*smoothstep(.93,.985,front));base=mix(base,base*.62+.1,smoothstep(.55,.95,edge));}
+  else{base=mix(vec3(.97,.84,.87),vec3(.78,.60,.68),smoothstep(.3,.9,edge));base=mix(base,vec3(.66,.52,.60),.5*smoothstep(.95,.99,front));base=mix(base,vec3(1),.5*band*smoothstep(.2,.6,edge));}
+  line=.55*thin(min(min(abs(s-6.98),abs(s-7.53)),min(abs(s-7.86),min(abs(s-8.72),abs(s-9.17)))),.020);}
  else{vec3 r=reflect(-e,n);float up=r.y*.5+.5;base=mix(vec3(.30,.30,.36),vec3(.90,.91,.95),smoothstep(.25,.75,up+.15*sin(r.x*7.)));gloss=1.;hard=50.;shadow=vec3(.6,.55,.66);}
  // The endless room's light on a body, as in dj.js.
  float face_=max(0.,dot(n,e)),s=dot(n,SUN);/* Her face stays soft and clear down to the edge of the chin; the shadow belongs under the jaw. */shade_=mix(shade_,1.,.65*lift);s=mix(s,max(s,.10+.35*face_),.75*lift);vec3 r=reflect(-e,n);float sun=smoothstep(-.18*wrap,.62,s)*mix(.35,1.,shade_)*wind(at.xz).y,dim=smoothstep(.12,.85,shade_);vec3 hollow=mix(shadow,vec3(1),dim);
@@ -73,7 +87,7 @@ void main(){float far=length(at-eye),away=fogged(far);
  if(kind>=${K.hoodie}&&kind<=${K.shorts}){float lit=smoothstep(-.25,.75,s)*mix(.45,1.,sun);c*=mix(vec3(.95,.86,1.1),vec3(1.42,1.22,1.3),lit)*mix(.5,1.,dim);}
  c+=sheen*rim*vec3(.3,.26,.34)*(.35+.65*max(0.,s+.4))*(base+.15)*shade_*1.6+extra;
  // The phone lights her face a little.
- if(kind<=${K.face}){vec3 to=${spot(inRoom(PHONE.c))}-at;float l=length(to);c+=base*vec3(.34,.44,.66)*feed.y*max(0.,dot(n,to/l))*smoothstep(.55,.12,l)*.42;}
+ if(kind<=${K.face}){vec3 to=lamp-at;float l=length(to);c+=base*vec3(.34,.44,.66)*feed.y*max(0.,dot(n,to/l))*smoothstep(.55,.12,l)*.42;}
  c=mix(c,vec3(.035,.012,.04),line*.9);c=mix(c,grade(c),.8);
  o=vec4(grain(mix(c,gloom(away),away),mix(.035,.085,smoothstep(0.,.6,dot(c,vec3(.33))))),1);}`];
 export const STRANDED=[RAIASHADER[0],RAIASHADER[1].replace('STRANDS=false','STRANDS=true')];

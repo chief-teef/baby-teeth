@@ -27,6 +27,8 @@ const V3={add:(a,b,k=1)=>a.map((n,i)=>n+b[i]*k),dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a
 export const bend=(s,w,a,b,pole)=>{const {add,dot,unit}=V3,d=add(w,s,-1),l=Math.min(Math.hypot(...d),a+b-.002),u=unit(d),x=(a*a-b*b+l*l)/(2*l),y=Math.sqrt(Math.max(0,a*a-x*x)),n=unit(add(pole,u,-dot(pole,u)));return add(add(s,u,x),n,y);};
 // Her left arm as modelled, holding the phone: shoulder, elbow, wrist, and her hand: d where it points, n where the palm faces, s the thumb's side.
 export const ARM=(()=>{const {add,dot,unit}=V3,s=[-.34564,.72754,-.004],w=onPhone([-.041,-.046,-.0215]),d=unit(add(PHONE.y.map(n=>n*.81),PHONE.x,.58)),n=unit(add(PHONE.n,d,-dot(PHONE.n,d))),t=add(PHONE.y.map(n=>n*.58),PHONE.x,-.81),q=add(t,d,-dot(t,d));return {s,w,d,n,t:unit(add(q,n,-dot(q,n))),e:bend(s,w,UPPER,FORE,[.42,-1,-.12])};})();
+// Her weed pen where it lies on the bed in front of her: c its middle, t towards its mouthpiece, n up from the bed; long: how long it is.
+export const PEN=(()=>{const {add,dot,unit}=V3,t=unit([-1,-.0875,0]),n=[0,1,.215];return {c:[-.22,.4405,.37],t,n:unit(add(n,t,-dot(n,t))),long:.106};})();
 export const KIND={skin:0,face:1,hair:2,hoodie:3,rib:4,shorts:5,tights:6,steel:7,cord:8,sole:9,fur:10,phone:11,screen:12,pen:13};
 // The face art is laid round her head: across, 0 in the middle, `wide` to either side; up from the chin, from `low` to `top`. The eyes are drawn in the shader.
 export const FACE={wide:13,low:-3,top:19},EYES={u:3.15,y:10.85,size:1.14};

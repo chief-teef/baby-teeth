@@ -28,7 +28,7 @@ function visible({x,y,z,yaw,pitch},wide){const a=Math.cos(yaw),b=Math.sin(yaw),p
 const roomOf=n=>Object.keys(OWN).find(r=>OWN[r].includes(n.toLowerCase()));
 // Goes to a place and counts a few frames. Of each count the highest frame is kept, so what happens only now and then is seen too.
 function install(){const R=bookRoom.room,gl=document.querySelector('.room-view').getContext('webgl2'),{x:X0,z:Z0,yaw:Y0,pitch:P0}=R.you;let t=100;window.GLQUIET=true;R.hold(true);
- window.MEASURE=at=>{UP(R);const [x,z,yaw,pitch=0,sit]=at||[X0,Z0,Y0,P0];R.use(0);R.shine(true);Object.assign(R.you,{x,z,yaw,pitch,vx:0,vz:0});Object.assign(R.otis,{x:x+.7*Math.cos(yaw),z:z+.7*Math.sin(yaw)});const most={},by={};for(let i=0;i<70;i++)R.walk(1/60);if(sit)SIT(R);for(let i=0;i<4;i++)R.draw(t+=.016);
+ window.MEASURE=at=>{UP(R);const [x,z,yaw,pitch=0,sit]=at||[X0,Z0,Y0,P0];R.use(0);R.shine(true);Object.assign(R.you,{x,z,yaw,pitch,vx:0,vz:0});Object.assign(R.otis,{x:x+.7*Math.cos(yaw),z:z+.7*Math.sin(yaw)});const most={},by={};for(let i=0;i<70;i++)R.walk(1/60);if(sit)SIT(R,sit);for(let i=0;i<4;i++)R.draw(t+=.016);
   GLQUIET=false;for(let i=0;i<6;i++){GLZERO();window.GLEACH={};R.walk(1/60);R.draw(t+=.016);const c={...GLCOUNT};c.bytes+=c.texBytes;for(const k in c)most[k]=Math.max(most[k]||0,c[k]);for(const [id,[d,n]] of Object.entries(GLEACH)){const e=by[id]||=[0,0];e[0]=Math.max(e[0],d);e[1]=Math.max(e[1],n);}}window.GLEACH=null;GLQUIET=true;
   return {most,by,cam:{...R.cam},wide:gl.canvas.width/gl.canvas.height};};
  window.KEPT=()=>({live:{...GLLIVE},mem:{...GLMEM},made:GLCOMPILED});const e=gl.getExtension('WEBGL_debug_renderer_info');return gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER);}

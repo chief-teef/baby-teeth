@@ -3,7 +3,7 @@ import {RAIA,BONES,HEAD,PALM,PHONE,THUMB,onPhone,toHead,ofHer} from './raia-rig.
 import {RAIASHADER,STRANDED,INKED} from './raia-paint.js';
 import {mold} from './person.js';
 import {UNITS,samplers} from './bake.js';
-const UNIT=27,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const UNIT=7,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // A turn of `a` about a direction.
 const about=([x,y,z],a)=>{const c=Math.cos(a),s=Math.sin(a),t=1-c;return [t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c];},mul=(a,b)=>a.map((_,i)=>{const r=(i/3|0)*3,c=i%3;return a[r]*b[c]+a[r+1]*b[c+3]+a[r+2]*b[c+6];});
 const EYESAT=toHead([0,10.85,7]),PIVOT=toHead(PALM),KNUCKLE=onPhone(THUMB[1]),LOOK=(()=>{const d=PHONE.c.map((n,i)=>n-EYESAT[i]),l=Math.hypot(...d);return [Math.asin(dot(d,HEAD.L)/l),Math.asin(dot(d,HEAD.U)/l)];})(),soft=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};

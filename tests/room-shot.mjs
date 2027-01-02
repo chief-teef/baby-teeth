@@ -18,7 +18,7 @@ let room=null,bad=0;const made=[],pics=[];
 try{room=await openRoom({url:s.url,ws:s.ws,viewport:{width:w,height:h},args:BROWSER.args});const p=room.page;await p.evaluate(SEAT);
  await p.evaluate(()=>{const R=bookRoom.room,{x,z,yaw,pitch}=R.you;let t=100;R.hold(true);for(const e of document.querySelectorAll('.room-hint'))e.hidden=true;
   window.SHOT=(at,steps,sit,js)=>{UP(R);const [X,Z,yaw2,pitch2=0,sits]=at||[x,z,yaw,pitch];R.use(0);R.shine(true);Object.assign(R.you,{x:X,z:Z,yaw:yaw2,pitch:pitch2,vx:0,vz:0});Object.assign(R.otis,{x:X+.7*Math.cos(yaw2),z:Z+.7*Math.sin(yaw2)});
-   for(let i=0;i<steps;i++){R.walk(1/60);t+=1/60;}if(sit||sits)SIT(R);if(js)new Function('R',js)(R);for(let i=0;i<4;i++)R.draw(t+=.016);};});
+   for(let i=0;i<steps;i++){R.walk(1/60);t+=1/60;}if(sit||sits)SIT(R,sit===true?"sit":sits);if(js)new Function('R',js)(R);for(let i=0;i<4;i++)R.draw(t+=.016);};});
  for(const [i,[n,...at]] of shots.entries()){await p.evaluate(a=>SHOT(...a),[at[0]===null?null:at,steps,sit,js]);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const pic=await p.screenshot({type:'jpeg',quality:82});if(flag('--sheet'))pics.push([n,pic]);else{fs.writeFileSync(file(n,i),pic);made.push(file(n,i));}}
  if(room.errors.length){bad=1;console.error('The page had errors: '+room.errors.slice(0,3).join(' | '));}

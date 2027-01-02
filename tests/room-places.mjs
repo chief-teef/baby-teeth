@@ -8,7 +8,7 @@ import {WAY as CROSSWAY,ROOM as CROSSROOM,SPOT} from '../shared/book/room/cross-
 import {WAY as STARWAY,ROOM as STARROOM,POOL as STARPOOL} from '../shared/book/room/star-way.js';
 import {COUCH} from '../shared/book/room/couch-rig.js';import {PLUSH} from '../shared/book/room/plush-rig.js';import {BUNNY} from '../shared/book/room/bunny.js';import {LAND} from '../shared/book/room/below.js';import {MIDDLE} from '../shared/book/room/bounce.js';
 export const N=0,E=Math.PI/2,S=Math.PI,W=-Math.PI/2,Z=DOOR.z;
-// name, where the person stands (x, z), where they look (yaw, pitch), 'sit' to sit down there first. Add a line for every new room or big thing. The camera is 2.7 m behind them.
+// name, where the person stands (x, z), where they look (yaw, pitch), 'sit' to sit down there first, 'eyes' to look through your own eyes. Add a line for every new room or big thing. The camera is 2.7 m behind them.
 export const PLACES=[
  ['desk, just stood up',null],
  ['desk and mirror from the lawn',0,9,N,-.05],
@@ -63,15 +63,16 @@ export const PLACES=[
  ['star pool, looking back out',STARROOM.x1+1,POOLZ-.6,E,0],
  ['door frame, close',HALF-1.6,BATHZ+.6,E+.35,.15],
  ['fairy statue, close',-1.9,2.7,N-.3,.15],
+ ['Raia on the flower bed, through your own eyes',PLUSH.x-2.05,PLUSH.z-.4,E,-.42,'eyes'],
  ['velvet flower bed, close',PLUSH.x-2.2,PLUSH.z-.4,E,-.25],
  // Last: getting up you still face this way, so at the next place the camera would see your front, from nearer by, and count more.
  ['star pool, sitting between the ducks, through your own eyes',STARPOOL.x+.5,STARPOOL.z,W,0,'sit']];
 // In the page, before each place: gets up when still sitting. SIT: from where you stand, sits down there and looks through your own eyes.
-export const SEAT=`window.UP=R=>{if(R.state().sat!=='seated')return;if(R.state().eyes)R.look();R.rise();for(let i=0;i<600&&R.state().sat;i++)R.walk(1/60);};window.SIT=R=>{R.jump();for(let i=0;i<600&&R.state().sat!=='seated';i++)R.walk(1/60);if(R.state().sat!=='seated')throw Error('could not sit down');R.look();for(let i=0;i<60;i++)R.walk(1/60);};`;
+export const SEAT=`window.UP=R=>{if(R.state().sat!=='seated'){if(R.state().eyes)R.look();return;}if(R.state().eyes)R.look();R.rise();for(let i=0;i<600&&R.state().sat;i++)R.walk(1/60);};window.SIT=(R,how)=>{if(how==='eyes'){if(!R.state().eyes)R.look();for(let i=0;i<60;i++)R.walk(1/60);return;}R.jump();for(let i=0;i<600&&R.state().sat!=='seated';i++)R.walk(1/60);if(R.state().sat!=='seated')throw Error('could not sit down');R.look();for(let i=0;i<60;i++)R.walk(1/60);};`;
 // Doorways between two rooms, other than those to the endless room: the two rooms, and the corners of the opening.
 export const BETWEEN=[['bubble','dark',[-.1,EXIT.h+.2].flatMap(y=>[-1,1].map(s=>[EXIT.x+s*(EXIT.half+.2),y,END]))]];
 // The room (its id in rooms.js) each file with a painter in it belongs to. Its painters may only work while that room can be seen. A new room's files go here too.
-export const OWN={open:['fairy','fairy-parts','plush','grass','frames','casing','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],bedroom:['bed'],crosses:['cross','cross-her','cross-way'],starpool:['star','star-way'],mermaid:['mermaid','mermaid-pool','mermaid-air','mermaid-flies'],hill:['below']};
+export const OWN={open:['fairy','fairy-parts','plush','raia','raia-paint','grass','frames','casing','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],bedroom:['bed'],crosses:['cross','cross-her','cross-way'],starpool:['star','star-way'],mermaid:['mermaid','mermaid-pool','mermaid-air','mermaid-flies'],hill:['below']};
 // Painters that work in more than one room, or for all of them.
 export const SHARED=['bake','beams','chair','glow','kinds','mirror','otis','person','shaders','specks'];
 // A shader belongs to the file that holds its lines, so new ones name themselves.

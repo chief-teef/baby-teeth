@@ -90,6 +90,7 @@ void main(){float far=length(at-eye),away=fogged(far);
  // Her hand is less glaring than her face, and her neck lies in the shade of her hair.
  if(kind==${K.skin})c*=.88;if(kind<=${K.face}){vec3 h=(rest-${spot(HEAD.O)})/${CM};c*=mix(vec3(1),vec3(.62,.50,.66),smoothstep(1.2,3.8,dot(h,${spot(HEAD.L)}))*smoothstep(4.5,2.,dot(h,${spot(HEAD.U)}))*smoothstep(5.,2.5,dot(h,${spot(HEAD.F)})));}
  c+=sheen*rim*vec3(.3,.26,.34)*(.35+.65*max(0.,s+.4))*(base+.15)*shade_*1.6+extra;
+ if(STRANDS&&kind==${K.hair})c=max(c,vec3(.10,.078,.31));/* single strands in the shade stay blue, not black lines on her neck */
  // The phone lights her face a little.
  if(kind<=${K.face}){vec3 to=lamp-at;float l=length(to);c+=base*vec3(.34,.44,.66)*feed.y*max(0.,dot(n,to/l))*smoothstep(.55,.12,l)*.42;}
  c=mix(c,vec3(.035,.012,.04),line*.9);c=mix(c,grade(c),.8);

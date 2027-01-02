@@ -14,6 +14,7 @@ import {CROSSROUND} from './cross-way.js';
 import {STARROUND} from './star-way.js';
 import {isMermaid,aside,wet} from './mermaid-way.js';
 import {COUCHBOX} from './couch-rig.js';
+import {ROUNDPLUSH} from './plush-rig.js';
 import {TABLE,FEET,DARREN} from './darren-rig.js';
 import {createHop} from './hop.js';
 // Metres and radians per second, how quickly each settles (per second), and radians per point of mouse or finger.
@@ -96,7 +97,7 @@ return {
  for(const o of [{x:DESK.x,z:DESK.z,bx:DESK.w/2+.28,bz:depth()/2+.28},/* back to the wall: nobody fits behind her */{x:FAIRY.x,z:0,bx:FAIRY.r+.18,bz:FAIRY.z+FAIRY.r+.18},TABLEBOX,COUCHBOX,TUBBOX,BEDBOX,BOX,...SOLID]){const ox=o.bx-Math.abs(x-o.x),oz=o.bz-Math.abs(z-o.z);if(ox>0&&oz>0){if(ox<oz)x=o.x+(x<o.x?-o.bx:o.bx);else z=o.z+(z<o.z?-o.bz:o.bz);}}
  const hitX=!pit&&x!==X,hitZ=!pit&&z!==Z;
  // The hole in the floor stops you at its rim, and the chair, the bunny woman and the crosses stop you too; you slide around them.
- let rx=pit?pit[2]:0,rz=pit?pit[3]:0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round},{x:HAND.x,z:HAND.z,a:HAND.r,b:HAND.r},{x:GIRL.x,z:GIRL.z,a:GIRL.r,b:GIRL.r},ROUNDDJ,...FLOWER,{x:BUNNYAT.x,z:BUNNYAT.z,a:BUNNYAT.r,b:BUNNYAT.r},...CROSSROUND,...STARROUND,...ROUND]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
+ let rx=pit?pit[2]:0,rz=pit?pit[3]:0;const round=CHAIR.r+.22;for(const o of [PIT,{x:DESK.x+CHAIR.x,z:DESK.z+depth()/2+CHAIR.out,a:round,b:round},{x:HAND.x,z:HAND.z,a:HAND.r,b:HAND.r},{x:GIRL.x,z:GIRL.z,a:GIRL.r,b:GIRL.r},ROUNDDJ,ROUNDPLUSH,...FLOWER,{x:BUNNYAT.x,z:BUNNYAT.z,a:BUNNYAT.r,b:BUNNYAT.r},...CROSSROUND,...STARROUND,...ROUND]){const a=(x-o.x)/o.a,b=(z-o.z)/o.b,l=Math.hypot(a,b);if(l<1){const k=l||1;x=o.x+(l?a/k:-1)*o.a;z=o.z+b/k*o.b;rx=(l?a:-1)/o.a;rz=b/o.b;const n=Math.hypot(rx,rz);rx/=n;rz/=n;}}
  // The coffin pool and the gravestones.
  if(isMermaid(x,z)){const o=aside(x,z);if(o.push){const [a,b]=within(o.x,o.z);x=a;z=b;[rx,rz]=o.push;}}
  // Wedged between a chair and the table: you stay where you were.

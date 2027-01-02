@@ -1,6 +1,6 @@
-// Where the velvet flower bed stands: against the DJ's wall, past Darren and before the bedroom's doorway, its low petals towards the hall.
+// Where the velvet flower bed stands: against the DJ's wall, just past the bedroom's doorway, its low petals towards the hall.
 // x, z: its middle; deep, wide: half of what it takes up across the hall and along it. Everything else hangs off these numbers.
-export const PLUSH={x:5.0,z:39,deep:1.46,wide:1.72,h:1.17};
+export const PLUSH={x:5.0,z:49,deep:1.46,wide:1.72,h:1.17};
 // Where somebody can lie: the cushion, along the wall; head and feet rest on the slopes of the petals. y: how high the cushion is there.
 export const LIE={x:PLUSH.x,z:PLUSH.z,y:.48,deep:.66,wide:.80};
 // You walk around it. It is stretched into the wall, so nobody ends up behind it.

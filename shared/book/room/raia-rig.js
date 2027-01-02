@@ -4,7 +4,7 @@
 // Where she rests on the cushion, seen from above (x,z): elbow, side, hip, knee, boots. The velvet is dark and gives a little along it (plush.js).
 export const RESTS=[[-.68,.06],[-.40,-.01],[.05,.04],[.27,.16],[.70,.02]];
 // lift: the finished cushion is 4 to 6 cm higher than the formula below says; she is raised this much, so she presses into it 1 to 3 cm.
-export const RAIA={x:5.02,z:39,tall:1.524,y:.62,lift:.038};
+export const RAIA={x:5.02,z:49,tall:1.524,y:.62,lift:.038};
 export const inRoom=([x,y,z])=>[RAIA.x-z,y+RAIA.lift,RAIA.z+x],ofHer=([x,y,z])=>[z-RAIA.z,y-RAIA.lift,RAIA.x-x];
 // Two balls of .62 m that hold all of her, wherever her arm is: her head's half and her legs' half (one ball round her whole length was drawn when she was out of the picture).
 export const LYING=[inRoom([-.42,.55,.12]),inRoom([.42,.50,.10])];

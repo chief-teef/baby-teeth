@@ -8,6 +8,12 @@ const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4);
 // At most this many puffs from each: him, you, the bong's mouth. Then four curls and two jets.
 const PUFFS=[24,20,4],ALL=PUFFS[0]+PUFFS[1]+PUFFS[2]+6,LONG=12;
 const PUFF={round:0,curl:1,jet:2},BUTT=[ASHTRAY[0]-.028,ASHTRAY[1]+.012,ASHTRAY[2]+.025];
+// One round puff and how it is colored: Raia's smoke (raia-smoke.js) uses them too. q: where in the puff, how: how much, which, how old, lamp: where the light is.
+export const BILLOW=`float r=length(q);if(r>1.)discard;float g=how.y*6.2832+(how.y-.5)*how.z*2.2;vec2 p=mat2(cos(g),sin(g),-sin(g),cos(g))*q;
+  // Two sizes of billows, the small ones carried by the large; they roll as the puff grows old.
+  float big=soft_(p*1.9+how.y*vec2(97.,61.)+how.z*.9),fine=soft_(p*4.7+big*1.6+how.y*vec2(31.,83.)-how.z*1.4),d=r+(big-.5)*.62+(fine-.5)*.34;
+  a=smoothstep(.92,mix(.30,-.10,how.z),d)*smoothstep(1.,.78,r);a*=mix(1.,smoothstep(.16,.74,big*.55+fine*.6),.25+.65*how.z);
+  k=.70+.34*dot(q,lamp.xy)+.10*abs(lamp.z)+(fine-.5)*.85+(big-.5)*.45-.22*r;line=smoothstep(.50,.74,d)*smoothstep(.98,.76,d);`,INK=` vec3 c=mix(vec3(.56,.46,.72),vec3(.995,.97,1.),smoothstep(.10,.74,k));c=mix(c,vec3(.36,.22,.46),line*.26);c=mix(c,gloom(away),away);a=min(a,.94);o=vec4(grain(c,.055)*a,a);`;
 const SMOKE=[`layout(location=0) in vec2 v;layout(location=1) in vec4 a;layout(location=2) in vec4 b;layout(location=3) in vec4 c;uniform vec3 R,U,D;uniform vec2 tanF;out vec2 q;out vec3 at;flat out vec4 how;flat out vec3 lamp;
 void main(){q=v;how=b;vec3 to=eye-a.xyz;float far=length(to);lamp=vec3(dot(SUN,R),dot(SUN,U),-dot(SUN,D));at=a.xyz;
  // Round ones face you; a curl stands up; a jet lies along the breath, and gives way to the round ones when it points at you.
@@ -21,11 +27,7 @@ float box(vec3 p,vec3 c,vec3 h){vec3 d=abs(p-c)-h;return length(max(d,0.))+min(0
 // The flower table: squeezed so its petals are round and stand evenly, one fifth of it stands for all.
 float flower(vec3 p){vec2 s=(p.xz-vec2(${f(TABLE.x)},${f(TABLE.z)}))/vec2(.85,1.1);float g=atan(s.y,s.x),l=length(s);g=mod(g+.62832,1.25664)-.62832;float d=(length(vec2(cos(g)*l-.36,sin(g)*l))-.30)*.9,h=abs(p.y-${f(TABLE.h-TABLE.thick/2)})-${f(TABLE.thick/2)};return length(max(vec2(d,h),0.))+min(0.,max(d,h));}
 void main(){float a=0.,k=.7,away=fogged(length(at-eye)),line=0.;
- if(how.w<.5){float r=length(q);if(r>1.)discard;float g=how.y*6.2832+(how.y-.5)*how.z*2.2;vec2 p=mat2(cos(g),sin(g),-sin(g),cos(g))*q;
-  // Two sizes of billows, the small ones carried by the large; they roll as the puff grows old.
-  float big=soft_(p*1.9+how.y*vec2(97.,61.)+how.z*.9),fine=soft_(p*4.7+big*1.6+how.y*vec2(31.,83.)-how.z*1.4),d=r+(big-.5)*.62+(fine-.5)*.34;
-  a=smoothstep(.92,mix(.30,-.10,how.z),d)*smoothstep(1.,.78,r);a*=mix(1.,smoothstep(.16,.74,big*.55+fine*.6),.25+.65*how.z);
-  k=.70+.34*dot(q,lamp.xy)+.10*abs(lamp.z)+(fine-.5)*.85+(big-.5)*.45-.22*r;line=smoothstep(.50,.74,d)*smoothstep(.98,.76,d);}
+ if(how.w<.5){${BILLOW}}
  else if(how.w<1.5){float y=q.y*.5+.5,t=time*.9+how.y*40.;
   // One thread that splits into a turning veil: two bright edges and a little between them.
   float w=.10+.50*y,m=y*(.42*sin(y*6.5-t*1.25)+.22*sin(y*13.-t*1.9+2.)),h=w*(.25+.75*abs(sin(y*4.2-t*.8+1.)))*smoothstep(0.,.35,y)+.02,s=(q.x-m)/h,e=.13+.20*y;
@@ -36,7 +38,7 @@ void main(){float a=0.,k=.7,away=fogged(length(at-eye)),line=0.;
  // It thins out where it meets the table, the couch, the wall or the ground, instead of being cut.
  if(how.w<.5){float d=min(min(at.y,at.x+${f(HALF)}),min(flower(at),min(box(at,vec3(${[COUCH.x-.33,.4,COUCH.z].map(f)}),vec3(.14,.44,${f(COUCH.wide-.1)})),box(at,vec3(${[COUCH.x,.2,COUCH.z].map(f)}),vec3(.44,.22,${f(COUCH.wide-.1)})))));a*=smoothstep(-.005,.085,d);}
  if(a<.004)discard;
- vec3 c=mix(vec3(.56,.46,.72),vec3(.995,.97,1.),smoothstep(.10,.74,k));c=mix(c,vec3(.36,.22,.46),line*.26);c=mix(c,gloom(away),away);a=min(a,.94);o=vec4(grain(c,.055)*a,a);}`];
+${INK}}`];
 export function createSmoke({gl,program}){const paint=program(...SMOKE),data=new Float32Array(ALL*LONG),vao=gl.createVertexArray(),buf=gl.createBuffer();
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,4,gl.FLOAT,false,LONG*4,i*16);gl.vertexAttribDivisor(i+1,1);}gl.bindVertexArray(null);

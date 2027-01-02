@@ -4,6 +4,7 @@
 // low is the weak built-in chip, high the strong one, auto lets the browser choose, none has no graphics chip at all (a browser with hardware acceleration turned off). BROWSER=chrome uses Chrome instead of Edge. width and height are the page's own, as in a window; scale is Windows' zoom.
 // Plain: a table for PLACES at the finest quality with the glow on, whatever the room itself would choose. Written to test-results/room-budget/<chip>.json, and
 // compared with the run before. --passes: also what each kind of thing costs, by leaving it out. --walk: the room at its own chosen quality, walked through.
+// --steps: how many beats the room runs on first (70): at Raia 1090 is the middle of her breathing out smoke.
 // --level and --noglow: another quality than the finest, for instance 7 without glow, which is what a browser without a graphics chip ends up with.
 // GPU ms is the chip's own clock; pic ms is everything until the picture is ready (chip, driver and page), which is what has to fit in one screen beat.
 import {chromium} from '@playwright/test';import fs from 'node:fs';import path from 'node:path';import {serveBuild} from './static-server.mjs';
@@ -38,7 +39,7 @@ try{const p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+sc
   console.log(about.gpu,'| timer:',about.timer,'| the room itself chose level',chosen.level,'glow',chosen.glow);
   const only=flag('--only'),list=PLACES.filter(q=>!only||only.split(',').some(o=>q[0].includes(o))),file=path.join(OUT,chip+(`${w}x${h}@${scale}`==='1536x850@1.25'?'':`-${w}x${h}@${scale}`)+(+flag('--level')?'-level'+flag('--level'):'')+(flag('--noglow')?'-noglow':'')+'.json'),before=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):null,rows=[];
   console.log('place'.padEnd(38)+['gpu ms','before','pic ms','draw cpu','walk cpu','draws','k tris','progs','uniforms','up KB','gets','copies'].map(s=>pad(s,9)).join(''));
-  for(const [n,...at] of list){await p.evaluate(a=>GO(a[0]===null?null:a),at);const m=await p.evaluate(()=>COST()),c=await p.evaluate(()=>COUNTS()),old=before?.places.find(o=>o.name===n);
+  for(const [n,...at] of list){await p.evaluate(([a,s])=>GO(a[0]===null?null:a,s),[at,+flag("--steps")||70]);const m=await p.evaluate(()=>COST()),c=await p.evaluate(()=>COUNTS()),old=before?.places.find(o=>o.name===n);
    const each={};for(const [id,[d,t]] of Object.entries(c.each)){const e=each[names[id]]||=[0,0];e[0]+=d;e[1]+=Math.round(t);}rows.push({name:n,...m,draws:c.draws,tris:Math.round(c.tris),programs:c.programs,uniforms:c.uniforms,uploadBytes:c.bytes,gets:c.gets,copies:c.copies,each});
    console.log(n.padEnd(38)+[r1(m.gpu),r1(old?.gpu),r1(m.pic),r1(m.cpu),r1(m.walk),c.draws,Math.round(c.tris/1e3),c.programs,c.uniforms,(c.bytes/1024).toFixed(1),c.gets,c.copies].map(s=>pad(s,9)).join(''));
    if(flag('--shots')){await p.evaluate(()=>{const e=document.querySelector('.room-hint');if(e)e.hidden=true;});await p.screenshot({path:path.join(OUT,`${chip}-${n.replace(/\W+/g,'-')}.jpg`),type:'jpeg',quality:70});}}

@@ -35,6 +35,7 @@ import {createFairy} from './fairy.js';
 import {createPlush} from './plush.js';
 import {RAIA} from './raia-rig.js';
 import {createRaia} from './raia.js';
+import {createRaiaSmoke} from './raia-smoke.js';
 import {PLUSH,ROUNDPLUSH} from './plush-rig.js';
 import {FAIRY} from './fairy-parts.js';
 import {DJ} from './dj-rig.js';
@@ -192,7 +193,7 @@ const shadow=()=>{const x=otis.state.x;if(Math.abs(x)>HALF&&!isBelow(x))otisToo(
 // The person. The mirror shows all of them, also when you look through their eyes or stand so close behind that they fade.
 let ground_=false;function body(){otisToo();const much=part?whole:shown;if(much>0&&inView(you.x,.85+up,you.z,1.2))person.draw({set,time:clock},you,much,!part&&follow.within,h/(2*ty*Math.max(.3,Math.hypot(eye[0]-you.x,eye[1]-1-up,eye[2]-you.z))));}
 const STASH=[COUCH.x+1.02,.75,COUCH.z+.1,1.35],far=t=>Math.hypot(t.x-eye[0],t.up-eye[2]);
-const couch=createCouch({gl,program}),frames=createFrames({gl,program}),casings=createCasings({gl,program}),bung=createBung({gl,program}),dj=createDj({gl,program}),fairy=createFairy({gl,program}),plush=createPlush({gl,program}),raia=createRaia({gl,program}),darren=createDarren({gl,program}),stash=createStash({gl,program}),smoke=createSmoke({gl,program});let said='',with_=null;
+const couch=createCouch({gl,program}),frames=createFrames({gl,program}),casings=createCasings({gl,program}),bung=createBung({gl,program}),dj=createDj({gl,program}),fairy=createFairy({gl,program}),plush=createPlush({gl,program}),raia=createRaia({gl,program}),vapor=createRaiaSmoke({gl,program}),darren=createDarren({gl,program}),stash=createStash({gl,program}),smoke=createSmoke({gl,program});let said='',with_=null;
 // Whom you could talk to here.
 const talker=()=>rise<1||seated?null:dj.near(you)?dj:darren.near(you)&&Math.abs(you.x)<HALF?darren:null;
 // What the DJ or Darren says hangs over his head, and stays inside the picture; walking off ends it.
@@ -245,7 +246,7 @@ function view(glass,people=true){if(people)body();
  for(const [r,box] of ways){const was=pane;pane=box;only(box);(r.through||r.draw)({...made,inView:inside(r),t:clock});pane=was;awake.add(r);if(part)only(part);else gl.disable(gl.SCISSOR_TEST);}
  lawn.draw({set,eye,D,R,U,ty,w,h,thick,coarse:!!part,pane});wall();gl.uniform1f(walls.u.layer,0);gl.bindVertexArray(quad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);frames.shade({set});casings.shade({set});
  // Not in the mirror, which is far off.
- if(!part){if(stash_)stash.glass({set,eye},stash_);if(inView(COUCH.x+1.07,1.1,COUCH.z,1.9))smoke.draw({set},clock);}
+ if(!part){if(stash_)stash.glass({set,eye},stash_);if(inView(COUCH.x+1.07,1.1,COUCH.z,1.9))smoke.draw({set},clock);if(vapor.many&&inView(RAIA.x-.6,.9,RAIA.z-.4,.9))vapor.draw({set});}
  float(0);
  if(desk){set(wood);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(flatMesh.vao);gl.drawArrays(gl.TRIANGLES,0,flatMesh.n);
  // Glass last, farthest jar first: the far wall, then the near one.
@@ -303,7 +304,7 @@ function peer(k){const [x,y]=person.crane;cam.x+=Math.sin(person.yaw)*x*k;cam.z-
 function widen(k){const cp=Math.cos(cam.pitch),far=innerWidth<innerHeight?1.5:.45,to=[-Math.sin(cam.yaw)*cp*far,-Math.sin(cam.pitch)*far-.3,(DARREN.z-you.z)*.5+Math.cos(cam.yaw)*cp*far];let t=0;while(t<1&&open(cam.x+to[0]*(t+.05),cam.y+to[1]*(t+.05),cam.z+to[2]*(t+.05)))t+=.05;roomy=Math.min(t,roomy+.03);cam.x+=to[0]*k*roomy;cam.y+=to[1]*k*roomy;cam.z+=to[2]*k*roomy;}
 const away={};
 // Darren, his table and the smoke go on while you are anywhere near.
-function life(dt){dt=Math.min(.1,dt);if(rise<1&&seated)person.putBack(dt);if(Math.hypot(you.x-RAIA.x,you.z-RAIA.z)<NEARBY)raia.step(dt,you,still());if(Math.hypot(you.x-DARREN.x,you.z-DARREN.z)>NEARBY)return;const quiet=still();darren.step(dt,you,quiet,table.couch&&table.mode==='seated');/* so close that they are not drawn: nor is what they hold */const mine=person.smoking;away.joint=!shown&&!follow.within&&rise===1&&person.state().smoke.held?{...mine.joint,p:[mine.joint.p[0],-9,mine.joint.p[2]]}:mine.joint;stash.step(dt,darren,Object.assign(away,{mouth:mine.mouth,aim:mine.aim,exhale:mine.exhale}),quiet);smoke.step(dt,{darren,you:person.smoking},quiet);}
+function life(dt){dt=Math.min(.1,dt);if(rise<1&&seated)person.putBack(dt);if(Math.hypot(you.x-RAIA.x,you.z-RAIA.z)<NEARBY){raia.step(dt,you,still());vapor.step(dt,raia.breath,still());}if(Math.hypot(you.x-DARREN.x,you.z-DARREN.z)>NEARBY)return;const quiet=still();darren.step(dt,you,quiet,table.couch&&table.mode==='seated');/* so close that they are not drawn: nor is what they hold */const mine=person.smoking;away.joint=!shown&&!follow.within&&rise===1&&person.state().smoke.held?{...mine.joint,p:[mine.joint.p[0],-9,mine.joint.p[2]]}:mine.joint;stash.step(dt,darren,Object.assign(away,{mouth:mine.mouth,aim:mine.aim,exhale:mine.exhale}),quiet);smoke.step(dt,{darren,you:person.smoking},quiet);}
 const gone=mine=>mine!==trip;
 // Shows the journal again at once, whatever was going on up here.
 function restore(){trip++;queued='';low=false;raised=0;hush();trail.clear();way.home();table.clear();leaving=false;with_=null;person.putBack();chair.slide(0,DEEP);below.stop();bounce.stop();spot='';up=air=0;seated=true;busy=running=false;rise=1;lifted=shown=whole=0;controls.release();cancelAnimationFrame(frame);canvas.hidden=true;canvas.classList.remove('shown','held');root.style.visibility='';root.inert=false;onChange();}

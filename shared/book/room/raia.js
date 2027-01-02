@@ -8,6 +8,8 @@ import {UNITS,samplers} from './bake.js';
 const UNIT=30,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const EYESAT=toHead([0,10.85,7]),PIVOT=toHead(PALM),LOOK=(()=>{const d=PHONE.c.map((n,i)=>n-EYESAT[i]),l=Math.hypot(...d);return [Math.asin(dot(d,HEAD.L)/l),Math.asin(dot(d,HEAD.U)/l)];})(),soft=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 export function createRaia({gl,program}){const paint=program(...RAIASHADER),strands=program(...STRANDED),inked=program(...INKED),M=new Float32Array(BONES.length*12),mood=new Float32Array([0,1,0,0]);let held={},mesh=null,art_=null,clock=0,yaw=0,nod=0,ex=0,ey=0,next=2.4,near=false,glance=0,flick=1.2,from=0,feed=0;const screen=new Float32Array([0,1,0,0]),lamp=new Float32Array(3);let since=-1,wait=9,posed=null,twist=0,now=null;
+ // Her breath: where her lips are in the room, which way it goes, how hard.
+ const LIPS=toHead([0,4.45,7.7]),BLOW=(()=>{const v=HEAD.F.map((n,i)=>n+.10*HEAD.U[i]),l=Math.hypot(...v);return v.map(n=>n/l);})(),blown={mouth:[0,0,0],aim:[0,0,0],much:0};
  // A bone: turned by m about the point c, moved by d; then out of her own measures into the room.
  const put=(k,m,c,d)=>{const t=[0,1,2].map(i=>c[i]+d[i]-m[i*3]*c[0]-m[i*3+1]*c[1]-m[i*3+2]*c[2]),row=(j,i,g,o)=>{for(let n=0;n<3;n++)M[k*12+j*4+n]=g*m[i*3+n];M[k*12+j*4+3]=g*t[i]+o;};row(0,2,-1,RAIA.x);row(1,1,1,RAIA.lift);row(2,0,1,RAIA.z);};
  const ZERO=[0,0,0],bone=(name,{m,t})=>put(BONES.indexOf(name),m,ZERO,t);
@@ -24,7 +26,7 @@ export function createRaia({gl,program}){const paint=program(...RAIASHADER),stra
   if(now&&clock>flick+1)flick=clock+.7;if(!calm&&!up&&!now&&clock>flick+1.1){from=feed;flick=clock+.5+1.9*Math.abs(Math.sin(clock*3.7));}const t=clock-flick,push=calm?0:soft(t/.22)*(1-soft((t-.34)/.5)),lift=calm?0:soft((t-.24)/.12)*(1-soft((t-.66)/.25));if(!calm&&t>0)feed=from+(1-Math.exp(-t*4.5));screen[0]=feed%64;
   const u=clamp((clock-next)/.16,0,1);
   const breath=calm?0:Math.sin(clock*1.5)*.5+.5;mood[0]=Math.max(now?now.lids:0,calm||clock<next?0:Math.sin(u*Math.PI));screen[2]=now?now.purse:0;screen[3]=now?now.draw:0;mood[1]=calm?0:1;mood[2]=ex;mood[3]=ey;
-  put(0,SAME,ZERO,ZERO);put(1,SAME,ZERO,[0,.0032*breath,.0030*breath]);put(2,mul(about(HEAD.U,yaw),about(HEAD.L,-nod)),PIVOT,[0,.0008*breath,0]);const a=arm({was:twist,thumb:mul(about(PHONE.n,-.34*push),about(PHONE.y,.16*lift)),...held,shoulder:[0,.0032*breath,.0030*breath]});twist=now?a.twist:0;for(const k in a.bones)bone(k,a.bones[k]);lamp.set(inRoom(moved(held.phone||STILL,PHONE.c)));bone('phone',held.phone||STILL);bone('pen',held.pen||STILL);}
+  put(0,SAME,ZERO,ZERO);put(1,SAME,ZERO,[0,.0032*breath,.0030*breath]);put(2,mul(about(HEAD.U,yaw),about(HEAD.L,-nod)),PIVOT,[0,.0008*breath,0]);const a=arm({was:twist,thumb:mul(about(PHONE.n,-.34*push),about(PHONE.y,.16*lift)),...held,shoulder:[0,.0032*breath,.0030*breath]});twist=now?a.twist:0;for(const k in a.bones)bone(k,a.bones[k]);for(let r=0;r<3;r++){const o=24+r*4,g=v=>M[o]*v[0]+M[o+1]*v[1]+M[o+2]*v[2];blown.aim[r]=g(BLOW);blown.mouth[r]=g(LIPS)+M[o+3];}blown.much=now?now.out:0;lamp.set(inRoom(moved(held.phone||STILL,PHONE.c)));bone('phone',held.phone||STILL);bone('pen',held.pen||STILL);}
  step(0,null,true);
  return {
   async load({got,url,art}){const m=await mold(gl,got,url),h=m.head,list=(from,n,parts)=>[from,parts.at(-1)[1],n-parts.at(-1)[1]],tiny=m.every-m.t-m.few-m.mid;
@@ -35,7 +37,7 @@ export function createRaia({gl,program}){const paint=program(...RAIASHADER),stra
   pose(p){posed=p||null;},
   // Goes to a moment of the hit (seconds), or back to scrolling.
   at(t){since=t>0?t:-1;},
-  step,state:()=>({yaw,nod,eyes:[ex,ey],lids:mood[0],hit:since}),
+  breath:blown,step,state:()=>({yaw,nod,eyes:[ex,ey],lids:mood[0],hit:since}),
   // dots: how many of the picture's dots a metre of her is.
   draw({set},dots=999){if(!mesh||!art_)return;/* the fairy statue and the frames take turns with her on this unit */gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,art_);gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);const [from,n,strips]=dots<190?mesh.tiny:dots<330?mesh.far:mesh.near,go=(p,a=from,b=n)=>{set(p);if(p!==inked)samplers(gl,p,{softS:UNITS.softS,faceT:UNIT});if(p.u.mood)gl.uniform4fv(p.u.mood,mood);gl.uniform4fv(p.u.bones,M);if(p.u.feed)gl.uniform4fv(p.u.feed,screen);if(p.u.lamp)gl.uniform3fv(p.u.lamp,lamp);gl.drawElements(gl.TRIANGLES,b,gl.UNSIGNED_INT,a*4);};go(paint);gl.cullFace(gl.FRONT);go(inked);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);go(strands,from+n,strips);}
  };}

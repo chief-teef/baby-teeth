@@ -10,8 +10,9 @@ export const HOUSE={u:16,half:5,h:6.2,deep:9,line:4.25,bay:{half:2.6,h:3.85,deep
 // Behind the curtain of strips at the end of the bay, still inside the building: a small copy of the dark room behind EXIT, with its table and four chairs.
 export const DEN={u0:HOUSE.u+HOUSE.bay.deep,u1:24.8,half:3,h:HOUSE.bay.h},DENSET=(({x,z})=>setOf(x,z,-Math.PI/2))(place(22.1,0));
 export const isDen=(x,z)=>isWash(x,z)&&-IN-x>DEN.u0&&-IN-x<DEN.u1+.3&&Math.abs(Z-z)<DEN.half+.3;
-// How far the strips hanging at u are pushed aside, from 0 to 1, and around which place across: by who walks there, and all along between them and the camera.
-export function parted(u,[a,av],[b,bv]){const w=b-a,t=Math.max(0,Math.min(1,(u-a)/(Math.abs(w)<.001?.001:w))),d=Math.max(0,Math.min(1,(Math.abs(a+w*t-u)-.35)/.95));return [1-d*d*(3-2*d),av+(bv-av)*t];}
+// The curtain opens only as somebody pushes through it, and never while the camera is still outside the building: from out there the room behind it must not show (the author's wish).
+// How far the curtain at u is pushed aside, from 0 to 1, and around which place across: by who walks there, and all along between them and the camera.
+export function parted(u,[a,av],[b,bv]){const w=b-a,t=Math.max(0,Math.min(1,(u-a)/(Math.abs(w)<.001?.001:w))),d=Math.max(0,Math.min(1,(Math.abs(a+w*t-u)-.12)/.40)),k=Math.max(0,Math.min(1,(b-HOUSE.u-.1)/.35));return [(1-d*d*(3-2*d))*k*k*(3-2*k),av+(bv-av)*t];}
 // The picture, car-wash.webp: how high it is, and the middle of the sign in it (scripts/room/car-wash.mjs).
 export const BOOK={h:980,sky:776,sign:912};
 // Where the banks of foam lie along both sides, and how far to the sides you can go: through them and a little beyond.

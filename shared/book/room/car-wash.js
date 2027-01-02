@@ -46,7 +46,7 @@ const BUILD=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(l
 uniform vec4 gap;
 void main(){own=v;what=int(k.x);s=k.y;nor=vec3(-n.x,n.y,-n.z);vec3 p=v;
  if(what==4||what==8){float w=s*s*(what==4?.10:.035),m=n.y;p.x+=w*sin(time*.8+m*3.1+v.x);p.z+=w*.5*sin(time*.6+m*(what==4?5.:1.5));
-  float l=gap.z-gap.x;vec2 c=mix(gap.xy,gap.zw,clamp((v.x-gap.x)/(abs(l)<.001?.001:l),0.,1.));float on=(1.-smoothstep(.35,1.3,abs(c.x-v.x)))*.92*sqrt(s),d=m-c.y;p.z+=(d<0.?-1.:1.)*sqrt(d*d+on*on)-d;p.x+=on*.12*sin(m*40.);
+  float l=gap.z-gap.x;vec2 c=mix(gap.xy,gap.zw,clamp((v.x-gap.x)/(abs(l)<.001?.001:l),0.,1.));float on=(what==4?1.-smoothstep(.35,1.3,abs(c.x-v.x)):(1.-smoothstep(.12,.52,abs(c.x-${f(DEN.u0)})))*smoothstep(${f(B.u+.1)},${f(B.u+.45)},gap.z))*.92*sqrt(s),d=m-c.y;p.z+=(d<0.?-1.:1.)*sqrt(d*d+on*on)-d;p.x+=on*.12*sin(m*40.);
   nor=vec3(1.,(v.z-m)/(what==4?.125:.17),0.);}
  at=world(p);gl_Position=seen(at);}`,
 `in vec3 at,nor,own;flat in int what;in float s;out vec4 o;uniform sampler2D wash;uniform float flick;${SIGN}

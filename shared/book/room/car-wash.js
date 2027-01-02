@@ -175,8 +175,8 @@ function building(){const d=[],quad=(p,n,k,s=[0,0,0,0])=>{for(const i of [0,1,2,
  for(const s of [-1,1]){const a=s*(w-.15),b=s*(w+.85);box([u-.35,B.line-.32,Math.min(a,b)],[u+1.6,B.line-.16,Math.max(a,b)],1);box([u-.2,B.line-.62,Math.min(a,b*.975)],[u+1.3,B.line-.32,Math.max(a,b*.975)],1);}
  for(const s of [-1,1])box([u-.09,0,s>0?y:-y-.16],[u+.12,t+.16,s>0?y+.16:-y],1);box([u-.09,t,-y],[u+.12,t+.16,y],1);box([u-.06,B.line-.16,-w],[u,B.line+.16,w],0);
  rod([u-.11,B.line,-w],[u-.11,B.line,w],.075,6,10);
- // The bay.
- const E=u+BAY.deep;quad([[u,0,-y],[E,0,-y],[E,t,-y],[u,t,-y]],[0,0,1],2);quad([[u,0,y],[E,0,y],[E,t,y],[u,t,y]],[0,0,-1],2);quad([[u,t,-y],[u,t,y],[E,t,y],[E,t,-y]],[0,-1,0],2);
+ // The bay, from where its frame ends: two faces in one place would flicker.
+ const E=u+BAY.deep,F=u+.12;quad([[F,0,-y],[E,0,-y],[E,t,-y],[F,t,-y]],[0,0,1],2);quad([[F,0,y],[E,0,y],[E,t,y],[F,t,y]],[0,0,-1],2);quad([[F,t,-y],[F,t,y],[E,t,y],[E,t,-y]],[0,-1,0],2);
  for(let i=0;i<2;i++)for(let j=-1;j<=1;j++){const a=u+.9+i*1.4,z=j*1.6;box([a-.07,t-.07,z-.72],[a+.07,t,z+.72],1);rod([a,t-.12,z-.7],[a,t-.12,z+.7],.034,3);}
  // Hanging strips, in rows, each in three pieces so that it sways.
  for(const a of [.55,1.65])for(let z=-1.95;z<1.96;z+=.3){const c=u+a+.05*Math.sin(z*17),o=.125,low=.35+.18*Math.abs(Math.sin(z*5+a));for(let k=0;k<3;k++){const A=t-.1-(t-.1-low)*k/3,C=t-.1-(t-.1-low)*(k+1)/3;quad([[c,A,z-o],[c+.03,A,z+o],[c+.03,C,z+o],[c,C,z-o]],[-1,z,0],4,[k/3,k/3,(k+1)/3,(k+1)/3]);}}

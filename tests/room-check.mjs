@@ -13,9 +13,9 @@ import fs from 'node:fs';import path from 'node:path';import {ROOT,note,git,line
 const flags=process.argv.slice(2),flag=n=>{const f=flags.find(f=>f===n||f.startsWith(n+'='));return f&&(f.slice(n.length+1)||true);};
 if(flag('--passed')){const p=note('passed');if(p&&p.tree===treeHash())console.log([p.unit&&'unit',p.limits&&'limits'].filter(Boolean).join(' '));process.exit(0);}
 // Files that belong to a room without being in OWN, and rooms whose test carries another room's name.
-const ALSO={exit:['bubble','dark'],fish:['bubble']},TESTED={dark:'bubble'},TOOLS=['budget','limits','places','speed','compare','check','warm','shot','kit','page'],ALONE=['controls','person'];
+const ALSO={exit:['bubble','dark','den'],fish:['bubble']},TESTED={dark:'bubble',den:'carwash'},TOOLS=['budget','limits','places','speed','compare','check','warm','shot','kit','page'],ALONE=['controls','person'];
 const TESTS=fs.readdirSync(path.join(ROOT,'tests')).flatMap(f=>(f.match(/^room-(.+)\.mjs$/)||[]).slice(1)).filter(n=>!TOOLS.includes(n));
-const owners=stem=>{if(ALSO[stem])return ALSO[stem];let best='',room=null;for(const [r,files] of Object.entries(OWN))for(const f of [r,...files])if((stem===f||stem.startsWith(f+'-'))&&f.length>best.length){best=f;room=r;}return room?[room]:[];};
+const owners=stem=>{if(ALSO[stem])return ALSO[stem];let best='',rooms=[];for(const [r,files] of Object.entries(OWN))for(const f of [r,...files])if((stem===f||stem.startsWith(f+'-'))&&f.length>=best.length){if(f.length>best.length)rooms=[];best=f;if(!rooms.includes(r))rooms.push(r);}return rooms;};
 // Without --since: what is new here since this branch left origin/main, not what others have published meanwhile.
 const left=()=>{try{return git(['merge-base','origin/main','HEAD']).trim();}catch{return 'origin/main';}};
 const since=flag('--since')||left(),files=flag('--all')||flag('--only')?[]:[...new Set([...lines(git(['diff','--name-only','--no-renames',since])),...lines(git(['ls-files','-o','--exclude-standard']))])];

@@ -6,6 +6,8 @@ import {HALF,DOOR,DESK,BATHZ,MERZ,BEDZ,BEDFROM,CROSSZ,CROSSFROM,POOLZ,POOLFROM,W
 import {FROM} from './mermaid-way.js';
 import {CROSSES} from './cross-way.js';
 import {END} from './exit.js';
+import {DEN,place} from './car-wash-way.js';
+const GATE=place(DEN.u0,0).x;
 import {LAMPS,shineStars} from './lamps.js';
 import {SOFT2,UNITS,samplers} from './bake.js';
 import {JOINTREST} from './darren-rig.js';
@@ -36,7 +38,11 @@ export const LIGHT=` // Outside: the painted sky, the lawn's purple from below, 
  // By the star pool: blue off walls and carpet, green from above, orange and cyan from the glitch wall.
  float pool_=step(${f(POOLFROM)},at.z)*step(at.z,${f(WASHFROM)})*step(at.x,0.);night=mix(night,vec3(.42,.44,.84)*(.80-.20*n.y)+vec3(.12,.42,.16)*max(0.,n.y)+(at.y>1.1?vec3(.46,.20,.08):vec3(.06,.36,.42))*max(0.,-n.x)+vec3(.95,.45,.14)*(.25+.75*max(0.,-n.z))*step(at.x,${f(-HALF-8.25)})*1.1/(1.+.9*pow(at.z-${f(POOLZ-2.34)},2.))+vec3(.16)*face_*face_,pool_);bath=max(bath,max(mer,max(bed_,max(cross_,pool_))));
  // At the car wash: a colored night, mint and pink from the sign ahead, violet up off the wet ground, the pale sky on top.
- float wash_=step(${f(WASHFROM)},at.z)*step(at.x,0.);night=mix(night,vec3(.50,.42,.54)+vec3(.50,.16,.46)*(.5-.5*n.y)*(.35+low)+vec3(.10,.52,.44)*pow(max(0.,-n.x),1.4)+vec3(.46,.08,.34)*pow(max(0.,-n.z),1.5)+vec3(.14,.34,.16)*pow(max(0.,n.z),1.5)+vec3(.22,.20,.24)*max(0.,n.y)+vec3(.16)*face_*face_,wash_);bath=max(bath,wash_);
+ float wash_=step(${f(WASHFROM)},at.z)*step(at.x,0.);night=mix(night,vec3(.50,.42,.54)+vec3(.50,.16,.46)*(.5-.5*n.y)*(.35+low)+vec3(.08,.66,.54)*pow(max(0.,-n.x),1.4)*(1.+1.1*smoothstep(-8.,-17.,at.x))+vec3(.62,.06,.42)*pow(max(0.,-n.z),1.5)*(1.+.6*smoothstep(-8.,-17.,at.x))+vec3(.14,.34,.16)*pow(max(0.,n.z),1.5)+vec3(.22,.20,.24)*max(0.,n.y)+vec3(.16)*face_*face_,wash_);bath=max(bath,wash_);
+ // Inside its bay the sign no longer reaches them.
+ night*=1.-.38*wash_*(1.-smoothstep(${f(GATE+1.6)},${f(GATE+3.6)},at.x));
+ // And in the small static room behind it, as behind the exit; the light comes over the right shoulder of whoever walks in.
+ night=mix(night,vec3(.46,.37,.45)+vec3(.24,.17,.23)*max(0.,dot(n,normalize(vec3(-.20,.72,.74))))+vec3(.20,.17,.20)*face_*face_,wash_*(1.-smoothstep(${f(GATE-1.1)},${f(GATE+.2)},at.x)));
  // The water in the tub lights whoever stands by it, violet and teal by turns.
  {vec2 tub_=max(vec2(${f(TUB.x0)}-at.x,abs(at.z-${f(BATHZ)})-${f(TUB.half)}),0.);float off=length(tub_);vec2 to_=vec2(tub_.x,-sign(at.z-${f(BATHZ)})*tub_.y)/(off+.05);night+=bath*mix(vec3(.42,.12,.62),vec3(.02,.44,.52),.5+.5*sin(at.z*1.3+at.x*1.1+time*.4))*exp(-off*.8-max(0.,at.y-.75)*.9)*(.45+.55*max(0.,dot(n.xz,to_)));}
  // On the hill: a blue night from above, bands of violet behind the door, green off the grass.

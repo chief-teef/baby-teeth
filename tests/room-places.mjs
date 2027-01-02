@@ -6,7 +6,7 @@ import {BATH,HALLWAY,TUB} from '../shared/book/room/bath-way.js';import {WAY,MER
 import {BED,WAY as BEDWAY,ROOM as BEDROOM} from '../shared/book/room/bed-way.js';
 import {WAY as CROSSWAY,ROOM as CROSSROOM,SPOT} from '../shared/book/room/cross-way.js';
 import {WAY as STARWAY,ROOM as STARROOM,POOL as STARPOOL} from '../shared/book/room/star-way.js';
-import {COUCH} from '../shared/book/room/couch-rig.js';import {PLUSH} from '../shared/book/room/plush-rig.js';import {BUNNY} from '../shared/book/room/bunny.js';import {LAND} from '../shared/book/room/below.js';import {MIDDLE} from '../shared/book/room/bounce.js';
+import {DEN} from '../shared/book/room/car-wash-way.js';import {COUCH} from '../shared/book/room/couch-rig.js';import {PLUSH} from '../shared/book/room/plush-rig.js';import {BUNNY} from '../shared/book/room/bunny.js';import {LAND} from '../shared/book/room/below.js';import {MIDDLE} from '../shared/book/room/bounce.js';
 export const N=0,E=Math.PI/2,S=Math.PI,W=-Math.PI/2,Z=DOOR.z;
 // name, where the person stands (x, z), where they look (yaw, pitch), 'sit' to sit down there first, 'eyes' to look through your own eyes. Add a line for every new room or big thing. The camera is 2.7 m behind them.
 export const PLACES=[
@@ -68,6 +68,10 @@ export const PLACES=[
  ['car wash, the picture',-HALF-2,WASHZ,W,.02],
  ['car wash, before the suds',-HALF-11,WASHZ+.6,W,.12],
  ['car wash, in the bay',-HALF-18,WASHZ,W,0],
+ ['car wash, going through the strips',-HALF-DEN.u0-1.1,WASHZ,W,0],
+ ['small static room, before the table',-HALF-DEN.u0-2.05,WASHZ-1.3,-.25,-.1],
+ ['small static room, sitting at the table',-HALF-DEN.u0-2.2,WASHZ+.9,W,-.1,'sit'],
+ ['small static room, looking back at the strips',-HALF-DEN.u1+.4,WASHZ,E,0],
  ['car wash, from the side',-HALF-9,WASHZ-8.5,W+.9,-.05],
  ['car wash, looking back out',-HALF-12,WASHZ-1.5,E,0],
  ['car wash, the wet ground',-HALF-6,WASHZ-1,W,-.55],
@@ -77,9 +81,9 @@ export const PLACES=[
 // In the page, before each place: gets up when still sitting. SIT: from where you stand, sits down there and looks through your own eyes.
 export const SEAT=`window.UP=R=>{if(R.state().sat!=='seated'){if(R.state().eyes)R.look();return;}if(R.state().eyes)R.look();R.rise();for(let i=0;i<600&&R.state().sat;i++)R.walk(1/60);};window.SIT=(R,how)=>{if(how==='eyes'){if(!R.state().eyes)R.look();for(let i=0;i<60;i++)R.walk(1/60);return;}R.jump();for(let i=0;i<600&&R.state().sat!=='seated';i++)R.walk(1/60);if(R.state().sat!=='seated')throw Error('could not sit down');R.look();for(let i=0;i<60;i++)R.walk(1/60);};`;
 // Doorways between two rooms, other than those to the endless room: the two rooms, and the corners of the opening.
-export const BETWEEN=[['bubble','dark',[-.1,EXIT.h+.2].flatMap(y=>[-1,1].map(s=>[EXIT.x+s*(EXIT.half+.2),y,END]))]];
+export const BETWEEN=[['bubble','dark',[-.1,EXIT.h+.2].flatMap(y=>[-1,1].map(s=>[EXIT.x+s*(EXIT.half+.2),y,END]))],['carwash','den',[-.1,DEN.h+.2].flatMap(y=>[-1,1].map(s=>[-HALF-DOOR.deep-DEN.u0,y,WASHZ+s*(DEN.half+.2)]))]];
 // The room (its id in rooms.js) each file with a painter in it belongs to. Its painters may only work while that room can be seen. A new room's files go here too.
-export const OWN={open:['fairy','fairy-parts','plush','raia','raia-paint','raia-smoke','grass','frames','casing','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],bath:['bath','bath-cats'],bedroom:['bed'],crosses:['cross','cross-her','cross-way'],starpool:['star','star-way'],carwash:['car-wash','car-wash-fish','car-wash-way','car-wash-sky','car-wash-sign'],mermaid:['mermaid','mermaid-pool','mermaid-air','mermaid-flies'],hill:['below']};
+export const OWN={open:['fairy','fairy-parts','plush','raia','raia-paint','raia-smoke','grass','frames','casing','dj','couch','bung','darren','darren-paint','stash','smoke','walls','wood'],neon:['castle','bunny'],pit:['bounce'],bubble:['bubble','girl'],dark:['dark'],den:['dark'],bath:['bath','bath-cats'],bedroom:['bed'],crosses:['cross','cross-her','cross-way'],starpool:['star','star-way'],carwash:['car-wash','car-wash-fish','car-wash-way','car-wash-sky','car-wash-sign'],mermaid:['mermaid','mermaid-pool','mermaid-air','mermaid-flies'],hill:['below']};
 // Painters that work in more than one room, or for all of them.
 export const SHARED=['bake','beams','chair','glow','kinds','mirror','otis','person','shaders','specks'];
 // A shader belongs to the file that holds its lines, so new ones name themselves.
@@ -113,4 +117,5 @@ export function spy(){const P=WebGL2RenderingContext.prototype,c=window.GLCOUNT=
   else if(/^(create|delete)(Texture|Buffer|Framebuffer|Renderbuffer|VertexArray)$/.test(n))wrap(n,(g,o,a)=>{const L=window.GLLIVE||={},k=n.replace(/create|delete/,'');if(n[0]==='c')L[k]=(L[k]||0)+1;else if(a[0])L[k]--;return o.apply(g,a);});}}
 
 // Single places that may cost more than their room's budget in rooms.js, in ms on the weak chip at the finest quality; each only with the author's yes (2026-12-30).
-export const DEARER={'beside Darren, through your own eyes':28};
+// On the way through the strips both rooms show at once: as much as the car wash itself may cost.
+export const DEARER={'car wash, going through the strips':24,'beside Darren, through your own eyes':28};

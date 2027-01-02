@@ -4,7 +4,8 @@ import {within,BOX,PIT} from './castle.js';
 import {BUNNYAT} from './bunny.js';
 import {SOLID} from './below.js';
 import {GIRL,HAND} from './girl.js';
-import {ROUND,isDark} from './exit.js';
+import {ROUND as OLDROUND,isDark} from './exit.js';
+import {DENSET,isDen} from './car-wash-way.js';
 import {isBounce} from './bounce.js';
 import {TABLEBOX,ROUNDDJ} from './dj-rig.js';
 import {FAIRY} from './fairy-parts.js';
@@ -17,6 +18,7 @@ import {COUCHBOX} from './couch-rig.js';
 import {ROUNDPLUSH} from './plush-rig.js';
 import {TABLE,FEET,DARREN} from './darren-rig.js';
 import {createHop} from './hop.js';
+const ROUND=[...OLDROUND,...DENSET.ROUND];
 // Metres and radians per second, how quickly each settles (per second), and radians per point of mouse or finger.
 const WALK=2.5,RUN=4.8,LOW=1.2,TURN=1.9,START=25,STOP=35,MOUSE=.0024,FINGER=.005;
 // Darren's table and his feet: its petals, its middle and he, each a round you slide along. Several times, for out of one you may come into the next.
@@ -101,7 +103,7 @@ return {
  // The coffin pool and the gravestones.
  if(isMermaid(x,z)){const o=aside(x,z);if(o.push){const [a,b]=within(o.x,o.z);x=a;z=b;[rx,rz]=o.push;}}
  // Wedged between a chair and the table: you stay where you were.
- if(isDark(x,z)&&ROUND.some(o=>Math.hypot(x-o.x,z-o.z)<o.a-.004)){x=you.x;z=you.z;}
+ if((isDark(x,z)||isDen(x,z))&&ROUND.some(o=>Math.hypot(x-o.x,z-o.z)<o.a-.004)){x=you.x;z=you.z;}
  // The same between the DJ and his table.
  if(Math.abs(x-TABLEBOX.x)<TABLEBOX.bx-.004&&Math.abs(z-TABLEBOX.z)<TABLEBOX.bz-.004){x=you.x;z=you.z;}
  // And where two petals meet, or between them and the couch: there you stand still instead of being pushed to and fro.

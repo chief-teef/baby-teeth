@@ -3,7 +3,8 @@
 import {HALF} from './shaders.js';
 import {GROUND,DOORSTEP} from './below.js';
 import {DARK} from './exit.js';
-const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),MANY=[480,260,460];
+import {DEN,place} from './car-wash-way.js';
+const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),MANY=[480,260,460,460],A=place(DEN.u1,DEN.half),B=place(DEN.u0,-DEN.half);
 const SPECK=[`layout(location=0) in vec2 v;uniform vec3 R,U,D;uniform vec2 tanF;uniform float kind_,up;out vec2 q;flat out vec4 col;flat out float core;${GROUND}
 vec4 rnd(float i,float s){vec4 h=fract(vec4(i)*vec4(.1031,.1030,.0973,.1099)+s*vec4(.37,.71,.13,.59));h+=dot(h,h.wzxy+33.33);return fract((h.xxyz+h.yzzw)*h.zywx);}
 void main(){q=v;float i=float(gl_InstanceID)+1.,t=time;vec4 a=rnd(i,0.),b=rnd(i,1.);vec3 p;float wide,lit=1.;core=0.;
@@ -20,9 +21,9 @@ void main(){q=v;float i=float(gl_InstanceID)+1.,t=time;vec4 a=rnd(i,0.),b=rnd(i,
  else{
   // Glitter: sinks slowly and turns, so each piece only flashes now and then.
   // There is always more of it around you; it never leaves the room.
-  p=vec3(a.x*11.+.12*sin(t*.4+b.x*40.),mod(a.y*${f(DARK.h)}-t*(.035+.05*b.y),${f(DARK.h)}),a.z*11.+.12*cos(t*.33+b.z*40.));p.xz+=11.*floor((eye.xz-p.xz)/11.+.5);
-  vec2 off=abs(p.xz-eye.xz),in_=min(p.xz-${`vec2(${f(DARK.x0)},${f(DARK.z0)})`},${`vec2(${f(DARK.x1)},${f(DARK.z1)})`}-p.xz);
-  float turn=sin(t*(.8+1.5*b.w)+a.w*60.);lit=(.16+.84*pow(max(0.,turn),3.))*smoothstep(5.5,4.2,max(off.x,off.y))*smoothstep(.05,.25,min(in_.x,in_.y));lit*=smoothstep(0.,.3,p.y)*smoothstep(${f(DARK.h)},${f(DARK.h-.4)},p.y);wide=mix(.008,.022,b.x*b.x);
+  bool small=kind_>2.5;float top=small?${f(DEN.h)}:${f(DARK.h)};p=vec3(a.x*11.+.12*sin(t*.4+b.x*40.),mod(a.y*${f(DARK.h)}-t*(.035+.05*b.y),top),a.z*11.+.12*cos(t*.33+b.z*40.));p.xz+=11.*floor((eye.xz-p.xz)/11.+.5);
+  vec2 off=abs(p.xz-eye.xz),in_=min(p.xz-(small?${`vec2(${f(A.x)},${f(A.z)})`}:${`vec2(${f(DARK.x0)},${f(DARK.z0)})`}),(small?${`vec2(${f(B.x)},${f(B.z)})`}:${`vec2(${f(DARK.x1)},${f(DARK.z1)})`})-p.xz);
+  float turn=sin(t*(.8+1.5*b.w)+a.w*60.);lit=(.16+.84*pow(max(0.,turn),3.))*smoothstep(5.5,4.2,max(off.x,off.y))*smoothstep(.05,.25,min(in_.x,in_.y));lit*=smoothstep(0.,.3,p.y)*smoothstep(top,top-.4,p.y);wide=mix(.008,.022,b.x*b.x);
   col=vec4(b.z<.5?vec3(1.,.55,.86):b.z<.8?vec3(1.,.95,1.):vec3(.70,.66,1.),1.);}
  vec3 r=p-eye;float z=dot(r,D);if(z<.25||lit<.01){gl_Position=vec4(2,2,2,1);return;}
  // Never smaller than a dot of the screen: further off it gets fainter instead. Right before your eyes it fades.
@@ -33,5 +34,5 @@ void main(){float d=length(q);if(d>1.)discard;float a=core>.5?.42*(1.-d)*(1.-d)+
  // Laid on so that light adds to what is behind it, but the middle still covers.
  o=vec4(grain(c,0.)*a,a*mix(.75,.5,core));}`];
 export function createSpecks({gl,program,quad}){const p=program(...SPECK);
- // kind: 0 pollen, 1 fireflies, 2 glitter. much: how far you are up. few: on a chip without time to spare.
+ // kind: 0 pollen, 1 fireflies, 2 glitter, 3 the same in the small room behind the car wash. much: how far you are up. few: on a chip without time to spare.
  return {draw(set,kind,much,few){if(much<=.01)return;set(p);gl.uniform1f(p.u.kind_,kind);gl.uniform1f(p.u.up,much);gl.bindVertexArray(quad);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,few?MANY[kind]>>1:MANY[kind]);gl.depthMask(true);gl.disable(gl.BLEND);}};}

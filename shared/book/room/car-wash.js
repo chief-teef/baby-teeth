@@ -71,7 +71,7 @@ void main(){${THROUGH}vec3 n=normalize(nor),e=normalize(eye-at),c;float face=max
  else if(what==4||what==8){float x=nor.y,round=sqrt(max(0.,1.-x*x*.96)),fold=.5+.5*sin(own.z*19.+own.x*60.),g2=texture(lawnS,vec2(own.z*1.7+own.x*9.,own.y*.10)).r;
   if(what==8&&eye.x<${f(-IN-DEN.u0)}){
    // From inside they are made of the same static as the walls.
-   vec4 h=texelFetch(grainS,ivec2(floor(own.zy/.012)+grainT*vec2(13.,29.))&255,0);c=mix(vec3(.085,.022,.070),vec3(.30,.095,.245),h.r*h.r)+vec3(.62,.17,.48)*smoothstep(.74,1.02,h.g)*(.5+.5*h.b);c*=(.30+.95*round*round)*(.65+.5*g2);c+=vec3(.30,.10,.24)*pow(round,18.)*.22;}
+   vec4 h=texelFetch(grainS,ivec2(floor(own.zy/(.004*exp2(max(0.,floor(log2(max(fwidth(own.y),fwidth(own.z))*550.+1e-4)+.5)))))+grainT*vec2(13.,29.))&255,0);c=mix(vec3(.085,.022,.070),vec3(.30,.095,.245),h.r*h.r)+vec3(.62,.17,.48)*smoothstep(.74,1.02,h.g)*(.5+.5*h.b);c*=(.30+.95*round*round)*(.65+.5*g2);c+=vec3(.30,.10,.24)*pow(round,18.)*.22;}
   else{
    // Wet dark red plastic, rounded, a long shine down each, green from the lamps above and the static's pink creeping out below.
    c=mix(vec3(.060,.006,.022),vec3(.40,.040,.095),round*(.35+.75*g2))*(.55+.45*fold);c+=vec3(.95,.62,.78)*pow(max(0.,1.-abs(x+.38)*1.6),9.)*(.12+.35*g2)+vec3(.20,.62,.40)*smoothstep(${f(BAY.h-1.7)},${f(BAY.h)},own.y)*round*.38+vec3(.80,.10,.50)*exp(-own.y*2.1)*(.16+.34*round*g2);}

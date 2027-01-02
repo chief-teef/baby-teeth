@@ -18,7 +18,7 @@ const B=p=>{let i=0,d=9;for(let j=0;j<SPINE.length;j++){const r=SPINE[j],e=(p[0]
 const P=([l,h,z])=>{let r=SPINE[0];for(const s of SPINE)if(s.h<=h)r=s;const [a,b]=r.u,k=h-r.h;return [r.p[0]+l*b+k*a,r.p[1]-l*a+k*b,z];};
 console.log('hips to neck',TALL.toFixed(3),'her whole length along the bones',(hypot(...sub(W([0,21.3,-1]),[-.475,.645,0]))+.45+THIGH+SHIN+.065).toFixed(3));
 // ---- Where her limbs are. Two bones between two points, bent towards `pole`.
-const ARMS={R:{s:P([-.132,TALL-.078,-.030]),w:W([-8.3,-1.3,2.2])},L:{s:ARM.s,w:ARM.w,e:ARM.e}};if(hypot(...sub(ARM.s,P([.130,TALL-.084,-.004])))>.0005)console.log('ARM.s in raia-rig.js is not at her shoulder',P([.130,TALL-.084,-.004]));
+const ARMS={R:{s:P([-.132,TALL-.078,-.030]),w:W([-8.3,-1.3,2.2])},L:{s:ARM.s,w:ARM.w,e:ARM.e}};if(hypot(...sub(ARM.s,P([.120,TALL-.082,.012])))>.0005)console.log('ARM.s in raia-rig.js is not at her shoulder',P([.120,TALL-.082,.012]));
 {// Her right elbow sinks a little into the cushion: turn the arm until it is that high.
  const r=ARMS.R;let best=9;for(let g=0;g<628;g++){const e=bend(r.s,r.w,UPPER,FORE,[cos(g/100),-1.2,sin(g/100)]),o=abs(e[1]-cushion(e[0],e[2])-.022)+(e[0]>r.w[0]+.02?.5:0)+(e[2]<r.w[2]?.5:0);if(o<best){best=o;r.e=e;}}console.log('right elbow',r.e.map(n=>n.toFixed(3)).join(),'off by',best.toFixed(3),'arm',hypot(...sub(r.w,r.e)).toFixed(3));}
 console.log('left elbow',ARMS.L.e.map(n=>n.toFixed(3)).join(),'cushion',cushion(ARMS.L.e[0],ARMS.L.e[2]).toFixed(3));
@@ -59,7 +59,7 @@ const upOf=(p,a)=>dot(sub(p,a.s),unit(sub(a.e,a.s)))/UPPER,armBones=(p,k)=>{if(k
  if(cone(p,t[1],t[3],.011,.011)<.003||cone(p,t[2],t[3],.010,.010)<.004)return two('hand','thumb',step(-.006,.010,dot(sub(p,t[1]),unit(d))));
  if(out>.02){let i=0,o=9;for(let j=0;j<4;j++){const [x,y,z,e]=h.all[j].pts,g=min(cone(p,x,y,.008,.008),cone(p,y,z,.008,.008),cone(p,z,e,.007,.006));if(g<o){o=g;i=j;}}const [x,y,z]=h.all[i].pts,f=unit(sub(y,x)),tip=step(-.006,.006,dot(sub(p,y),unit(add(f,unit(sub(z,y))))));return tip>0?two('f'+i,'t'+i,tip):two('hand','f'+i,step(-.012,.008,dot(sub(p,x),unit(add(h.d,f)))));}
  if(out>-.022)return two('fore3','hand',step(-.022,.012,out));
- const x=dot(sub(p,a.e),v),m=dot(sub(p,a.e),unit(add(unit(sub(a.e,a.s)),v)));if(m<.05)return m>-.05?two('arm','fore0',step(-.05,.05,m)):two('chest','arm',step(.04,.42,upOf(p,a)));
+ const x=dot(sub(p,a.e),v),m=dot(sub(p,a.e),unit(add(unit(sub(a.e,a.s)),v)));if(m<.05)return m>-.05?two('arm','fore0',step(-.05,.05,m)):two('arm','arm',0);
  const q=clamp((x-.060)/.125)*3,i=min(2,floor(q));return two('fore'+i,'fore'+(i+1),step(0,1,q-i));};
 // ---- Her black hoodie, big and loose: on the upper side it lies on her and shows her waist, below and in front it hangs. Sleeves long, over the wrists.
 const cloth=(p,s=1)=>{const w=noise(p[0]*7,p[1]*5,p[2]*7);return .0030*s*noise(p[0]*13+w,p[1]*9,p[2]*13)+.0012*s*noise(p[0]*31,p[1]*23+w*2,p[2]*31);};
@@ -70,16 +70,17 @@ const WRIST=UPPER+FORE-.018,sleeve=(p,a)=>{const {x,c,u}=along(p,a),r=sub(p,c),g
 const HEM=-.052,loose=b=>{const [l,h,z]=b,o=clamp(l/.13,-1,1),waist=exp(-(((h-.110)/.075)**2));return .0105+.0110*step(.5,-.8,o)+.0070*step(.0,.08,z)*step(.34,.20,h)+waist*(.004+.018*step(.3,-.9,o))+.0060*exp(-(((h-HEM-.035)/.030)**2));};
 const hoodie0=p=>{const b=B(p),[l,h,z]=b,w=noise(p[0]*5,p[1]*4,p[2]*5),a=atan2(l,z);let d=body(b)-loose(b);const s=h*.75+l*.55;
  d+=.0085*crease(s*25+1.3*w)*step(-.02,.05,z)*step(.00,.08,h)*step(.33,.22,h)+.0070*crease(h*36-z*10+1.6*w)*step(.04,-.08,l)*step(.00,.06,h)*step(.34,.22,h)+.0050*crease((h*.5-l)*30+w)*step(.31,.36,h)*step(.02,.06,z)*exp(-((abs(l)-.10)**2)/.0016)+.0050*crease(a*3.4+h*6+1.4*w)*step(.10,-.03,h);
- d=smin(d,sleeve(p,ARMS.R),.034);const x=along(p,ARMS.L).x;return smin(d,smax(sleeve(p,ARMS.L)+.006*step(.055,.10,x),x-.105,.010),.034)+cloth(p);};
-// Her left arm moves, so its sleeve is a shape of its own. It begins inside the short piece of it on the hoodie and comes out through that where both move alike.
-const sleeveL=p=>{const x=along(p,ARMS.L).x;return smax(sleeve(p,ARMS.L)+cloth(p)+.006*step(.085,.045,x),.045-x,.008);};
+ d=smin(d,sleeve(p,ARMS.R),.034);return smin(d,hypot(...sub(p,ARMS.L.s))-.050,.042)+cloth(p);};
+// Her left arm moves, so its sleeve is a shape of its own. It begins as a ball round her shoulder joint, just over a smaller round on the hoodie: however the arm turns, the shoulder keeps its shape and the seam lies where an armhole does.
+const sleeveL=p=>{const a=ARMS.L,{x,c,u}=along(p,a),r=sub(p,c),g=atan2(dot(r,cross(u,[.3,.2,.93])),r[1]),w=noise(p[0]*12,p[1]*12,p[2]*12),near=step(WRIST,WRIST-.055,x);let d=smin(cone(p,a.s,a.e,.0570,.0470),cone(p,a.e,lerp(a.e,a.w,.90),.0470,.0460),.014)+.014*(1-near);
+ d+=.0060*crease(x*24+g*.9+1.5*w)*exp(-(((x-UPPER)/.085)**2))+.0060*crease(x*62+g*.7+1.8*w)*step(WRIST-.13,WRIST-.05,x)*near+.0045*crease(x*19-g*.8+1.6*w)*step(.04,.10,x)*step(UPPER,UPPER-.10,x);return smax(d,x-WRIST-.002,.008)+cloth(p);};
 // The hood lies in a soft heap behind her neck and comes round to the front, where its two edges meet.
 const hood=p=>{const b=B(p),l=b[0]+.010,z=b[2]+.016,a=atan2(l,z),back=.5-.5*cos(a),w=noise(p[0]*14,p[1]*14,p[2]*14),y=TALL-.050+.058*step(.05,.75,back),ring=hypot(hypot(l/1.06,z)-.0655-.010*back,(b[1]-y)*.80)-mix(.0150,.0270,step(.15,.9,back)),bag=egg(b,[-.018,TALL-.075,-.108],[.088,.082,.034]);
  return smin(ring+.0045*crease(a*4+b[1]*40+1.5*w)*back,bag+.0060*crease(b[0]*22+b[1]*26+2*w),.022);};
 // The opening for her neck must not cut the sleeve of the arm her head rests on: from just past the elbow that sleeve is added again.
 const foreR=p=>{const a=ARMS.R,x=along(p,a).x;return smax(sleeve(p,a)+cloth(p),UPPER+.03-x,.010);};
 const hoodie=p=>{const b=B(p);return smin(smin(smax(smax(hoodie0(p),b[1]-TALL+.018-1.3*max(0,abs(b[0])-.080),.006),HEM-b[1],.010),foreR(p),.012),hood(p),.007);};
-const hoodieBones=p=>{const b=B(p),h=b[1],r=upOf(p,ARMS.R),near=hypot(...sub(p,along(p,ARMS.L).c)),arm=near<.085?step(.04,.42,upOf(p,ARMS.L))*step(.004,.018,body(b)-loose(b)):0;if(arm>0)return two('chest','arm',arm);return two('still','chest',step(.06,.26,h)*(1-step(.1,.8,r)*step(.3,.2,hypot(...sub(p,ARMS.R.s)))));};
+const hoodieBones=p=>{const b=B(p),h=b[1],r=upOf(p,ARMS.R);return two('still','chest',step(.06,.26,h)*(1-step(.1,.8,r)*step(.3,.2,hypot(...sub(p,ARMS.R.s)))));};
 const band=p=>{const b=B(p);return smax(body(b)-.0125-.004*step(.5,-.8,b[0]/.13),abs(b[1]-HEM+.018)-.026,.006)+.3*cloth(p);};
 // The left cuff follows her bent wrist: a round end, cut across half way the bend, open round the hand.
 const cuffL=p=>{const a=ARMS.L,v=unit(sub(a.w,a.e)),h=HANDS.L.d,m=unit(add(v,h)),x=dot(sub(p,a.w),m),tube=smin(cone(p,add(a.w,v,-.050),a.w,.0345,.0325),cone(p,a.w,add(a.w,h,.030),.0325,.0325),.006);return smax(smax(smax(tube,x-.010,.004),-.030-dot(sub(p,a.w),v),.005),-max(armSkin(p,'L')-.0028,-.004-x),.002);};

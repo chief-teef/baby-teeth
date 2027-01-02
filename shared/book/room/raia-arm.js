@@ -12,7 +12,7 @@ export const inHand=([d,n,t])=>[0,1,2].map(i=>ARM.w[i]+(ARM.d[i]*d+ARM.n[i]*n+AR
 export const KNUCKLES=[[8,0,2.55],[8.3,0,.85],[7.9,0,-.9],[7.2,0,-2.5]].map(inHand),MIDDLES=[[11.45,.99,2.87],[12.2,.87,.97],[11.48,.91,-1.01],[9.79,1.28,-2.76]].map(inHand),THUMBAT=onPhone(THUMB[1]);
 // A hand at the wrist place w, pointing along d, its palm facing n.
 export const handAt=(w,d,n)=>{d=unit(d);n=unit(add(n,d,-dot(n,d)));return pin(mul(set(d,n,cross(n,d)),back(set(ARM.d,ARM.n,cross(ARM.n,ARM.d)))),ARM.w,w);};
-export const POLE=[.42,-1,-.12];
+export const POLE=[1,.04,.08];
 const plane=(a,b)=>{const u=unit(a),n=unit(cross(a,b));return set(u,n,cross(u,n));},UP0=add(ARM.e,ARM.s,-1),LOW0=add(ARM.w,ARM.e,-1),V0=unit(LOW0),UPPER0=back(plane(UP0,LOW0)),n0=unit(cross(UP0,LOW0)),FORE0=back(set(V0,n0,cross(V0,n0)));
 // hand: a bone (handAt). shoulder: how far her shoulder has moved with her breath. pole: which way her elbow points. curl: for each finger how much further its two joints close; thumb: its own turn about its root.
 // twist: how far her forearm is turned about itself, near `was`, so it never jumps from one way round to the other.

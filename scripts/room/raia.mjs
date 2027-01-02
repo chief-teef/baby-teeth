@@ -10,36 +10,34 @@ const OUT=new URL('../../shared/book/room/',import.meta.url),bone=n=>BONES.index
 const crease=t=>(1-abs(sin(t)))**2.6,way=q=>[0,1,2].map(i=>HEAD.L[i]*q[0]+HEAD.U[i]*q[1]+HEAD.F[i]*q[2]),headwise=v=>[dot(v,HEAD.L),dot(v,HEAD.U),dot(v,HEAD.F)];
 
 // ---- The line of her back: level at the hips, rising to the neck. Into her body's own place: l to her left (up), h from the hips to the neck, z ahead.
-const SPINE=(()=>{const P=[0,.526],N=[-.475,.645],l=.50,m0=[-l,-.02],m1=[-l*.90,l*.44],rows=[];const at=t=>{const a=2*t**3-3*t*t+1,b=t**3-2*t*t+t,c=-2*t**3+3*t*t,d=t**3-t*t;return [0,1].map(i=>a*P[i]+b*m0[i]+c*N[i]+d*m1[i]);};let h=0,was=P;for(let i=0;i<=80;i++){const p=at(i/80),q=at(min(1,i/80+.002)),r=at(max(0,i/80-.002)),n=hypot(q[0]-r[0],q[1]-r[1]);h+=hypot(p[0]-was[0],p[1]-was[1]);was=p;rows.push({p,h,u:[(q[0]-r[0])/n,(q[1]-r[1])/n]});}return rows;})();
+// From the hip joint to the neck .45, thigh .36, shin .32: the author's own character (person-rig.js) made 5'0".
+const SPINE=(()=>{const P=[-.062,.526],N=[-.475,.645],l=.43,m0=[-l,-.02],m1=[-l*.90,l*.44],rows=[];const at=t=>{const a=2*t**3-3*t*t+1,b=t**3-2*t*t+t,c=-2*t**3+3*t*t,d=t**3-t*t;return [0,1].map(i=>a*P[i]+b*m0[i]+c*N[i]+d*m1[i]);};let h=0,was=P;for(let i=0;i<=80;i++){const p=at(i/80),q=at(min(1,i/80+.002)),r=at(max(0,i/80-.002)),n=hypot(q[0]-r[0],q[1]-r[1]);h+=hypot(p[0]-was[0],p[1]-was[1]);was=p;rows.push({p,h,u:[(q[0]-r[0])/n,(q[1]-r[1])/n]});}return rows;})();
 const TALL=SPINE.at(-1).h;
 // Between two steps of the line both are mixed, or the skin of her neck gets ripples.
 const B=p=>{let i=0,d=9;for(let j=0;j<SPINE.length;j++){const r=SPINE[j],e=(p[0]-r.p[0])**2+(p[1]-r.p[1])**2;if(e<d){d=e;i=j;}}const by=r=>{const x=p[0]-r.p[0],y=p[1]-r.p[1],[a,b]=r.u;return [x*b-y*a,r.h+x*a+y*b,p[2]];},q=by(SPINE[i]),o=SPINE[i+(q[1]>SPINE[i].h?1:-1)];return o?lerp(q,by(o),clamp(abs(q[1]-SPINE[i].h)/abs(o.h-SPINE[i].h))):q;};
 const P=([l,h,z])=>{let r=SPINE[0];for(const s of SPINE)if(s.h<=h)r=s;const [a,b]=r.u,k=h-r.h;return [r.p[0]+l*b+k*a,r.p[1]-l*a+k*b,z];};
-console.log('hips to neck',TALL.toFixed(3));
+console.log('hips to neck',TALL.toFixed(3),'her whole length along the bones',(hypot(...sub(W([0,21.3,-1]),[-.475,.645,0]))+.45+THIGH+SHIN+.065).toFixed(3));
 // ---- Where her limbs are. Two bones between two points, bent towards `pole`.
 const bend=(s,w,a,b,pole)=>{const d=sub(w,s),l=min(hypot(...d),a+b-.002),u=unit(d),x=(a*a-b*b+l*l)/(2*l),y=sqrt(max(0,a*a-x*x)),n=unit(add(pole,u,-dot(pole,u)));return add(add(s,u,x),n,y);};
 const ARMS={R:{s:P([-.132,TALL-.078,-.030]),w:W([-8.3,-1.3,2.2])},L:{s:P([.130,TALL-.084,-.004]),w:onPhone([.041,-.046,-.0215])}};
 {// Her right elbow sinks a little into the cushion: turn the arm until it is that high.
  const r=ARMS.R;let best=9;for(let g=0;g<628;g++){const e=bend(r.s,r.w,UPPER,FORE,[cos(g/100),-1.2,sin(g/100)]),o=abs(e[1]-cushion(e[0],e[2])-.022)+(e[0]>r.w[0]+.02?.5:0)+(e[2]<r.w[2]?.5:0);if(o<best){best=o;r.e=e;}}console.log('right elbow',r.e.map(n=>n.toFixed(3)).join(),'off by',best.toFixed(3),'arm',hypot(...sub(r.w,r.e)).toFixed(3));}
 ARMS.L.e=bend(ARMS.L.s,ARMS.L.w,UPPER,FORE,[1,-.75,.10]);console.log('left elbow',ARMS.L.e.map(n=>n.toFixed(3)).join(),'cushion',cushion(ARMS.L.e[0],ARMS.L.e[2]).toFixed(3));
-const LEGS=(()=>{const hipR=[.045,.455,-.045],hipL=[.045,.597,-.045],ground=(x,z,r)=>cushion(x,z)+r,leg=(h,kx,kz,ky,ax,az,ay)=>{const k=add(h,unit(sub([kx,ky,kz],h)),THIGH),a=add(k,unit(sub([ax,ay,az],k)),SHIN);return {h,k,a};};return {R:leg(hipR,.385,.085,ground(.385,.085,.045),.72,-.075,ground(.70,-.07,.070)),L:leg(hipL,.295,.245,ground(.295,.245,.060),.585,.125,ground(.58,.12,.125))};})();
+const LEGS=(()=>{const hipR=[-.042,.455,-.045],hipL=[-.042,.597,-.045],ground=(x,z,r)=>cushion(x,z)+r,leg=(h,kx,kz,ky,ax,az,ay)=>{const k=add(h,unit(sub([kx,ky,kz],h)),THIGH),a=add(k,unit(sub([ax,ay,az],k)),SHIN);return {h,k,a};};return {R:leg(hipR,.290,.085,ground(.290,.085,.045),.60,-.075,ground(.59,-.07,.070)),L:leg(hipL,.200,.245,ground(.200,.245,.060),.465,.125,ground(.46,.12,.125))};})();
 // ---- Her head, in centimetres from the chin: ONE smooth oval, its width and depth slow curves of the height, so nothing can bulge. Only the nose is a shape of its own; lids, lips and chin are low soft swells on it.
 const HY=10.6,skull=q=>egg(q,[0,13.5,-1.2],[6.95,8.1,8.7]);
 const mass=q=>{const y=q[1]-.30*max(0,.3-q[2])*step(9,1,q[1]),wide=mix(6.72,7.25,step(9,15,y)),deep=q[2]>-1?mix(8.6,10.5,step(7.2,.8,y)):8.9,v=y>HY?((y-HY)/10.5)**1.3:-(((HY-y)/10.1)**1.15);return egg([q[0]/wide*7,v*HY,(q[2]+1)/deep*8.6],[0,0,0],[7,HY,8.6])*.86;};
 const slit=x=>4.40-.06*exp(-((x/.42)**2))+.05*exp(-(((abs(x)-.9)/.55)**2))+.34*step(.8,2.3,abs(x));
 const swell=(x,y,cx,cy,sx,sy)=>exp(-(((x-cx)/sx)**2)-((y-cy)/sy)**2);
-// Her jaw: a bone from a corner below each ear straight down to a chin that stands nearly as far forward as her lips; flat underneath, with a clear step to the neck. The cuts make the line, the soft parts only carry it.
-const jaw=q=>{const x=abs(q[0]),y=q[1],z=q[2],m=[x,y,z];let d=smin(mass(q),egg(q,[0,2.0,4.55],[1.75,1.55,1.90]),2.6);d=smin(d,cone(m,[.65,1.75,4.7],[4.45,4.85,.7],1.10,.95),1.6);
- d=smax(d,(x-5.40)*.75-(y-4.60)*.66,1.7);return smax(d,(4.35-.74*max(z,-.5)-y)/1.244,1.15);};
-function face(q){const x=abs(q[0]),y=q[1],m=[x,y,q[2]],w=step(0,3,q[2]);let d=jaw(q);
- if(w>0){const mouth=step(2.35,1.2,x);d+=w*(.46*swell(x,y,2.35,11.35,1.5,1.05)-.40*swell(x,y,3.15,10.85,1.45,.80)-.10*swell(x,y,2.9,12.9,2.0,.8)-.10*swell(x,y,3.9,8.2,2.0,1.7)+.05*swell(x,y,0,3.0,1.6,.6)
+function face(q){const x=abs(q[0]),y=q[1],m=[x,y,q[2]],w=step(0,3,q[2]);let d=mass(q);
+ if(w>0){const mouth=step(2.35,1.2,x);d+=w*(.46*swell(x,y,2.35,11.35,1.5,1.05)-.40*swell(x,y,3.15,10.85,1.45,.80)-.10*swell(x,y,2.9,12.9,2.0,.8)-.10*swell(x,y,3.9,8.2,2.0,1.7)-.42*swell(x,y,0,1.75,1.7,1.15)+.10*swell(x,y,0,3.0,1.5,.45)
   -mouth*(.17*swell(0,y,0,4.95,1,.52)+.20*swell(0,y,0,3.92,1,.55))+.05*swell(x,y,0,5.95,.32,.5));
   // A soft nose, low at the bridge, round at the tip.
   let n=cone(q,[0,12.2,6.70],[0,9.2,7.75],.46,.62);n=smin(n,egg(q,[0,8.15,8.25],[.84,.76,.90]),.9);n=smin(n,egg(m,[.90,7.82,7.60],[.46,.54,.78]),.85);d=smin(d,n,1.7);d=smax(d,-egg(m,[.48,7.22,7.95],[.26,.22,.46]),.20);}
  return d;}
 // ---- Her body under the cloth: half width, half depth, middle, by h.
-const TORSO=stack([[-.14,.132,.092,-.012],[-.07,.152,.106,-.014],[0,.153,.107,-.012],[.06,.136,.098,-.008],[.13,.115,.086,-.002],[.20,.118,.086,.001],[.28,.130,.090,0],[.36,.142,.088,-.006],[TALL-.07,.140,.078,-.010],[TALL-.030,.098,.060,-.012],[TALL+.030,.024,.026,-.010]]);
-const bust=b=>{const m=[abs(b[0]+.008),b[1],b[2]];return egg(m,[.062,.318,.050],[.062,.070,.054]);};
+const TORSO=stack([[-.14,.132,.092,-.012],[-.07,.152,.106,-.014],[0,.153,.107,-.012],[.05,.136,.098,-.008],[.112,.115,.086,-.002],[.170,.118,.086,.001],[.240,.130,.090,0],[.305,.142,.088,-.006],[TALL-.07,.140,.078,-.010],[TALL-.030,.098,.060,-.012],[TALL+.030,.024,.026,-.010]]);
+const bust=b=>{const m=[abs(b[0]+.008),b[1],b[2]];return egg(m,[.062,.268,.050],[.062,.070,.054]);};
 const body=b=>smin(TORSO(b),bust(b),.05);
 const neck=p=>{const b=B(p);return smin(cone(p,P([0,TALL-.03,-.014]),W([0,4.0,-1.6]),.0425,.0405),max(TORSO(b)+.004,TALL-.11-b[1]),.055);};
 const skin=p=>smin(face(H(p))*CM,neck(p),.007);
@@ -64,7 +62,7 @@ const along=(p,a)=>{const u=sub(a.e,a.s),v=sub(a.w,a.e),s=clamp(dot(sub(p,a.s),u
 const WRIST=UPPER+FORE-.018,sleeve=(p,a)=>{const {x,c,u}=along(p,a),r=sub(p,c),g=atan2(dot(r,cross(u,[.3,.2,.93])),r[1]),w=noise(p[0]*12,p[1]*12,p[2]*12),near=step(WRIST,WRIST-.055,x);let d=smin(cone(p,a.s,add(a.e,[0,-.004,0]),.0530,.0530),cone(p,add(a.e,[0,-.004,0]),lerp(a.e,a.w,.90),.0530,.0480),.03)+.016*(1-near);
  // Folds: round the bend of the elbow, and heaped up above the cuff.
  d+=.0070*crease(x*24+g*.9+1.5*w)*exp(-(((x-UPPER)/.085)**2))+.0060*crease(x*62+g*.7+1.8*w)*step(WRIST-.13,WRIST-.05,x)*near+.0045*crease(x*19-g*.8+1.6*w)*step(.03,.10,x)*step(UPPER,UPPER-.10,x);return smax(d,x-WRIST-.002,.008);};
-const HEM=-.052,loose=b=>{const [l,h,z]=b,o=clamp(l/.13,-1,1),waist=exp(-(((h-.125)/.085)**2));return .0105+.0110*step(.5,-.8,o)+.0070*step(.0,.08,z)*step(.34,.20,h)+waist*(.004+.018*step(.3,-.9,o))+.0060*exp(-(((h-HEM-.035)/.030)**2));};
+const HEM=-.052,loose=b=>{const [l,h,z]=b,o=clamp(l/.13,-1,1),waist=exp(-(((h-.110)/.075)**2));return .0105+.0110*step(.5,-.8,o)+.0070*step(.0,.08,z)*step(.34,.20,h)+waist*(.004+.018*step(.3,-.9,o))+.0060*exp(-(((h-HEM-.035)/.030)**2));};
 const hoodie0=p=>{const b=B(p),[l,h,z]=b,w=noise(p[0]*5,p[1]*4,p[2]*5),a=atan2(l,z);let d=body(b)-loose(b);const s=h*.75+l*.55;
  d+=.0085*crease(s*25+1.3*w)*step(-.02,.05,z)*step(.00,.08,h)*step(.33,.22,h)+.0070*crease(h*36-z*10+1.6*w)*step(.04,-.08,l)*step(.00,.06,h)*step(.34,.22,h)+.0050*crease((h*.5-l)*30+w)*step(.31,.36,h)*step(.02,.06,z)*exp(-((abs(l)-.10)**2)/.0016)+.0050*crease(a*3.4+h*6+1.4*w)*step(.10,-.03,h);
  for(const k of ['L','R'])d=smin(d,sleeve(p,ARMS[k]),.034);return d+cloth(p);};
@@ -102,9 +100,9 @@ part('steel',()=>{const on=()=>two('head','head',0),tube=(pts,r,n=14)=>wire(pts.
  for(const [u,y] of [[5.25,13.02],[5.42,11.98]]){bead(surf(u,y,.055),.135);}});
 part('body',()=>{tell('head');
  solid(hoodie,[[-.80,.33,-.22],[.10,.95,.30]],.0092,{kind:KIND.hoodie,bones:hoodieBones,uv:p=>{const b=B(p);return [atan2(b[0],b[2])*.15,b[1]];}});
- solid(band,[[-.06,.33,-.20],[.14,.76,.20]],.0080,{kind:KIND.rib,bones:()=>two('still','still',0),uv:p=>{const b=B(p);return [atan2(b[0],b[2])*.15,b[1]];}});
+ solid(band,[[-.14,.33,-.20],[.10,.76,.20]],.0080,{kind:KIND.rib,bones:()=>two('still','still',0),uv:p=>{const b=B(p);return [atan2(b[0],b[2])*.15,b[1]];}});
  for(const k of ['R','L']){const a=ARMS[k],v=unit(sub(a.w,a.e)),e=unit(cross(v,[.3,.2,.93])),f=cross(v,e);solid(p=>cuff(p,a),box([a.w,add(a.w,v,-.03),add(a.w,v,.03)],.045),.0052,{kind:KIND.rib,bones:p=>armBones(p,k==='L'?'R':'R'),uv:p=>{const r=sub(p,a.w);return [atan2(dot(r,e),dot(r,f))*.033,dot(r,v)];}});}
- solid(shorts,[[-.06,.30,-.23],[.42,.76,.36]],.0098,{kind:KIND.shorts,bones:()=>two('still','still',0),uv:legUv,keep:p=>p[0]>-.03});
+ solid(shorts,[[-.14,.30,-.23],[.34,.76,.36]],.0098,{kind:KIND.shorts,bones:()=>two('still','still',0),uv:legUv,keep:p=>p[0]>-.095});
  solid(legs,box([LEGS.R.k,LEGS.L.k,lerp(LEGS.R.h,LEGS.R.k,.3),lerp(LEGS.L.h,LEGS.L.k,.3),calf(LEGS.R,.6),calf(LEGS.L,.6)],.085),.0084,{kind:KIND.tights,bones:()=>two('still','still',0),uv:legUv,keep:p=>['L','R'].every(k=>thighAt(p,LEGS[k])>.28||hypot(...sub(p,LEGS[k].k))<.15)&&['L','R'].every(k=>hypot(...sub(p,LEGS[k].a))>.12)});
  for(const k of ['R','L']){const o=BOOT[k],b=box([ofBoot([0,0,-.08],k),ofBoot([0,0,.17],k),ofBoot([0,.08,.17],k),add(o.a,o.up,SHAFT)],.075);
   solid(p=>bootCore(p,k),b,.0110,{kind:KIND.fur,bones:()=>two('still','still',0),uv:p=>{const q=inBoot(p,k);return [atan2(q[0],q[2])*.06,q[1]];}});

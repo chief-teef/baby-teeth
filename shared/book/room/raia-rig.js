@@ -5,8 +5,8 @@
 export const RAIA={x:5.02,z:39,tall:1.524,y:.62,lift:.038};
 export const inRoom=([x,y,z])=>[RAIA.x-z,y+RAIA.lift,RAIA.z+x],ofHer=([x,y,z])=>[z-RAIA.z,y-RAIA.lift,RAIA.x-x];
 export const BONES=['still','chest','head','thumb'];
-// Her bones: Darren's times .909.
-export const UPPER=.263,FORE=.229,THIGH=.366,SHIN=.350;
+// Her bones: the author's character (person-rig.js) times .968.
+export const UPPER=.250,FORE=.222,THIGH=.360,SHIN=.322;
 // The bed's cushion where nobody lies on it, without its pleats (cushion() in plush.mjs).
 export const cushion=(x,z)=>{const r=Math.min(1,Math.hypot(x/1.14,z/.90));return .235+.185*(1-r**3.2)**.55;};
 // Her head: O is level with her chin, in the middle of it; L her left, U up, F ahead. CM: one centimetre of a head as modelled.

@@ -227,8 +227,9 @@ function view(glass,people=true){if(people)body();
   const px=t.w*t.toy.body.edge*h/(2*ty)/Math.max(.1,Math.hypot(t.x-eye[0],TOP-eye[1],t.up-eye[2]));while(t.fine<2&&px*2**(t.fine+1)<most)t.fine++;while(t.fine&&px*2**t.fine>most*1.2)t.fine--;seen.push(t);if(t.toy.glass&&lifted>0)glazed.push(t);}
  if(inView(chair.at.x,CHAIR.h/2,chair.at.z,.8))chair.draw(set,{near:(level>2?2.8:1)*Math.hypot(eye[0]-chair.at.x,eye[1]-.8,eye[2]-chair.at.z),thick,part});
  if(inView(FAIRY.x,2.4,FAIRY.z,2.65))fairy.draw({set},FAIRY.big*h/(2*ty*Math.max(.3,Math.hypot(eye[0]-FAIRY.x,eye[1]-2.4,eye[2]-FAIRY.z)))/(part?2:1));
- if(inView(PLUSH.x,.42,PLUSH.z,1.7))plush.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-PLUSH.x,eye[1]-.5,eye[2]-PLUSH.z)-1.2))/(part?2:1));
+ // Raia before her bed: what she hides of it is then never colored.
  if(inView(RAIA.x,.60,RAIA.z,.85))raia.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-RAIA.x,eye[1]-.7,eye[2]-RAIA.z)))/(part?2:1));
+ if(inView(PLUSH.x,.42,PLUSH.z,1.7))plush.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-PLUSH.x,eye[1]-.5,eye[2]-PLUSH.z)-1.2))/(part?2:1));
  if(inView(DJ.x+.3,.95,DJ.z,1.2))dj.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-DJ.x,eye[1]-1.2,eye[2]-DJ.z)))/(part?2:1));
  // Darren, his table and all he smokes with; what is seen through comes last (haze).
  if(inView(DARREN.x+.2,.66,DARREN.z,.85))darren.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-DARREN.x,eye[1]-1,eye[2]-DARREN.z)))/(part?2:1));

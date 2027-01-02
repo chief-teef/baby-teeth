@@ -19,7 +19,7 @@ const P=([l,h,z])=>{let r=SPINE[0];for(const s of SPINE)if(s.h<=h)r=s;const [a,b
 console.log('hips to neck',TALL.toFixed(3),'her whole length along the bones',(hypot(...sub(W([0,21.3,-1]),[-.475,.645,0]))+.45+THIGH+SHIN+.065).toFixed(3));
 // ---- Where her limbs are. Two bones between two points, bent towards `pole`.
 const bend=(s,w,a,b,pole)=>{const d=sub(w,s),l=min(hypot(...d),a+b-.002),u=unit(d),x=(a*a-b*b+l*l)/(2*l),y=sqrt(max(0,a*a-x*x)),n=unit(add(pole,u,-dot(pole,u)));return add(add(s,u,x),n,y);};
-const ARMS={R:{s:P([-.132,TALL-.078,-.030]),w:W([-8.3,-1.3,2.2])},L:{s:P([.130,TALL-.084,-.004]),w:onPhone([.041,-.046,-.0215])}};
+const ARMS={R:{s:P([-.132,TALL-.078,-.030]),w:W([-8.3,-1.3,2.2])},L:{s:P([.130,TALL-.084,-.004]),w:onPhone([-.041,-.046,-.0215])}};
 {// Her right elbow sinks a little into the cushion: turn the arm until it is that high.
  const r=ARMS.R;let best=9;for(let g=0;g<628;g++){const e=bend(r.s,r.w,UPPER,FORE,[cos(g/100),-1.2,sin(g/100)]),o=abs(e[1]-cushion(e[0],e[2])-.022)+(e[0]>r.w[0]+.02?.5:0)+(e[2]<r.w[2]?.5:0);if(o<best){best=o;r.e=e;}}console.log('right elbow',r.e.map(n=>n.toFixed(3)).join(),'off by',best.toFixed(3),'arm',hypot(...sub(r.w,r.e)).toFixed(3));}
 ARMS.L.e=bend(ARMS.L.s,ARMS.L.w,UPPER,FORE,[.42,-1,-.12]);console.log('left elbow',ARMS.L.e.map(n=>n.toFixed(3)).join(),'cushion',cushion(ARMS.L.e[0],ARMS.L.e[2]).toFixed(3));
@@ -49,7 +49,7 @@ const HAND=(k,w,d,n,s,bends,spread,thumb,hold)=>{d=unit(d);n=unit(add(n,d,-dot(n
  {let p=add(add(add(w,d,.020),s,.018),n,.006);const pts=[p];if(hold){pts.length=0;pts.push(...thumb);}else for(const [v,l] of thumb){p=add(p,unit(add(add(d.map(x=>x*v[0]),s,v[1]),n,v[2])),l);pts.push(p);}const b=unit(add(s,n,-.8));all.push({pts,backs:[b,b,b],r:.0092,thumb:true});}return {w,d,n,s,all};};
 const phone=p=>{const r=sub(p,PHONE.c),[a,b,c]=[PHONE.x,PHONE.y,PHONE.n].map((v,i)=>abs(dot(r,v))-PHONE.half[i]+.003);return hypot(max(a,0),max(b,0),max(c,0))+min(0,max(a,b,c))-.003;};
 const HANDS={R:HAND('R',ARMS.R.w,way([.13,1,-.42]),way([1,0,.05]),way([0,0,-1]),[[.05,.28,.25],[.04,.30,.25],[.06,.34,.28],[.10,.42,.30]],.09,[[[.62,.70,.25],.038],[[.85,.42,.25],.029],[[.92,.25,.28],.023]]),
- L:HAND('L',ARMS.L.w,add(PHONE.y.map(n=>n*.81),PHONE.x,-.58),PHONE.n,add(PHONE.y.map(n=>n*.58),PHONE.x,.81),[],.06,THUMB.map(onPhone),p=>phone(p))};
+ L:HAND('L',ARMS.L.w,add(PHONE.y.map(n=>n*.81),PHONE.x,.58),PHONE.n,add(PHONE.y.map(n=>n*.58),PHONE.x,-.81),[],.06,THUMB.map(onPhone),p=>phone(p))};
 const fingers=(p,h)=>{let d=1;for(const {pts:[a,b,c,e],r} of h.all){const f=min(cone(p,a,b,r*1.08,r*.97),cone(p,b,c,r*.97,r*.90),cone(p,c,e,r*.90,r*.74));d=smin(d,f,.0035);}return d;};
 const palm=(p,h)=>{let d=1;for(let i=0;i<4;i++){const k=h.all[i].pts[0];d=smin(d,cone(p,add(add(h.w,h.d,.006),h.s,(1.5-i)*.007),k,.0150,.0102),.011);}const t=h.all[4].pts;return smin(d,cone(p,t[0],t[1],.0145,.0108),.014);};
 const armSkin=(p,k)=>{const a=ARMS[k],fl=lerp(a.e,a.w,.25);let d=smin(cone(p,a.s,a.e,.0375,.0315),cone(p,a.e,a.w,.0310,.0205),.03);d=smin(d,cone(p,fl,lerp(a.e,a.w,.5),.0310,.0265),.03);return smin(d,smin(palm(p,HANDS[k]),fingers(p,HANDS[k]),.006),.016);};

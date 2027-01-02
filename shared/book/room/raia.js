@@ -21,7 +21,7 @@ export function createRaia({gl,program}){const paint=program(...RAIASHADER),stra
   if(!calm&&!up&&clock>flick+1.1){from=feed;flick=clock+.5+1.9*Math.abs(Math.sin(clock*3.7));}const t=clock-flick,push=calm?0:soft(t/.22)*(1-soft((t-.34)/.5)),lift=calm?0:soft((t-.24)/.12)*(1-soft((t-.66)/.25));if(!calm&&t>0)feed=from+(1-Math.exp(-t*4.5));screen[0]=feed%64;
   const u=clamp((clock-next)/.16,0,1);
   const breath=calm?0:Math.sin(clock*1.5)*.5+.5;mood[0]=calm||clock<next?0:Math.sin(u*Math.PI);mood[1]=calm?0:1;mood[2]=ex;mood[3]=ey;
-  put(0,SAME,ZERO,ZERO);put(1,SAME,ZERO,[0,.0032*breath,.0030*breath]);put(2,mul(about(HEAD.U,yaw),about(HEAD.L,-nod)),PIVOT,[0,.0008*breath,0]);put(3,mul(about(PHONE.n,.34*push),about(PHONE.y,-.16*lift)),KNUCKLE,ZERO);}
+  put(0,SAME,ZERO,ZERO);put(1,SAME,ZERO,[0,.0032*breath,.0030*breath]);put(2,mul(about(HEAD.U,yaw),about(HEAD.L,-nod)),PIVOT,[0,.0008*breath,0]);put(3,mul(about(PHONE.n,-.34*push),about(PHONE.y,.16*lift)),KNUCKLE,ZERO);}
  step(0,null,true);
  return {
   async load({got,url,art}){const m=await mold(gl,got,url),h=m.head,list=(from,n,parts)=>[from,parts.at(-1)[1],n-parts.at(-1)[1]],tiny=m.every-m.t-m.few-m.mid;

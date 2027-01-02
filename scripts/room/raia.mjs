@@ -22,7 +22,7 @@ const bend=(s,w,a,b,pole)=>{const d=sub(w,s),l=min(hypot(...d),a+b-.002),u=unit(
 const ARMS={R:{s:P([-.132,TALL-.078,-.030]),w:W([-8.3,-1.3,2.2])},L:{s:P([.130,TALL-.084,-.004]),w:onPhone([.041,-.046,-.0215])}};
 {// Her right elbow sinks a little into the cushion: turn the arm until it is that high.
  const r=ARMS.R;let best=9;for(let g=0;g<628;g++){const e=bend(r.s,r.w,UPPER,FORE,[cos(g/100),-1.2,sin(g/100)]),o=abs(e[1]-cushion(e[0],e[2])-.022)+(e[0]>r.w[0]+.02?.5:0)+(e[2]<r.w[2]?.5:0);if(o<best){best=o;r.e=e;}}console.log('right elbow',r.e.map(n=>n.toFixed(3)).join(),'off by',best.toFixed(3),'arm',hypot(...sub(r.w,r.e)).toFixed(3));}
-ARMS.L.e=bend(ARMS.L.s,ARMS.L.w,UPPER,FORE,[1,-.75,.10]);console.log('left elbow',ARMS.L.e.map(n=>n.toFixed(3)).join(),'cushion',cushion(ARMS.L.e[0],ARMS.L.e[2]).toFixed(3));
+ARMS.L.e=bend(ARMS.L.s,ARMS.L.w,UPPER,FORE,[.42,-1,-.12]);console.log('left elbow',ARMS.L.e.map(n=>n.toFixed(3)).join(),'cushion',cushion(ARMS.L.e[0],ARMS.L.e[2]).toFixed(3));
 const LEGS=(()=>{const hipR=[-.042,.455,-.045],hipL=[-.042,.597,-.045],ground=(x,z,r)=>cushion(x,z)+r,leg=(h,kx,kz,ky,ax,az,ay)=>{const k=add(h,unit(sub([kx,ky,kz],h)),THIGH),a=add(k,unit(sub([ax,ay,az],k)),SHIN);return {h,k,a};};return {R:leg(hipR,.290,.085,ground(.290,.085,.045),.60,-.075,ground(.59,-.07,.070)),L:leg(hipL,.200,.245,ground(.200,.245,.060),.465,.125,ground(.46,.12,.125))};})();
 // ---- Her head, in centimetres from the chin: ONE smooth oval, its width and depth slow curves of the height, so nothing can bulge. Only the nose is a shape of its own; lids, lips and chin are low soft swells on it.
 const HY=10.6,skull=q=>egg(q,[0,13.5,-1.2],[6.95,8.1,8.7]);
@@ -49,7 +49,7 @@ const HAND=(k,w,d,n,s,bends,spread,thumb,hold)=>{d=unit(d);n=unit(add(n,d,-dot(n
  {let p=add(add(add(w,d,.020),s,.018),n,.006);const pts=[p];if(hold){pts.length=0;pts.push(...thumb);}else for(const [v,l] of thumb){p=add(p,unit(add(add(d.map(x=>x*v[0]),s,v[1]),n,v[2])),l);pts.push(p);}const b=unit(add(s,n,-.8));all.push({pts,backs:[b,b,b],r:.0092,thumb:true});}return {w,d,n,s,all};};
 const phone=p=>{const r=sub(p,PHONE.c),[a,b,c]=[PHONE.x,PHONE.y,PHONE.n].map((v,i)=>abs(dot(r,v))-PHONE.half[i]+.003);return hypot(max(a,0),max(b,0),max(c,0))+min(0,max(a,b,c))-.003;};
 const HANDS={R:HAND('R',ARMS.R.w,way([.13,1,-.42]),way([1,0,.05]),way([0,0,-1]),[[.05,.28,.25],[.04,.30,.25],[.06,.34,.28],[.10,.42,.30]],.09,[[[.62,.70,.25],.038],[[.85,.42,.25],.029],[[.92,.25,.28],.023]]),
- L:HAND('L',ARMS.L.w,add(PHONE.y.map(n=>n*.75),PHONE.x,-.66),PHONE.n,add(PHONE.y.map(n=>n*.66),PHONE.x,.75),[],.06,THUMB.map(onPhone),p=>phone(p))};
+ L:HAND('L',ARMS.L.w,add(PHONE.y.map(n=>n*.81),PHONE.x,-.58),PHONE.n,add(PHONE.y.map(n=>n*.58),PHONE.x,.81),[],.06,THUMB.map(onPhone),p=>phone(p))};
 const fingers=(p,h)=>{let d=1;for(const {pts:[a,b,c,e],r} of h.all){const f=min(cone(p,a,b,r*1.08,r*.97),cone(p,b,c,r*.97,r*.90),cone(p,c,e,r*.90,r*.74));d=smin(d,f,.0035);}return d;};
 const palm=(p,h)=>{let d=1;for(let i=0;i<4;i++){const k=h.all[i].pts[0];d=smin(d,cone(p,add(add(h.w,h.d,.006),h.s,(1.5-i)*.007),k,.0150,.0102),.011);}const t=h.all[4].pts;return smin(d,cone(p,t[0],t[1],.0145,.0108),.014);};
 const armSkin=(p,k)=>{const a=ARMS[k],fl=lerp(a.e,a.w,.25);let d=smin(cone(p,a.s,a.e,.0375,.0315),cone(p,a.e,a.w,.0310,.0205),.03);d=smin(d,cone(p,fl,lerp(a.e,a.w,.5),.0310,.0265),.03);return smin(d,smin(palm(p,HANDS[k]),fingers(p,HANDS[k]),.006),.016);};
@@ -74,7 +74,9 @@ const foreR=p=>{const a=ARMS.R,x=along(p,a).x;return smax(sleeve(p,a)+cloth(p),U
 const hoodie=p=>{const b=B(p);return smin(smin(smax(smax(hoodie0(p),b[1]-TALL+.018-1.3*max(0,abs(b[0])-.080),.006),HEM-b[1],.010),foreR(p),.012),hood(p),.007);};
 const hoodieBones=p=>{const h=B(p)[1],u=upOf(p,ARMS.L),r=upOf(p,ARMS.R);return two('still','chest',step(.06,.26,h)*(1-step(.1,.8,r)*step(.3,.2,hypot(...sub(p,ARMS.R.s))))*(1-step(.25,1,u)*(hypot(...sub(p,ARMS.L.s))<.25?1:0)));};
 const band=p=>{const b=B(p);return smax(body(b)-.0125-.004*step(.5,-.8,b[0]/.13),abs(b[1]-HEM+.018)-.026,.006)+.3*cloth(p);};
-const cuff=(p,a)=>{const v=unit(sub(a.w,a.e)),x=dot(sub(p,a.e),v);return smax(cone(p,add(a.e,v,FORE-.05),add(a.e,v,FORE+.03),.0345,.0305),abs(x-FORE-.003)-.024,.005);};
+// The left cuff follows her bent wrist: a round end, cut across half way the bend, open round the hand.
+const cuffL=p=>{const a=ARMS.L,v=unit(sub(a.w,a.e)),h=HANDS.L.d,m=unit(add(v,h)),x=dot(sub(p,a.w),m),tube=smin(cone(p,add(a.w,v,-.050),a.w,.0345,.0325),cone(p,a.w,add(a.w,h,.030),.0325,.0325),.006);return smax(smax(smax(tube,x-.010,.004),-.030-dot(sub(p,a.w),v),.005),-max(armSkin(p,'L')-.0028,-.004-x),.002);};
+const cuff=(p,a)=>{if(a===ARMS.L)return cuffL(p);const v=unit(sub(a.w,a.e)),x=dot(sub(p,a.e),v);return smax(cone(p,add(a.e,v,FORE-.05),add(a.e,v,FORE+.03),.0345,.0305),abs(x-FORE-.003)-.024,.005);};
 // ---- Her legs: slim, in net tights. Black shorts just below the hem.
 const calf=(l,t)=>lerp(l.k,l.a,t),legAt=(p,l)=>{let o=smin(cone(p,l.h,l.k,.0720,.0490),cone(p,l.k,l.a,.0455,.0350),.035);o=smin(o,cone(p,add(calf(l,.16),[0,0,-.006]),add(calf(l,.42),[0,0,-.006]),.0450,.0440),.04);return o;};
 const legs=p=>smin(legAt(p,LEGS.R),legAt(p,LEGS.L),.006),thighAt=(p,l)=>{const d=sub(l.k,l.h);return dot(sub(p,l.h),d)/dot(d,d);};

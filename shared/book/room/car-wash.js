@@ -5,7 +5,7 @@ import {BOOK,place,outside,HOUSE,DEN,parted,BANK,PUFFS,SIDE} from './car-wash-wa
 import {LINES,WIDE,SPAN,FAR} from './car-wash-sign.js';
 import {core,clouds,FAR as AWAY,NEAR,RIM,createHeap} from './car-wash-sky.js';
 import {FISH,model,swimmers} from './car-wash-fish.js';
-import {LYING,dead,under} from './car-wash-dead.js';
+import {LYING,dead,carcass} from './car-wash-dead.js';
 import {GLOSS} from './floor.js';
 // fairy.js, frames.js and raia.js keep their pictures on this unit too, so each binds its own before it draws.
 const UNIT=30,f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=WASHZ,IN=HALF+DOOR.deep,B=HOUSE,S=B.sign,BAY=B.bay;
@@ -189,14 +189,14 @@ function building(){const d=[],quad=(p,n,k,s=[0,0,0,0])=>{for(const i of [0,1,2,
  return {data:d,from};}
 // A ball, seen from outside.
 function ball(n,m){const d=[],at=(i,j)=>{const a=Math.PI*i/n-Math.PI/2,b=Math.PI*2*j/m;return [Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)];};for(let i=1;i<n;i++)for(let j=0;j<m;j++){const A=at(i,j),C=at(i,j+1),E=at(i+1,j+1),F=at(i+1,j);d.push(...A,...E,...C);if(i<n-1)d.push(...A,...F,...E);}return d;}
-export function createCarWash({gl,program,fill}){const [sky,middle,cloud,swim,lie,dark,build,foam,ground,halo,fizz]=[SKY,core(VIEW,THROUGH,BEHIND),clouds(VIEW,THROUGH),swimmers(VIEW,THROUGH),dead(VIEW,THROUGH),under(VIEW,THROUGH),BUILD,FOAM,GROUND,HALO,FIZZ].map(p=>program(...p));let picture=null;
+export function createCarWash({gl,program,fill}){const [sky,middle,cloud,swim,lie,build,foam,ground,halo,fizz]=[SKY,core(VIEW,THROUGH,BEHIND),clouds(VIEW,THROUGH),swimmers(VIEW,THROUGH),dead(VIEW,THROUGH),BUILD,FOAM,GROUND,HALO,FIZZ].map(p=>program(...p));let picture=null;
  const list=(d,sizes,more)=>{const vao=gl.createVertexArray(),n=sizes.reduce((a,b)=>a+b);gl.bindVertexArray(vao);fill(d);let o=0;sizes.forEach((s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,n*4,o*4);o+=s;});
   if(more){const {from,data,sizes:z}=more,k=z.reduce((a,b)=>a+b);fill(data);o=0;z.forEach((s,i)=>{const l=from+i;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,k*4,o*4);gl.vertexAttribDivisor(l,1);o+=s;});}gl.bindVertexArray(null);return {vao,n:d.length/n,many:more?more.data.length/more.sizes.reduce((a,b)=>a+b):1};};
  const flat=[-1,-1,1,-1,-1,1,1,1],full=list(flat,[2]),away=createHeap(gl,AWAY),near=createHeap(gl,NEAR),hem=createHeap(gl,RIM),land=list([-45,-90,140,-90,-45,90,140,90],[2]),built=building(),house=list(built.data,[3,3,2]);
  // Froth gets fewer corners than the lumps. From the lawn all of it does.
  const lumps=[...PUFFS,...BANK],suds=[[6,10,l=>l[3]>.09],[4,6,l=>l[3]<=.09],[4,6,()=>true]].map(([n,m,some])=>list(ball(n,m),[3],{from:1,data:lumps.filter(some).flatMap(([u,v,y,r,k])=>[u,v,y,r,k]),sizes:[4,1]}));
  const fish=model(),school=list(fish.data,[3,3,4],{from:3,data:FISH.flat(),sizes:[4,4,4]}),shoal=(from,n)=>{gl.bindVertexArray(school.vao);gl.drawArraysInstanced(gl.TRIANGLES,from,n,school.many);};
- const washed=list(fish.data,[3,3,4],{from:3,data:LYING.flat(),sizes:[4,4]}),spots=list(flat,[2],{from:1,data:LYING.flatMap(l=>l.slice(0,4)),sizes:[4]}),lying=(from,n)=>{gl.bindVertexArray(washed.vao);gl.drawArraysInstanced(gl.TRIANGLES,from,n,washed.many);};
+ const washed=list(carcass(),[3,3,4],{from:3,data:LYING.flat(),sizes:[4,4]});
  const edge=gl.createVertexArray();gl.bindVertexArray(edge);{const a=.5,h=DOOR.half,T=DOOR.h,d=[];for(const [z0,z1,y0,y1] of [[-h-a,-h,-.05,T+a],[h,h+a,-.05,T+a],[-h,h,T,T+a]])for(const [z,y] of [[z0,y0],[z1,y0],[z1,y1],[z0,y0],[z1,y1],[z0,y1]])d.push(-HALF,y,Z+z);fill(d);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
  // A plane around the doorway, for depth alone: the endless room is drawn last, in a box a little larger than its opening.
  const shut=gl.createVertexArray();gl.bindVertexArray(shut);{const h=DOOR.half,T=DOOR.h,d=[];for(const [z0,z1,y0,y1] of [[-40,-h,-1,30],[h,40,-1,30],[-h,h,T,30]])for(const [z,y] of [[z0,y0],[z1,y0],[z1,y1],[z0,y0],[z1,y1],[z0,y1]])d.push(-HALF-.01,y,Z+z);fill(d);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
@@ -217,9 +217,8 @@ export function createCarWash({gl,program,fill}){const [sky,middle,cloud,swim,li
    if(!far){gl.colorMask(false,false,false,false);set(middle);away.sort(eye);away.draw();if(eye[0]<-HALF){near.sort(eye);near.draw();}gl.colorMask(true,true,true,true);}
    if(sheen>=0&&!far){set(ground);art(ground);gl.uniform1i(ground.u.floorS,17);gl.uniform1f(ground.u.sheen,sheen);flick(ground,t);strip(land);}
    if(!far){set(swim);art(swim);gl.enable(gl.CULL_FACE);shoal(0,fish.body);gl.disable(gl.CULL_FACE);}
-   const corpses=sheen>=0&&!far&&inView(shore.x,.1,shore.z,11);if(corpses){set(lie);art(lie);gl.enable(gl.CULL_FACE);lying(0,fish.body);gl.disable(gl.CULL_FACE);}
    set(sky);art(sky);strip(full);if(far)return;
-   gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);if(corpses){set(dark);strip(spots);set(lie);lying(fish.body,fish.fins);}set(cloud);art(cloud);away.draw();
+   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);if(sheen>=0&&inView(shore.x,.1,shore.z,11)){set(lie);art(lie);solid(washed);}gl.depthMask(false);set(cloud);art(cloud);away.draw();
    if(eye[0]<-HALF){set(cloud);art(cloud);near.draw();if(sheen<0){hem.sort(eye);hem.draw();}}
    // Their fins let what is behind them through. The wet ground shows none: too blurred to tell.
    if(sheen>=0){set(swim);shoal(fish.body,fish.fins);}

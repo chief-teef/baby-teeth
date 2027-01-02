@@ -1,5 +1,5 @@
 // Dead fish on the wet ground before the car wash: the bodies of car-wash-fish.js on their sides, limp, with clouded eyes. They never move.
-import {swimmers} from './car-wash-fish.js';
+import {swimmers,model} from './car-wash-fish.js';
 import {outside} from './car-wash-way.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4);
 // u v: where; long: nose to where the tail fin starts; turn: where the nose points (0: away from the doorway); skin: see FISH; seed; up: which side; curl: how far the tail lies bent.
@@ -10,14 +10,14 @@ export const LYING=[[3.4,-1.95,0.87,2.5,0,0.1,1,0.35],[6.1,2.05,0.74,-0.7,2,0.3,
 const THICK=.095,FLAT=.78,smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},half=d=>THICK*smooth(-.02,.28,d)*(1-smooth(.5,1.02,d));
 // How high you stand there.
 export function deadFloor(x,z){const [u,v]=outside(x,z);let y=0;for(const [U,V,l,turn] of LYING){const a=u-U,b=v-V;if(a*a+b*b>l*l*.4)continue;const c=Math.cos(turn),s=Math.sin(turn),p=(a*c+b*s)/l,q=(b*c-a*s)/l/.19,k=1-q*q;if(k>0)y=Math.max(y,2*FLAT*half(.5-p)*l*Math.min(1,k*1.5));}return y;}
+// One list for everything, so that all of them are one draw: first the dark under each (part 6, two triangles), where it presses on the wet ground, then a coarser body, then the fins, which let it through.
+export const carcass=()=>[...[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]].flatMap(([x,y])=>[x,y,0,0,1,0,x,y,6,0]),...model(18,6).data];
 export const dead=(VIEW,THROUGH)=>[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec4 w;layout(location=3) in vec4 a;layout(location=4) in vec4 b;${VIEW}out vec3 at,nor,fwd,own;out vec2 q;flat out ivec2 what;flat out vec2 k;
-void main(){float d=.5-v.x,part=w.z,mid=${f(THICK)}*smoothstep(-.02,.28,d)*(1.-smoothstep(.5,1.02,d)),z=b.z*v.z,y=mid+z;
+void main(){if(w.z>5.5){vec2 s=vec2(v.x*.90-.06,v.y*.44)*a.z;float c=cos(a.w),e=sin(a.w);at=world(vec3(a.x+s.x*c-s.y*e,.003,a.y+s.x*e+s.y*c));nor=fwd=vec3(0,1,0);own=v;q=w.xy;what=ivec2(6,0);k=vec2(0);gl_Position=seen(at);return;}
+ float d=.5-v.x,part=w.z,mid=${f(THICK)}*smoothstep(-.02,.28,d)*(1.-smoothstep(.5,1.02,d)),z=b.z*v.z,y=mid+z;
  // Fins hang: the tail and the back's flat on the ground in small folds, those on the upper side down over the belly.
  if(part>.5){float fold=.010*w.x*(.5+.5*sin(w.y*17.+b.y*40.));y=part<3.5?mid*(1.-w.x)*(1.-w.x)+.006+fold:mid+z*mix(1.,.35,w.x)+fold;}
  vec3 F=vec3(cos(a.w),0,sin(a.w)),Q=vec3(0,b.z,0),U=cross(Q,F);float back=min(0.,v.x-.05),bend=b.w*back*back,turn=2.*b.w*back;
- vec3 p=vec3(a.x,0,a.y)+(F*v.x+U*v.y+cross(vec3(0,1,0),F)*bend)*a.z;p.y=max(.004,y*${f(FLAT)}*a.z);at=world(p);
+ vec3 p=vec3(a.x,0,a.y)+(F*v.x+U*v.y+cross(vec3(0,1,0),F)*bend)*a.z;p.y=max(.007,y*${f(FLAT)}*a.z);at=world(p);
  vec3 T=normalize(F+cross(vec3(0,1,0),F)*turn),V=cross(Q,T),N=T*n.x+V*n.y+Q*n.z;nor=vec3(-N.x,N.y,-N.z);fwd=vec3(-T.x,0,-T.z);own=v;q=w.xy;what=ivec2(int(part),int(b.x));k=vec2(0,b.y);gl_Position=seen(at);}`,
  '\n#define DEAD\n'+swimmers(VIEW,THROUGH)[1]];
-// The dark under each, where it presses on the wet ground.
-export const under=(VIEW,THROUGH)=>[`layout(location=0) in vec2 v;layout(location=1) in vec4 a;${VIEW}out vec3 at;out vec2 q;void main(){q=v;vec2 p=vec2(v.x*.90-.06,v.y*.44)*a.z;float c=cos(a.w),s=sin(a.w);at=world(vec3(a.x+p.x*c-p.y*s,.003,a.y+p.x*s+p.y*c));gl_Position=seen(at);}`,
- `in vec3 at;in vec2 q;out vec4 o;void main(){${THROUGH}float l=length(q);o=vec4(vec3(.012,.004,.014),1.)*.90*smoothstep(1.,.40,l)*(1.-away);}`];

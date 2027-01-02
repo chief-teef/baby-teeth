@@ -24,9 +24,10 @@ const ROWS=[[0,.004,.012,.004],[.025,.030,.034,.024],[.07,.060,.062,.046],[.13,.
 const row=(d,k)=>{let i=1;while(i<ROWS.length-1&&ROWS[i][0]<d)i++;const a=ROWS[Math.max(0,i-2)],b=ROWS[i-1],c=ROWS[i],e=ROWS[Math.min(ROWS.length-1,i+1)],h=c[0]-b[0],t=Math.min(1,Math.max(0,(d-b[0])/h)),m=(c[k]-a[k])/(c[0]-a[0])*h,n=(e[k]-b[k])/(e[0]-b[0])*h;return (2*t**3-3*t*t+1)*b[k]+(t**3-2*t*t+t)*m+(3*t*t-2*t**3)*c[k]+(t**3-t*t)*n;};
 const EYE=[.5-.112,.012,.029];
 // Corners: place (x to the nose, y up, z to its right), facing, and what: along and across its skin or fin, which part (0 body, 1 tail, 2 back, 3 under the tail, 4 belly, 5 breast), and side.
-export function model(){const d=[],unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);},less=(a,b)=>a.map((x,i)=>x-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+// I rows along the body, J up each side.
+export function model(I=27,J=9){const d=[],unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);},less=(a,b)=>a.map((x,i)=>x-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const skin=(s,a,side)=>{const r=a*Math.PI-Math.PI/2,y=Math.sin(r);return [.5-s,y*row(s,y>0?1:2),side*row(s,3)*Math.cos(r)**.82];};
- const I=27,J=9,at=(i,j,side)=>{const s=1.1*(i/I)**1.3,a=j/J,e=.004,p=skin(s,a,side),n=unit(cross(less(skin(s,Math.min(1,a+e),side),skin(s,Math.max(0,a-e),side)),less(skin(Math.min(1.1,s+e),a,side),skin(Math.max(0,s-e),a,side))).map(x=>-x*side));
+ const at=(i,j,side)=>{const s=1.1*(i/I)**1.3,a=j/J,e=.004,p=skin(s,a,side),n=unit(cross(less(skin(s,Math.min(1,a+e),side),skin(s,Math.max(0,a-e),side)),less(skin(Math.min(1.1,s+e),a,side),skin(Math.max(0,s-e),a,side))).map(x=>-x*side));
   if(j===0||j===J)n[2]=0;if(i===0)n.splice(0,3,1,0,0);return [...p,...(Math.hypot(...n)>.1?unit(n):[0,j?1:-1,0]),s,a,0,side];};
  for(const side of [1,-1])for(let i=0;i<I;i++)for(let j=0;j<J;j++){const A=at(i,j,side),B=at(i+1,j,side),C=at(i+1,j+1,side),E=at(i,j+1,side);d.push(...(side>0?[A,C,B,A,E,C]:[A,B,C,A,C,E]).flat());}
  const body=d.length/10;
@@ -56,7 +57,11 @@ void main(){float th=b.w+${f(Math.PI*2/ROUND)}*c.x*time,g=sign(c.x);vec2 s=sin(t
  float y=SIDE(P.x),dy=(SIDE(P.x+.01)-y)*100.,e=1./sqrt(1.+dy*dy);vec3 x=F*(P.x-P.z*dy*e)+Q*(y+P.z*e+loose)+Up*P.y,u=vec3(a.x,a.z,a.y)+vec3(p.x*S+p.y*C,c.y*(sin(th+2.*b.w)+.35*s.y),p.x*C-p.y*S)+x*a.w;at=world(u);
  vec3 N=F*(n.x-n.z*dy)*e+Q*(n.z+n.x*dy)*e+Up*n.y;nor=vec3(-N.x,N.y,-N.z);fwd=vec3(-F.x,F.y,-F.z);own=v;q=w.xy;what=ivec2(int(part),int(c.z));k=vec2(c.w,b.w);gl_Position=seen(at);}`,
 `in vec3 at,nor,fwd,own;in vec2 q;flat in ivec2 what;flat in vec2 k;out vec4 o;uniform sampler2D wash;const vec2 SKIN[4]=vec2[4](${SKINS.map(s=>`vec2(${s})`).join()});const vec3 FIN[20]=vec3[20](${FINS.map(c=>`vec3(${c.map(f).join()})`).join()});
-void main(){${THROUGH}vec3 n=normalize(nor),e=normalize(eye-at),c;float cover=1.,wet=1.;int skin=what.y;
+void main(){${THROUGH}
+#ifdef DEAD
+ if(what.x==6){float dark=.90*smoothstep(1.,.40,length(q))*(1.-away);if(dark<.01)discard;o=vec4(vec3(.012,.004,.014)*dark,dark);return;}
+#endif
+ vec3 n=normalize(nor),e=normalize(eye-at),c;float cover=1.,wet=1.;int skin=what.y;
  if(what.x==0){
   float d=q.x,a=q.y;c=texture(wash,(SKIN[skin]+vec2(6.+500.*(1.-min(d,1.)),121.5-115.*a))/vec2(1024,${BOOK.h})).rgb;float behind=smoothstep(.27,.35,d-.10*pow(abs(a-.45)*2.,2.));
   // Under it the painting has fins and sky: its belly is pale rose there, and its back dark.

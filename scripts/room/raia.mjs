@@ -29,10 +29,10 @@ const mass=q=>{const y=q[1]-.30*max(0,.3-q[2])*step(9,1,q[1]),wide=mix(6.72,7.25
 const slit=x=>4.40-.06*exp(-((x/.42)**2))+.05*exp(-(((abs(x)-.9)/.55)**2))+.34*step(.8,2.3,abs(x));
 const swell=(x,y,cx,cy,sx,sy)=>exp(-(((x-cx)/sx)**2)-((y-cy)/sy)**2);
 // Her jaw: a bone from a corner below each ear straight down to a chin that stands nearly as far forward as her lips; flat underneath, with a clear step to the neck. The cuts make the line, the soft parts only carry it.
-const jaw=q=>{const x=abs(q[0]),y=q[1],z=q[2],m=[x,y,z];let d=smin(mass(q),egg(q,[0,1.85,4.75],[1.75,1.45,1.95]),1.6);d=smin(d,cone(m,[.65,1.75,4.7],[4.45,4.85,.7],1.15,.95),1.2);
- d=smax(d,(x-5.40)*.75-(y-4.60)*.66,1.15);return smax(d,(4.35-.74*max(z,-.5)-y)/1.244,.65);};
+const jaw=q=>{const x=abs(q[0]),y=q[1],z=q[2],m=[x,y,z];let d=smin(mass(q),egg(q,[0,2.0,4.55],[1.75,1.55,1.90]),2.6);d=smin(d,cone(m,[.65,1.75,4.7],[4.45,4.85,.7],1.10,.95),1.6);
+ d=smax(d,(x-5.40)*.75-(y-4.60)*.66,1.7);return smax(d,(4.35-.74*max(z,-.5)-y)/1.244,1.15);};
 function face(q){const x=abs(q[0]),y=q[1],m=[x,y,q[2]],w=step(0,3,q[2]);let d=jaw(q);
- if(w>0){const mouth=step(2.35,1.2,x);d+=w*(.46*swell(x,y,2.35,11.35,1.5,1.05)-.40*swell(x,y,3.15,10.85,1.45,.80)-.10*swell(x,y,2.9,12.9,2.0,.8)-.10*swell(x,y,3.9,8.2,2.0,1.7)+.10*swell(x,y,0,3.0,1.5,.45)
+ if(w>0){const mouth=step(2.35,1.2,x);d+=w*(.46*swell(x,y,2.35,11.35,1.5,1.05)-.40*swell(x,y,3.15,10.85,1.45,.80)-.10*swell(x,y,2.9,12.9,2.0,.8)-.10*swell(x,y,3.9,8.2,2.0,1.7)+.05*swell(x,y,0,3.0,1.6,.6)
   -mouth*(.17*swell(0,y,0,4.95,1,.52)+.20*swell(0,y,0,3.92,1,.55))+.05*swell(x,y,0,5.95,.32,.5));
   // A soft nose, low at the bridge, round at the tip.
   let n=cone(q,[0,12.2,6.70],[0,9.2,7.75],.46,.62);n=smin(n,egg(q,[0,8.15,8.25],[.84,.76,.90]),.9);n=smin(n,egg(m,[.90,7.82,7.60],[.46,.54,.78]),.85);d=smin(d,n,1.7);d=smax(d,-egg(m,[.48,7.22,7.95],[.26,.22,.46]),.20);}

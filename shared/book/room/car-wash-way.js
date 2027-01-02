@@ -1,0 +1,27 @@
+// The measures of the car wash and the ground before it, outdoors behind the eighth doorway, in the left-hand wall past the star pool: what stands where, and where you can walk.
+// Metres, worked out from the author's picture. Everything stands in the place's own directions: u, how far out from the wall, and v, how far to the right as you come out.
+import {HALF,DOOR,WASHZ,WASHFROM} from './shaders.js';
+const IN=HALF+DOOR.deep,Z=WASHZ;
+export const place=(u,v)=>({x:-IN-u,z:Z-v}),outside=(x,z)=>[-IN-x,Z-z];
+export const isWash=(x,z)=>x<-HALF&&z>WASHFROM;
+// The building: where its front is, half its width, its height and depth; line: the pink tube under the sign; the bay, and the sign's letters (big: how high, y: their middle).
+export const HOUSE={u:16,half:5,h:6.2,deep:9,line:4.25,bay:{half:2.6,h:3.85,deep:8},sign:{big:.98,y:5.28}};
+// The picture, car-wash.webp: how high it is, and the middle of the sign in it (scripts/room/car-wash.mjs).
+export const BOOK={h:980,sky:776,sign:912};
+// How far to the sides you can go; foam lies beyond.
+export const SIDE=10.4;
+export const WASHZONES=[[-IN-.5,-HALF+.8,Z-DOOR.half+.3,Z+DOOR.half-.3],[-IN-HOUSE.u+.4,-IN-.35,Z-SIDE,Z+SIDE],[-IN-HOUSE.u-.8,-IN-HOUSE.u+.5,Z-HOUSE.bay.half+.35,Z+HOUSE.bay.half-.35],[-IN-HOUSE.u-HOUSE.bay.deep+.5,-IN-HOUSE.u-.7,Z-HOUSE.bay.half+.35,Z+HOUSE.bay.half-.35]];
+// Is there room for the camera here?
+export function clearWash(x,y,z,m=.2){if(y<.3)return false;const [u,v]=outside(x,z),w=Math.abs(v);if(u<m+.02)return u>-DOOR.deep-m-.05&&w<DOOR.half-m&&y<DOOR.h-m;if(w>SIDE+1||y>7)return false;
+ return u<HOUSE.u-m||w<HOUSE.bay.half-m&&y<HOUSE.bay.h-m&&u<HOUSE.u+HOUSE.bay.deep-m;}
+// The suds: lumps [u,v,y,r,tone], each a ball. A deep bank before the bay that runs off to the right, banks along both sides, and small puffs about on the ground.
+export const [BANK,PUFFS]=(()=>{let s=11;const R=(a=0,b=1)=>{s=s*16807%2147483647;return a+(b-a)*s/2147483647;},bank=[],puffs=[];
+ const heap=(u,v,wide,deep,high,n,to=bank)=>{for(let i=0;i<n;i++){const a=R(0,Math.PI*2),d=Math.sqrt(R()),p=Math.cos(a)*d,q=Math.sin(a)*d,top=high*(1-d*d*.85),froth=i%5>2,r=froth?R(.035,.085):Math.max(.06,top*R(.16,.36)+.04);to.push([u+p*deep,v+q*wide,froth?top*R(.75,1.02):Math.max(r*.1,(top-r)*Math.sqrt(R())),r,R()]);}};
+ // In front of the bay, lower where you wade in.
+ for(let v=-6.2;v<11.6;v+=.72){const mid=Math.abs(v)<1.5,high=mid?.62:v>5?1.15-.05*(v-5):v<-4.6?.5:1.15;heap(HOUSE.u-.9+R(-.25,.25)-(v>5?(v-5)*.12:0),v,.85,1.15,high,52);}
+ for(let u=.9;u<15.4;u+=.85)for(const k of [-1,1])heap(u,k*(SIDE+1.25+R(-.4,.4)),R(.85,1.25),.95,R(.45,1.25),34);
+ for(const v of [-9.4,-8,-6.6,6.6,8,9.4])heap(.5,v,.9,.5,R(.4,.8),14);
+ // Inside, along the walls and at the back.
+ for(let u=1.2;u<8;u+=1.2)for(const v of [-2.45,2.45])heap(HOUSE.u+u,v,.35,.6,R(.25,.5),9);heap(HOUSE.u+7.7,0,2.3,.4,.8,30);
+ for(const [u,v,k] of [[11.6,-5.6,1],[9.4,-6.9,1.3],[8.2,-4.2,.9],[10.6,-2.9,.8],[12.3,-7.8,1.1],[7.3,-2.2,.9],[5.2,-5.3,1],[10.9,5.2,.7],[8.6,6.9,.6],[6.7,5.4,1.2],[5.9,8.1,.8],[4.1,3.1,1.1],[3,5.4,.9],[2.6,-3.4,.8],[9.2,3.2,.6]])heap(u,v,.62*k,.3*k,.27*k,30,puffs);
+ return [bank,puffs];})();

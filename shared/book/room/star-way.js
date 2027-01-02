@@ -1,7 +1,7 @@
 // The measures of the star pool room and its hallway, in the left-hand wall past the mermaid: where it is, how the ground lies, where you can walk and where the camera fits.
 // Metres, worked out from the author's picture. Its doorway is just like the others (DOOR), with its middle at POOLZ; nothing here may come nearer than POOLFROM.
 // Everything stands in the room's own directions: u, how far in from the start of the room, and v, how far to the right of the middle as you come in.
-import {HALF,DOOR,POOLZ,POOLFROM} from './shaders.js';
+import {HALF,DOOR,POOLZ,POOLFROM,WASHFROM} from './shaders.js';
 const IN=HALF+DOOR.deep,Z=POOLZ;
 export const WAY={x0:-IN,x1:-IN-8,half:1.5,h:3.3},ROOM={x0:-IN-8,x1:-IN-16,half:2.6,h:5};
 export const place=(u,v)=>({x:ROOM.x0-u,z:Z-v}),inRoom=(x,z)=>[ROOM.x0-x,Z-z];
@@ -11,8 +11,8 @@ const TAU=Math.PI*2,ring=a=>POOL.mid+POOL.wave*Math.cos(5*a),ease=t=>(t=Math.min
 // How far a place is outside the middle line of the tube (below zero: inside the star), measured straight across the tube, near enough.
 export function rim(x,z){const p=POOL.x-x,q=POOL.z-z,r=Math.hypot(p,q),a=Math.atan2(q,p);return (r-ring(a))/Math.hypot(1,5*POOL.wave*Math.sin(5*a)/Math.max(r,.5));}
 export const inPool=(x,z)=>isStar(x,z)&&rim(x,z)<-POOL.tube*.7;
-// left of the wall and past the mermaid.
-export const isStar=(x,z)=>x<-HALF&&z>POOLFROM;
+// left of the wall, past the mermaid and before the car wash.
+export const isStar=(x,z)=>x<-HALF&&z>POOLFROM&&z<=WASHFROM;
 // The tube gives under your feet; inside, only its thin bottom.
 export function shore(x,z){if(!isStar(x,z)||x>ROOM.x0)return 0;const d=rim(x,z);return d<0?POOL.bottom+(.2-POOL.bottom)*ease(1+d/.22):.2*ease(1-d/.24);}
 // What stands about: the bottle, the row of candles, the balloons.

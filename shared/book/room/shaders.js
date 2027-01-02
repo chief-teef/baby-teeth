@@ -23,6 +23,8 @@ export const BEDZ=44,BEDFROM=38;
 export const CROSSZ=60,CROSSFROM=52;
 // The seventh, in the left-hand wall past the mermaid: the star pool room (star.js). All behind that wall from POOLFROM on is its.
 export const POOLZ=66,POOLFROM=61;
+// The eighth, past the star pool: straight outside, to the car wash (car-wash.js). All behind that wall from WASHFROM on is its.
+export const WASHZ=84,WASHFROM=72;
 // One light: high on the left, a little behind the desk, where the painted sky is brightest. SLOPE is how far a shadow falls for each meter of height.
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
 const f=n=>n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,v2=a=>`vec2(${a.map(f)})`,RUN=Math.hypot(...SLOPE);
@@ -53,8 +55,8 @@ float petals(vec2 p){float d=9.;vec2 q=p-STASHT.xy;if(dot(q,q)<2.)for(int i=0;i<
 float under(vec2 p){float b=petals(p),y=max(length(p-${v2([FAIRY.x,FAIRY.z])})-.58,0.);vec2 c=max(abs(p-COUCHT.xy)-COUCHT.zw,0.),a=max(abs(p-SOCKST.xy)-SOCKST.zw,0.),j=max(abs(p-DJT.xy)-DJT.zw,0.),d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt(),v=(p-${v2([PLUSH.x,PLUSH.z])})*${v2([1/PLUSH.deep,1/PLUSH.wide])};return (1.-.55*smoothstep(1.5,.5,dot(v,v)))*(1.-.5*exp(-y*y*10.))*(1.-.5*exp(-dot(j,j)*9.))*(1.-.62*exp(-dot(c,c)*11.))*(1.-.52*smoothstep(2.3,.35,b))*(1.-.3*exp(-b*30.))*(1.-.4*exp(-dot(a,a)*70.))*(1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.4*who.z*exp(-dot(w,w)*8.))*(1.-.45*pet.z*exp(-dot(p-pet.xy,p-pet.xy)*14.));}
 // The shadow the person throws over the lawn: long, and softer towards the head. who: where they stand, and how much of them is there.
 float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.6*who.z*(1.-smoothstep(.04,.3+.2*t,length(d+S*t)));}
-// The light that spills out of the doorways: pink on the right, pale on the left, blue from the bathtub room, white from the bedroom, pink from the crosses, cyan from the mermaid's and deep blue from the star pool.
-vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.),b=vec2(max(abs(p.z-(p.x>0.?p.z>${f(CROSSFROM)}?${f(CROSSZ)}:p.z>${f(BEDFROM)}?${f(BEDZ)}:${f(BATHZ)}:p.z>${f(POOLFROM)}?${f(POOLZ)}:${f(MERZ)}))-${f(DOOR.half)},0.),w.y);float x=${HALF}-abs(p.x);return (p.x>0.?vec3(.17,.01,.19):vec3(.15,.11,.13))*exp(-(dot(w,w)*1.6+x*x*.35))+(p.x>0.?p.z>${f(CROSSFROM)}?vec3(.20,.03,.17):p.z>${f(BEDFROM)}?vec3(.15,.14,.17):vec3(.01,.09,.21):p.z>${f(POOLFROM)}?vec3(.03,.06,.24):vec3(.0,.16,.20))*exp(-(dot(b,b)*1.6+x*x*.35));}
+// The light that spills out of the doorways: pink on the right, pale on the left, blue from the bathtub room, white from the bedroom, pink from the crosses, cyan from the mermaid's deep blue from the star pool and pink from the car wash.
+vec3 spill(vec3 p){vec2 w=max(abs(vec2(p.z-${f(DOOR.z)},p.y-${f(DOOR.h/2)}))-${v2([DOOR.half,DOOR.h/2])},0.),b=vec2(max(abs(p.z-(p.x>0.?p.z>${f(CROSSFROM)}?${f(CROSSZ)}:p.z>${f(BEDFROM)}?${f(BEDZ)}:${f(BATHZ)}:p.z>${f(WASHFROM)}?${f(WASHZ)}:p.z>${f(POOLFROM)}?${f(POOLZ)}:${f(MERZ)}))-${f(DOOR.half)},0.),w.y);float x=${HALF}-abs(p.x);return (p.x>0.?vec3(.17,.01,.19):vec3(.15,.11,.13))*exp(-(dot(w,w)*1.6+x*x*.35))+(p.x>0.?p.z>${f(CROSSFROM)}?vec3(.20,.03,.17):p.z>${f(BEDFROM)}?vec3(.15,.14,.17):vec3(.01,.09,.21):p.z>${f(WASHFROM)}?vec3(.20,.07,.19):p.z>${f(POOLFROM)}?vec3(.03,.06,.24):vec3(.0,.16,.20))*exp(-(dot(b,b)*1.6+x*x*.35));}
 vec3 grain(vec3 c,float a){// No grain in the small picture for shiny floors: blown up there it crawls over them in blotches.
  if(grainT<0.)return c;
  // First the room's own finish (LOOKS in glow.js; all zero at the desk), then the grain, so grain is never colored or deepened.

@@ -146,8 +146,8 @@ part('strips',()=>{const DOWN=headwise([0,-1,0]),shell=p=>hairShell(H(p))*CM,MID
  const onto=(q,f)=>{for(let i=0;i<8;i++)q=add(q,grad(f,q,.05),-f(q));return q;},smooth=(pts,n)=>{for(let j=0;j<n;j++)pts=pts.map((p,i)=>i&&i<pts.length-1?p.map((x,k)=>x*.5+(pts[i-1][k]+pts[i+1][k])*.25):p);return pts;};
  const even=(pts,n)=>curve(pts,n),lock=(pts,half,{thin=0,dark=1,hang=.2,free=1,n=13}={})=>strip(even(pts,n),half,{kind:KIND.hair,out:outward,thin,dark,hang:k=>hang*k*k,bones:k=>two('head','still',free*step(.35,1,k)),slim:k=>mix(.62,1,step(0,.22,k))*mix(1,.72,step(.6,1,k))});
  // root: on the scalp, in centimetres; long: metres; back: how much it is swept behind her; lift: how far it lies over the cap.
- const fall=(root,long,half,{back=0,lift=.1,fore=0,...more}={})=>{const ds=.022,n=Math.round(long/ds);let q=onto(root,q=>hairShell(q)-lift),v=unit([q[0]*.8+(q[0]>0?.4:-.4),-.3,-.1-back*.4]),p=W(q);const pts=[p];
-  for(let i=1;i<=n;i++){q=H(p);const free=step(9.5,4.5,q[1]),side=q[0]>0?1:-1,g=unit([mix(.10*side,DOWN[0]*(q[0]>0?.75:1),free)+(q[1]>17?side*.8:0),mix(-1,DOWN[1],free),-back*(.35+.5*free)+fore*free]);v=unit(add(v.map(x=>x*.45),g,.55));p=add(p,way(v),ds);
+ const fall=(root,long,half,{back=0,lift=.1,fore=0,mid=0,...more}={})=>{const ds=.022,n=Math.round(long/ds);let q=onto(root,q=>hairShell(q)-lift),v=unit([q[0]*.8+(mid?0:q[0]>0?.4:-.4),-.3,-.1-back*.4]),p=W(q);const pts=[p];
+  for(let i=1;i<=n;i++){q=H(p);const free=step(9.5,4.5,q[1]),side=mid?clamp(q[0]/mid,-1,1):q[0]>0?1:-1,g=unit([mix(.10*side,DOWN[0]*(mid?mix(1,.75,step(-mid,mid,q[0])):q[0]>0?.75:1),free)+(q[1]>17?side*.8:0),mix(-1,DOWN[1],free),-back*(.35+.5*free)+fore*free]);v=unit(add(v.map(x=>x*.45),g,.55));p=add(p,way(v),ds);
    if(H(p)[1]>5)p=push(p,CM*lift,shell);p=push(p,.0025+lift*CM*.5);const l=sub(p,pts.at(-1));p=add(pts.at(-1),unit(l),ds);v=unit(headwise(l));pts.push(p);}
   lock(smooth(pts,5).map((p,i)=>i?push(p,.0015+lift*CM*.3):p),half,more);};
  // The under layer, all round the back and sides, long and darker.
@@ -172,6 +172,8 @@ part('strips',()=>{const DOWN=headwise([0,-1,0]),shell=p=>hairShell(H(p))*CM,MID
    tuft(p,n,add(add(add(o.up.map(x=>-x*(1-.75*fore)),o.z,.95*fore-.12*(1-fore)),o.y,-.35*fore),o.x,w),A(.040,.056),A(.35,.6),A(.0100,.0135),A(.8,1));}
   for(let i=0;i<78;i++){const g=i/78*2*PI*3+A(-.1,.1),r=i%3,e=unit(add(o.x.map(x=>x*cos(g)),unit(cross(o.up,o.x)),sin(g))),p=add(add(o.a,o.up,SHAFT-.006-.010*(r===2?1:0)),e,.058);
    if(r===2)tuft(p,e,add(o.up.map(x=>-x),o.x,A(-.4,.4)),A(.050,.064),.95,.0135,1);else{const d=unit(add(add(o.up,e,r?1.1:.35),o.x,A(-.3,.3))),pts=[0,1,2,3].map(j=>add(add(p,d,.050*j/3),o.up,-.016*(j/3)**2*(r?2:.6)));strip(pts,.0125,{kind:KIND.fur,out:()=>unit(add(e,o.up,-.3)),bones:still,thin:.35,dark:1,round:.06,hang:k=>.15*k*k});}}}
+ // Down the middle of the back, where the hair of both sides parts over her neck: made last, so everything above keeps its own chance numbers.
+ for(let i=0;i<68;i++){const t=(i+.5)/68*2-1,k=.5+.5*t*(.55+.45*t*t),x=mix(-5,7,k)+A(-.15,.15),y=A(12,18);fall([x,y,-9.5],A(.31,.41),A(.0110,.0150),{mid:5,back:mix(.10,.46,k),lift:A(.05,.22)+.1*k,dark:A(.78,.95),thin:A(0,.12)});}
 });
 // How open each point is, felt along its own direction among all the soft shapes and the cushion. Strips feel along the way their flat side faces, not along the strand.
 {tell('fur');solids.push([bed,[-1,.2,-1],[1,.44,1]]);const far=(p,lo,hi)=>hypot(...[0,1,2].map(i=>max(lo[i]-p[i],p[i]-hi[i],0))),all=(p,but)=>{let d=1;for(const [i,[f,lo,hi]] of solids.entries()){if(but&&MOVES.has(i))continue;const o=far(p,lo,hi);if(o<d)d=min(d,o>.05?o:f(p));}return d;};

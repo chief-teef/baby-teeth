@@ -5,6 +5,7 @@ import {BOOK,place,outside,HOUSE,DEN,parted,BANK,PUFFS,SIDE} from './car-wash-wa
 import {LINES,WIDE,SPAN,FAR} from './car-wash-sign.js';
 import {core,clouds,FAR as AWAY,NEAR,RIM,createHeap} from './car-wash-sky.js';
 import {FISH,model,swimmers} from './car-wash-fish.js';
+import {LYING,dead,under} from './car-wash-dead.js';
 import {GLOSS} from './floor.js';
 // fairy.js, frames.js and raia.js keep their pictures on this unit too, so each binds its own before it draws.
 const UNIT=30,f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=WASHZ,IN=HALF+DOOR.deep,B=HOUSE,S=B.sign,BAY=B.bay;
@@ -54,9 +55,9 @@ void main(){own=v;what=int(k.x);s=k.y;nor=vec3(-n.x,n.y,-n.z);vec3 p=v;
 `in vec3 at,nor,own;flat in int what;in float s;out vec4 o;uniform sampler2D wash;uniform float flick;${SIGN}
 void main(){${THROUGH}vec3 n=normalize(nor),e=normalize(eye-at),c;float face=max(0.,dot(n,e)),m=textureLod(lawnS,own.zy*.11+own.x*.13,0.).r,g=texture(lawnS,own.zy*.9+own.x*.7).a;
  if(what==0){
-  // Wet pale plaster: faint seams, drips from the top, suds' light from below.
+  // Wet pale plaster: faint seams on the front, drips from the top, suds' light from below.
   bool front=n.x>.5;c=vec3(.70,.69,.65)*(.84+.11*m+.07*g);float drip=textureLod(lawnS,vec2(own.z*.55+own.x*.55,own.y*.025),0.).r;c*=1.-.07*smoothstep(.45,.75,drip)*smoothstep(1.,5.5,own.y);
-  vec2 seam=abs(fract(vec2(own.z+own.x,own.y)/vec2(1.25,1.4)+.5)-.5);c*=1.-.16*smoothstep(.012,.0,min(seam.x*1.25,seam.y*1.4));c*=.78+.22*smoothstep(0.,.9,own.y);
+  vec2 seam=abs(fract(vec2(own.z+own.x,own.y)/vec2(1.25,1.4)+.5)-.5);if(front)c*=1.-.16*smoothstep(.012,.0,min(seam.x*1.25,seam.y*1.4));c*=.78+.22*smoothstep(0.,.9,own.y);
   c*=mix(vec3(.80,.74,.84),vec3(1.02,1.,.98),n.x*.5+.5);c+=vec3(.20,.06,.17)*exp(-own.y*.9);
   if(front){float d=tube(own.zy),l=own.y-${f(B.line)};float w=sign_(own.zy);vec3 skin=c;c*=vec3(.40,.38,.46)*mix(1.,.20,exp(-d*2.6));
    // The plaster is dark but for the neon: mint close to the letters, violet round that, teal far over the wall; pink up and down from the line.
@@ -136,9 +137,10 @@ void main(){if(sheen<0.)discard;${THROUGH}${BEHIND}vec2 p=vec2(${f(-IN)}-at.x,${
  float off=length(p-vec2(9,0));c*=1.-.45*smoothstep(7.,20.,off);c=mix(c,vec3(.03,.008,.03),smoothstep(22.,75.,off));
  // Shade under who stands here.
  c*=1.-.5*who.z*exp(-dot(at.xz-who.xy,at.xz-who.xy)*7.);c*=1.-.5*pet.z*exp(-dot(at.xz-pet.xy,at.xz-pet.xy)*16.);c=grade(max(c,0.));${END}}`];
-// Light in the air around the sign and both sides of the building. Laid over everything as light.
-const HALO=[`layout(location=0) in vec2 v;${VIEW}out vec2 q;out vec3 at;flat out int k;void main(){k=gl_InstanceID;q=v;vec3 m=k==0?vec3(${f(B.u-.35)},${f(S.y)},0):k==1?vec3(${f(B.u+1.5)},3.,${f(-B.half)}):vec3(${f(B.u+1.5)},2.4,${f(B.half)});vec2 s=k==0?vec2(${f(SPAN[0]*S.big+1.6)},${f(SPAN[1]*S.big+1.3)}):vec2(3.8,5.);at=world(m+vec3(0,v.y*s.y,v.x*s.x));gl_Position=seen(at);}`,
-`in vec2 q;in vec3 at;flat in int k;out vec4 o;uniform sampler2D wash;uniform float flick;${SIGN}void main(){${THROUGH}vec3 c;if(k==0){vec2 w=vec2(${f(Z)}-at.z,at.y);float d=tube(w);c=flick*(vec3(.02,.95,.72)*exp(-d*9.)*.20+vec3(.06,.50,.48)*exp(-sign_(w)*1.2)*(1.-exp(-d*2.5))*.20)*smoothstep(1.,.55,abs(q.x))*smoothstep(1.,.45,abs(q.y));}else{float l=dot(q,q);c=(k==1?vec3(.22,.85,.22):vec3(.85,.04,.72))*.50*smoothstep(1.,0.,l)*exp(-l*2.2);}o=vec4(c*(1.-away),0);}`];
+// Light in the air around the sign and both sides of the building. Laid over everything as light. Each is a flat card, so whatever one cuts through gets a hard edge:
+// those at the sides stand just behind the front, where only the corner meets them, and end above the ground.
+const HALO=[`layout(location=0) in vec2 v;${VIEW}out vec2 q;out vec3 at;flat out int k;void main(){k=gl_InstanceID;q=v;vec3 m=k==0?vec3(${f(B.u-.35)},${f(S.y)},0):k==1?vec3(${f(B.u+.03)},3.,${f(-B.half)}):vec3(${f(B.u+.03)},2.4,${f(B.half)});vec2 s=k==0?vec2(${f(SPAN[0]*S.big+1.6)},${f(SPAN[1]*S.big+1.3)}):vec2(3.8,5.);at=world(m+vec3(0,v.y*s.y,v.x*s.x));gl_Position=seen(at);}`,
+`in vec2 q;in vec3 at;flat in int k;out vec4 o;uniform sampler2D wash;uniform float flick;${SIGN}void main(){${THROUGH}vec3 c;if(k==0){vec2 w=vec2(${f(Z)}-at.z,at.y);float d=tube(w);c=flick*(vec3(.02,.95,.72)*exp(-d*9.)*.20+vec3(.06,.50,.48)*exp(-sign_(w)*1.2)*(1.-exp(-d*2.5))*.20)*smoothstep(1.,.55,abs(q.x))*smoothstep(1.,.45,abs(q.y));}else{float l=dot(q,q);c=(k==1?vec3(.22,.85,.22):vec3(.85,.04,.72))*.50*smoothstep(1.,0.,l)*exp(-l*2.2)*smoothstep(.05,2.2,at.y);}o=vec4(c*(1.-away),0);}`];
 // Bubbles everywhere: the first few big, all others tiny, of every size. Where each is comes from its number and the time alone; there are always more of them around you.
 const BIG=14,MANY=8600,FIZZ=[`layout(location=0) in vec2 v;${VIEW}out vec2 q;out vec3 at;flat out vec4 k;
 vec4 rnd(float i,float s){vec4 h=fract(vec4(i)*vec4(.1031,.1030,.0973,.1099)+s*vec4(.37,.71,.13,.59));h+=dot(h,h.wzxy+33.33);return fract((h.xxyz+h.yzzw)*h.zywx);}
@@ -187,20 +189,21 @@ function building(){const d=[],quad=(p,n,k,s=[0,0,0,0])=>{for(const i of [0,1,2,
  return {data:d,from};}
 // A ball, seen from outside.
 function ball(n,m){const d=[],at=(i,j)=>{const a=Math.PI*i/n-Math.PI/2,b=Math.PI*2*j/m;return [Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)];};for(let i=1;i<n;i++)for(let j=0;j<m;j++){const A=at(i,j),C=at(i,j+1),E=at(i+1,j+1),F=at(i+1,j);d.push(...A,...E,...C);if(i<n-1)d.push(...A,...F,...E);}return d;}
-export function createCarWash({gl,program,fill}){const [sky,middle,cloud,swim,build,foam,ground,halo,fizz]=[SKY,core(VIEW,THROUGH,BEHIND),clouds(VIEW,THROUGH),swimmers(VIEW,THROUGH),BUILD,FOAM,GROUND,HALO,FIZZ].map(p=>program(...p));let picture=null;
+export function createCarWash({gl,program,fill}){const [sky,middle,cloud,swim,lie,dark,build,foam,ground,halo,fizz]=[SKY,core(VIEW,THROUGH,BEHIND),clouds(VIEW,THROUGH),swimmers(VIEW,THROUGH),dead(VIEW,THROUGH),under(VIEW,THROUGH),BUILD,FOAM,GROUND,HALO,FIZZ].map(p=>program(...p));let picture=null;
  const list=(d,sizes,more)=>{const vao=gl.createVertexArray(),n=sizes.reduce((a,b)=>a+b);gl.bindVertexArray(vao);fill(d);let o=0;sizes.forEach((s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,n*4,o*4);o+=s;});
   if(more){const {from,data,sizes:z}=more,k=z.reduce((a,b)=>a+b);fill(data);o=0;z.forEach((s,i)=>{const l=from+i;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,k*4,o*4);gl.vertexAttribDivisor(l,1);o+=s;});}gl.bindVertexArray(null);return {vao,n:d.length/n,many:more?more.data.length/more.sizes.reduce((a,b)=>a+b):1};};
  const flat=[-1,-1,1,-1,-1,1,1,1],full=list(flat,[2]),away=createHeap(gl,AWAY),near=createHeap(gl,NEAR),hem=createHeap(gl,RIM),land=list([-45,-90,140,-90,-45,90,140,90],[2]),built=building(),house=list(built.data,[3,3,2]);
  // Froth gets fewer corners than the lumps. From the lawn all of it does.
  const lumps=[...PUFFS,...BANK],suds=[[6,10,l=>l[3]>.09],[4,6,l=>l[3]<=.09],[4,6,()=>true]].map(([n,m,some])=>list(ball(n,m),[3],{from:1,data:lumps.filter(some).flatMap(([u,v,y,r,k])=>[u,v,y,r,k]),sizes:[4,1]}));
  const fish=model(),school=list(fish.data,[3,3,4],{from:3,data:FISH.flat(),sizes:[4,4,4]}),shoal=(from,n)=>{gl.bindVertexArray(school.vao);gl.drawArraysInstanced(gl.TRIANGLES,from,n,school.many);};
+ const washed=list(fish.data,[3,3,4],{from:3,data:LYING.flat(),sizes:[4,4]}),spots=list(flat,[2],{from:1,data:LYING.flatMap(l=>l.slice(0,4)),sizes:[4]}),lying=(from,n)=>{gl.bindVertexArray(washed.vao);gl.drawArraysInstanced(gl.TRIANGLES,from,n,washed.many);};
  const edge=gl.createVertexArray();gl.bindVertexArray(edge);{const a=.5,h=DOOR.half,T=DOOR.h,d=[];for(const [z0,z1,y0,y1] of [[-h-a,-h,-.05,T+a],[h,h+a,-.05,T+a],[-h,h,T,T+a]])for(const [z,y] of [[z0,y0],[z1,y0],[z1,y1],[z0,y0],[z1,y1],[z0,y1]])d.push(-HALF,y,Z+z);fill(d);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
  // A plane around the doorway, for depth alone: the endless room is drawn last, in a box a little larger than its opening.
  const shut=gl.createVertexArray();gl.bindVertexArray(shut);{const h=DOOR.half,T=DOOR.h,d=[];for(const [z0,z1,y0,y1] of [[-40,-h,-1,30],[h,40,-1,30],[-h,h,T,30]])for(const [z,y] of [[z0,y0],[z1,y0],[z1,y1],[z0,y0],[z1,y1],[z0,y1]])d.push(-HALF-.01,y,Z+z);fill(d);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
  const strip=(m,n=m.many)=>{gl.bindVertexArray(m.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);},solid=m=>{gl.bindVertexArray(m.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,m.many);},
   // The neon hums: almost steady, with a small dip now and then.
   flick=(p,t)=>{const k=Math.sin(t*1.7)*Math.sin(t*.61+1)>.93?.10:0;gl.uniform1f(p.u.flick,1-k*(.5+.5*Math.sin(t*37))-.02*Math.sin(t*9));},
-  art=p=>gl.uniform1i(p.u.wash,UNIT),mid=place(B.u+4,0),gate=place(DEN.u0,0),
+  art=p=>gl.uniform1i(p.u.wash,UNIT),mid=place(B.u+4,0),shore=place(7.6,0),gate=place(DEN.u0,0),
   // Is the curtain open, so that the small room behind it and the bay see each other?
   open=({you,eye,inView})=>{const [k,v]=parted(DEN.u0,outside(you.x,you.z),outside(eye[0],eye[2]));return k>.001&&[.6,1.6,2.6,3.4].some(y=>inView(gate.x,y,Z-v,1));},behind=eye=>outside(eye[0],eye[2])[0]>DEN.u0,
   part=(you,eye,shut)=>gl.uniform4f(build.u.gap,...shut?[-99,0,-99,0]:[...outside(you.x,you.z),...outside(eye[0],eye[2])]),distant=eye=>eye[0]>-HALF&&Math.abs(eye[2]-Z)>45;
@@ -214,8 +217,9 @@ export function createCarWash({gl,program,fill}){const [sky,middle,cloud,swim,bu
    if(!far){gl.colorMask(false,false,false,false);set(middle);away.sort(eye);away.draw();if(eye[0]<-HALF){near.sort(eye);near.draw();}gl.colorMask(true,true,true,true);}
    if(sheen>=0&&!far){set(ground);art(ground);gl.uniform1i(ground.u.floorS,17);gl.uniform1f(ground.u.sheen,sheen);flick(ground,t);strip(land);}
    if(!far){set(swim);art(swim);gl.enable(gl.CULL_FACE);shoal(0,fish.body);gl.disable(gl.CULL_FACE);}
+   const corpses=sheen>=0&&!far&&inView(shore.x,.1,shore.z,11);if(corpses){set(lie);art(lie);gl.enable(gl.CULL_FACE);lying(0,fish.body);gl.disable(gl.CULL_FACE);}
    set(sky);art(sky);strip(full);if(far)return;
-   gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);set(cloud);art(cloud);away.draw();
+   gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);if(corpses){set(dark);strip(spots);set(lie);lying(fish.body,fish.fins);}set(cloud);art(cloud);away.draw();
    if(eye[0]<-HALF){set(cloud);art(cloud);near.draw();if(sheen<0){hem.sort(eye);hem.draw();}}
    // Their fins let what is behind them through. The wet ground shows none: too blurred to tell.
    if(sheen>=0){set(swim);shoal(fish.body,fish.fins);}

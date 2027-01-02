@@ -27,7 +27,7 @@ import {isBath,HALLWAY,BATH} from './bath-way.js';
 import {isBed,WAY as BEDWAY,ROOM as BEDROOM} from './bed-way.js';
 import {isCross,WAY as CROSSWAY,ROOM as CROSSROOM} from './cross-way.js';
 import {isStar,shore,WAY as STARWAY,ROOM as STARROOM} from './star-way.js';
-import {isWash,isDen,DENSET,HOUSE} from './car-wash-way.js';
+import {isWash,isDen,DENSET,HOUSE} from './car-wash-way.js';import {deadFloor} from './car-wash-dead.js';
 import {isMermaid,bed,WAY,MER} from './mermaid-way.js';
 import {isBelow,ground,LAND} from './below.js';
 import {isBounce,MIDDLE} from './bounce.js';
@@ -52,7 +52,7 @@ export const ROOMS=[
  // The small copy of the dark room, behind the strips in the car wash. Whoever goes through them sees both at once (open).
  {id:'den',beyond:'carwash',back:{side:-1,z:WASHZ},sky:[.03,.008,.03],has:isDen,floor:()=>0,warm:[[DENSET.TABLE.x+1.9,DENSET.TABLE.z]],budget:15,
   draw:a=>a.carwash.draw(a),over(a){if(a.carwash.open(a))a.carwash.over(a);airs(a);}},
- {id:'carwash',door:{side:-1,z:WASHZ},way:[[-IN,DOOR.half,DOOR.h]],yard:true,has:isWash,floor:()=>0,warm:[[-HALF-1.2,WASHZ],[-HALF-HOUSE.u+5,WASHZ]],budget:24,
+ {id:'carwash',door:{side:-1,z:WASHZ},way:[[-IN,DOOR.half,DOOR.h]],yard:true,has:isWash,floor:deadFloor,warm:[[-HALF-1.2,WASHZ],[-HALF-HOUSE.u+5,WASHZ]],budget:24,
   gloss:{back:[.10,.07,.12]},rim:a=>a.carwash.rim(),draw:a=>a.carwash.draw(a),over(a){a.carwash.over(a);if(a.carwash.open(a))airs(a);},through(a){a.carwash.draw(a);if(!(a.sheen<0))a.carwash.over(a,true);}},
  {id:'neon',door:{side:1,z:Z},way:[[IN,DOOR.half,DOOR.h],[HALL.x1,HALL.half,HALL.h]],has:x=>x>HALF,floor:(x,z,a)=>a.castle.floorAt(x,z),warm:[[HALF+6,Z],[ROOM.x0+2,Z]],budget:24,catchUp:1.5,
   gloss:{back:[.06,.04,.14]},rim:a=>a.castle.rim(),draw:a=>a.castle.draw(a),step:(dt,a)=>a.castle.step(dt,a.you,a.still()),rest:a=>Object.values(a.castle.moves()).flat().every(n=>Math.abs(n)<1e-7)},

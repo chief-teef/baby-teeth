@@ -66,6 +66,9 @@ void main(){${THROUGH}vec3 n=normalize(nor),e=normalize(eye-at),c;float cover=1.
   // The glow in its middle lives.
   float hot=smoothstep(.25,.75,c.r-max(c.g*.45,c.b))*behind;c+=c*hot*((skin<2?.10:.30)+.08*sin(time*.9+k.y*5.-d*5.))+(skin<2?vec3(.02,.03,0):vec3(.10,.15,0))*hot;
   c*=skin<3?vec3(1.,1.02,.86):vec3(1.14,1.14,.98);
+#ifdef DEAD
+  c=mix(c,vec3(.92,.84,.98)*dot(c,vec3(.4,.4,.2)),.14)*1.55+vec3(.07,.055,.06);
+#endif
   // Scales, each over the one behind it; they part into light and dark up close and catch the light one by one.
   vec2 p=vec2(d*33.,a*21.);float fine=smoothstep(.62,.20,max(fwidth(p.x),fwidth(p.y)))*behind*smoothstep(1.02,.94,d);if(fine>0.){float i=floor(p.x)-1.,r=0.;vec2 id=vec2(0);for(int j=0;j<2;j++){float y=p.y+.5*mod(i,2.),f=floor(y);r=length(vec2((p.x-i)/1.42,(y-f-.5)/.66));id=vec2(i,f);if(r<1.)break;i+=1.;}
    float own_=texelFetch(grainS,ivec2(id)+(int(k.y*40.)&127)&255,0).b;c*=1.+fine*((own_-.5)*.20+.16*smoothstep(.9,.35,r)-.34*smoothstep(.78,1.,r));n=normalize(n-fwd*fine*((r-.55)*.42+(own_-.5)*.22));wet+=fine*.5*own_;
@@ -74,6 +77,10 @@ void main(){${THROUGH}vec3 n=normalize(nor),e=normalize(eye-at),c;float cover=1.
   float cheek=d-.285-.075*(.25-pow(abs(a-.46)*1.5,2.));c*=1.-.42*exp(-pow((cheek-.010)*80.,2.))*smoothstep(.06,.2,a)*smoothstep(.97,.8,a);
   float lip=own.y+.014+.35*d*d*4.;c*=1.-.75*smoothstep(.0060,.0016,abs(lip))*smoothstep(.070,.050,d);c+=vec3(.20,.10,.12)*smoothstep(.010,.004,abs(abs(lip)-.010))*smoothstep(.055,.03,d);
   vec2 s=(own.xy-vec2(${f(EYE[0])},${f(EYE[1])}))/${f(EYE[2])};float r=length(s),px=fwidth(r)*1.2;{c=mix(c,c*vec3(.72,.40,.62),.55*smoothstep(1.9,1.15,r));float in_=smoothstep(1.+px,1.-px,r);vec3 ball=mix(vec3(.80,.66,.90),vec3(.30,.86,.94),smoothstep(.25,-.45,s.x+.35*s.y));ball*=.62+.38*smoothstep(1.,.75,r);ball=mix(ball,vec3(.34,.13,.12),smoothstep(.72+px,.66-px,r));ball=mix(ball,vec3(.012,.006,.014),smoothstep(.60+px,.55-px,r));
+#ifdef DEAD
+   // Clouded over.
+   ball=mix(vec3(.70,.68,.76),vec3(.44,.41,.50),smoothstep(.62,.38,r))*(.55+.45*smoothstep(1.,.8,r));
+#endif
    c=mix(c,ball,in_);n=normalize(n+in_*(fwd*s.x+vec3(0,1,0)*s.y)*.55);c+=in_*(vec3(1.,.98,1.)*smoothstep(.20+px,.13-px*.5,length(s-vec2(.20,.30)))+vec3(.35,.6,.7)*smoothstep(.14+px,.08,length(s+vec2(.24,.28)))*.7);wet*=1.-in_*.5;}
  }else{
   if(dot(n,e)<0.)n=-n;int i=what.x-1;float u=q.x,w=q.y,many=i==0?26.:i==1?17.:i==2?11.:9.;vec4 m=textureLod(lawnS,vec2(w*.9+k.y,u*.16+float(i)*.31),0.),z=textureLod(lawnS,vec2(w*.35+k.y*.7,u*.30+.5),0.);
@@ -87,4 +94,7 @@ void main(){${THROUGH}vec3 n=normalize(nor),e=normalize(eye-at),c;float cover=1.
  // Lit from above by the sky and the clouds, from below by the suds, wet all over.
  float face=max(0.,dot(n,e)),sun=dot(n,normalize(vec3(.25,.90,.20)));vec3 r=reflect(-e,n);if(what.x==0)c*=mix(vec3(.50,.36,.56),vec3(1.08,1.06,1.02),smoothstep(-.85,.75,sun));
  float gleam=pow(max(0.,dot(r,normalize(vec3(.35,.85,.30)))),26.)*.55+smoothstep(.35,.95,r.y)*.07;c+=(1.-.6*c)*wet*(vec3(.80,.90,1.)*gleam+(what.x==0?vec3(.42,.24,.50)*pow(1.-face,3.)*.45:vec3(0)))+(1.-c)*vec3(.22,.06,.14)*max(0.,-n.y)*.4;
+#ifdef DEAD
+ c*=.50+.50*smoothstep(.0,.06,at.y);
+#endif
  c=mix(c,vec3(.80,.56,.74),k.x);o=vec4(grain(mix(c,gloom(away),away),.035)*cover,cover);}`];

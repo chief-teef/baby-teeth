@@ -69,7 +69,9 @@ const hoodie0=p=>{const b=B(p),[l,h,z]=b,w=noise(p[0]*5,p[1]*4,p[2]*5),a=atan2(l
 // The hood lies in a soft heap behind her neck and comes round to the front, where its two edges meet.
 const hood=p=>{const b=B(p),l=b[0]+.010,z=b[2]+.016,a=atan2(l,z),back=.5-.5*cos(a),w=noise(p[0]*14,p[1]*14,p[2]*14),y=TALL-.050+.058*step(.05,.75,back),ring=hypot(hypot(l/1.06,z)-.0655-.010*back,(b[1]-y)*.80)-mix(.0150,.0270,step(.15,.9,back)),bag=egg(b,[-.018,TALL-.075,-.108],[.088,.082,.034]);
  return smin(ring+.0045*crease(a*4+b[1]*40+1.5*w)*back,bag+.0060*crease(b[0]*22+b[1]*26+2*w),.022);};
-const hoodie=p=>{const b=B(p);return smin(smax(smax(hoodie0(p),b[1]-TALL+.018-1.3*max(0,abs(b[0])-.080),.006),HEM-b[1],.010),hood(p),.007);};
+// The opening for her neck must not cut the sleeve of the arm her head rests on: from just past the elbow that sleeve is added again.
+const foreR=p=>{const a=ARMS.R,x=along(p,a).x;return smax(sleeve(p,a)+cloth(p),UPPER+.03-x,.010);};
+const hoodie=p=>{const b=B(p);return smin(smin(smax(smax(hoodie0(p),b[1]-TALL+.018-1.3*max(0,abs(b[0])-.080),.006),HEM-b[1],.010),foreR(p),.012),hood(p),.007);};
 const hoodieBones=p=>{const h=B(p)[1],u=upOf(p,ARMS.L),r=upOf(p,ARMS.R);return two('still','chest',step(.06,.26,h)*(1-step(.1,.8,r)*step(.3,.2,hypot(...sub(p,ARMS.R.s))))*(1-step(.25,1,u)*(hypot(...sub(p,ARMS.L.s))<.25?1:0)));};
 const band=p=>{const b=B(p);return smax(body(b)-.0125-.004*step(.5,-.8,b[0]/.13),abs(b[1]-HEM+.018)-.026,.006)+.3*cloth(p);};
 const cuff=(p,a)=>{const v=unit(sub(a.w,a.e)),x=dot(sub(p,a.e),v);return smax(cone(p,add(a.e,v,FORE-.05),add(a.e,v,FORE+.03),.0345,.0305),abs(x-FORE-.003)-.024,.005);};

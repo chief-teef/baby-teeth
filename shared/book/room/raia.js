@@ -31,7 +31,7 @@ export function createRaia({gl,program}){const paint=program(...RAIASHADER),stra
  return {
   async load({got,url,art}){const m=await mold(gl,got,url),h=m.head,list=(from,n,parts)=>[from,parts.at(-1)[1],n-parts.at(-1)[1]],tiny=m.every-m.t-m.few-m.mid;
    // Each list: where it starts, how many points of solid shapes, then how many of the strips (the last part).
-   mesh={vao:m.vao,near:list(0,m.t,h.parts),far:list(m.t,m.few,h.far.parts),tiny:list(m.t+m.few,tiny,h.tiny.parts)};
+   mesh={vao:m.vao,type:m.type,size:m.size,near:list(0,m.t,h.parts),far:list(m.t,m.few,h.far.parts),tiny:list(m.t+m.few,tiny,h.tiny.parts)};
    const i=await createImageBitmap(await (await got(art)).blob(),{premultiplyAlpha:'none'});gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,art_=gl.createTexture());gl.texStorage2D(gl.TEXTURE_2D,Math.floor(Math.log2(Math.max(i.width,i.height)))-3,gl.RGBA8,i.width,i.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);i.close();gl.generateMipmap(gl.TEXTURE_2D);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);},
    // Holds her arm in one pose (what arm() in raia-arm.js takes), for looking at it.
   pose(p){posed=p||null;},
@@ -39,5 +39,5 @@ export function createRaia({gl,program}){const paint=program(...RAIASHADER),stra
   at(t){since=t>0?t:-1;},
   breath:blown,step,state:()=>({yaw,nod,eyes:[ex,ey],lids:mood[0],hit:since}),
   // dots: how many of the picture's dots a metre of her is.
-  draw({set},dots=999){if(!mesh||!art_)return;/* the fairy statue and the frames take turns with her on this unit */gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,art_);gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);const [from,n,strips]=dots<190?mesh.tiny:dots<330?mesh.far:mesh.near,go=(p,a=from,b=n)=>{set(p);if(p!==inked)samplers(gl,p,{softS:UNITS.softS,faceT:UNIT});if(p.u.mood)gl.uniform4fv(p.u.mood,mood);gl.uniform4fv(p.u.bones,M);if(p.u.feed)gl.uniform4fv(p.u.feed,screen);if(p.u.lamp)gl.uniform3fv(p.u.lamp,lamp);gl.drawElements(gl.TRIANGLES,b,gl.UNSIGNED_INT,a*4);};go(paint);gl.cullFace(gl.FRONT);go(inked);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);go(strands,from+n,strips);}
+  draw({set},dots=999){if(!mesh||!art_)return;/* the fairy statue and the frames take turns with her on this unit */gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,art_);gl.bindVertexArray(mesh.vao);gl.enable(gl.CULL_FACE);const [from,n,strips]=dots<190?mesh.tiny:dots<330?mesh.far:mesh.near,go=(p,a=from,b=n)=>{set(p);if(p!==inked)samplers(gl,p,{softS:UNITS.softS,faceT:UNIT});if(p.u.mood)gl.uniform4fv(p.u.mood,mood);gl.uniform4fv(p.u.bones,M);if(p.u.feed)gl.uniform4fv(p.u.feed,screen);if(p.u.lamp)gl.uniform3fv(p.u.lamp,lamp);gl.drawElements(gl.TRIANGLES,b,mesh.type,a*mesh.size);};go(paint);gl.cullFace(gl.FRONT);go(inked);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);go(strands,from+n,strips);}
  };}

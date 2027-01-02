@@ -63,10 +63,10 @@ export const PLACES=[
  ['star pool, looking back out',STARROOM.x1+1,POOLZ-.6,E,0],
  ['door frame, close',HALF-1.6,BATHZ+.6,E+.35,.15],
  ['fairy statue, close',-1.9,2.7,N-.3,.15],
- ['Raia on the flower bed, through your own eyes',PLUSH.x-2.05,PLUSH.z-.4,E,-.42,'eyes'],
  ['velvet flower bed, close',PLUSH.x-2.2,PLUSH.z-.4,E,-.25],
  // Last: getting up you still face this way, so at the next place the camera would see your front, from nearer by, and count more.
- ['star pool, sitting between the ducks, through your own eyes',STARPOOL.x+.5,STARPOOL.z,W,0,'sit']];
+ ['star pool, sitting between the ducks, through your own eyes',STARPOOL.x+.5,STARPOOL.z,W,0,'sit'],
+ ['Raia on the flower bed, through your own eyes',PLUSH.x-2.05,PLUSH.z-.4,E,-.42,'eyes']];
 // In the page, before each place: gets up when still sitting. SIT: from where you stand, sits down there and looks through your own eyes.
 export const SEAT=`window.UP=R=>{if(R.state().sat!=='seated'){if(R.state().eyes)R.look();return;}if(R.state().eyes)R.look();R.rise();for(let i=0;i<600&&R.state().sat;i++)R.walk(1/60);};window.SIT=(R,how)=>{if(how==='eyes'){if(!R.state().eyes)R.look();for(let i=0;i<60;i++)R.walk(1/60);return;}R.jump();for(let i=0;i<600&&R.state().sat!=='seated';i++)R.walk(1/60);if(R.state().sat!=='seated')throw Error('could not sit down');R.look();for(let i=0;i<60;i++)R.walk(1/60);};`;
 // Doorways between two rooms, other than those to the endless room: the two rooms, and the corners of the opening.

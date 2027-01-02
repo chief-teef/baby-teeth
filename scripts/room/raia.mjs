@@ -112,15 +112,15 @@ part('steel',()=>{const on=()=>two('head','head',0),tube=(pts,r,n=14)=>wire(pts.
 // Which shapes belong to the arm that moves: they shade the rest of her only a little, or she keeps a black patch where the arm has been.
 const MOVES=new Set();
 part('body',()=>{tell('head');
- solid(hoodie,[[-.80,.33,-.22],[.10,.95,.30]],.0092,{kind:KIND.hoodie,bones:hoodieBones,uv:p=>{const b=B(p);return [atan2(b[0],b[2])*.15,b[1]];}});
- solid(sleeveL,box([ARMS.L.s,ARMS.L.e,ARMS.L.w],.085),.0084,{kind:KIND.hoodie,bones:p=>armBones(p,'L'),uv:()=>[.5,.5]});MOVES.add(solids.length-1);
+ solid(hoodie,[[-.80,.33,-.22],[.10,.95,.30]],.0106,{kind:KIND.hoodie,bones:hoodieBones,uv:p=>{const b=B(p);return [atan2(b[0],b[2])*.15,b[1]];}});
+ solid(sleeveL,box([ARMS.L.s,ARMS.L.e,ARMS.L.w],.085),.0092,{kind:KIND.hoodie,bones:p=>armBones(p,'L'),uv:()=>[.5,.5]});MOVES.add(solids.length-1);
  solid(band,[[-.14,.33,-.20],[.10,.76,.20]],.0080,{kind:KIND.rib,bones:()=>two('still','still',0),uv:p=>{const b=B(p);return [atan2(b[0],b[2])*.15,b[1]];}});
  for(const k of ['R','L']){const a=ARMS[k],v=unit(sub(a.w,a.e)),e=unit(cross(v,[.3,.2,.93])),f=cross(v,e);solid(p=>cuff(p,a),box([a.w,add(a.w,v,-.03),add(a.w,v,.03)],.045),.0052,{kind:KIND.rib,bones:p=>armBones(p,k),uv:p=>{const r=sub(p,a.w);return [atan2(dot(r,e),dot(r,f))*.033,dot(r,v)];}});if(k==='L')MOVES.add(solids.length-1);}
- solid(shorts,[[-.14,.30,-.23],[.34,.76,.36]],.0098,{kind:KIND.shorts,bones:()=>two('still','still',0),uv:legUv,keep:p=>p[0]>-.095});
- solid(legs,box([LEGS.R.k,LEGS.L.k,lerp(LEGS.R.h,LEGS.R.k,.3),lerp(LEGS.L.h,LEGS.L.k,.3),calf(LEGS.R,.6),calf(LEGS.L,.6)],.085),.0084,{kind:KIND.tights,bones:()=>two('still','still',0),uv:legUv,keep:p=>['L','R'].every(k=>thighAt(p,LEGS[k])>.28||hypot(...sub(p,LEGS[k].k))<.15)&&['L','R'].every(k=>hypot(...sub(p,LEGS[k].a))>.12)});
+ solid(shorts,[[-.14,.30,-.23],[.34,.76,.36]],.0115,{kind:KIND.shorts,bones:()=>two('still','still',0),uv:legUv,keep:p=>p[0]>-.095});
+ solid(legs,box([LEGS.R.k,LEGS.L.k,lerp(LEGS.R.h,LEGS.R.k,.3),lerp(LEGS.L.h,LEGS.L.k,.3),calf(LEGS.R,.6),calf(LEGS.L,.6)],.085),.0096,{kind:KIND.tights,bones:()=>two('still','still',0),uv:legUv,keep:p=>['L','R'].every(k=>thighAt(p,LEGS[k])>.28||hypot(...sub(p,LEGS[k].k))<.15)&&['L','R'].every(k=>hypot(...sub(p,LEGS[k].a))>.12)});
  for(const k of ['R','L']){const o=BOOT[k],b=box([ofBoot([0,0,-.08],k),ofBoot([0,0,.17],k),ofBoot([0,.08,.17],k),add(o.a,o.up,SHAFT)],.075);
-  solid(p=>bootCore(p,k),b,.0110,{kind:KIND.fur,bones:()=>two('still','still',0),uv:p=>{const q=inBoot(p,k);return [atan2(q[0],q[2])*.06,q[1]];}});
-  solid(p=>sole(p,k),box([ofBoot([0,0,-.08],k),ofBoot([0,0,.17],k)],.055),.0048,{kind:KIND.sole,bones:()=>two('still','still',0)});}
+  solid(p=>bootCore(p,k),b,.0130,{kind:KIND.fur,bones:()=>two('still','still',0),uv:p=>{const q=inBoot(p,k);return [atan2(q[0],q[2])*.06,q[1]];}});
+  solid(p=>sole(p,k),box([ofBoot([0,0,-.08],k),ofBoot([0,0,.17],k)],.055),.0062,{kind:KIND.sole,bones:()=>two('still','still',0)});}
  for(const k of ['R','L']){const a=ARMS[k],pts=[lerp(a.e,a.w,.8),a.w,...HANDS[k].all.flatMap(f=>f.pts)];solid(p=>armSkin(p,k),box(pts,.022),.0040,{keep:p=>dot(sub(p,a.e),unit(sub(a.w,a.e)))>FORE*.86||min(palm(p,HANDS[k]),fingers(p,HANDS[k]))<.006,kind:KIND.skin,bones:p=>armBones(p,k),uv:p=>fingerUv(p,k)});if(k==='L')MOVES.add(solids.length-1);}
  // Her weed pen, lower end first. uv: the way round it, and how far along, in centimetres from its middle. The stones, rings, oil and mouthpiece are painted (raia-paint.js).
  {const from=V.length,rows=[[0,.05],[0,.38],[.06,.50],[.22,.57],[2.4,.575],[4.7,.575],[6.9,.57],[7.0,.51],[7.5,.51],[7.56,.49],[8.7,.49],[8.74,.52],[9.15,.52],[9.2,.48],[10.1,.45],[10.5,.40],[10.6,.33],[10.6,.05]];
@@ -178,7 +178,7 @@ part('strips',()=>{const DOWN=headwise([0,-1,0]),shell=p=>hairShell(H(p))*CM,MID
 // The strips go thinner by steps along them, never by neighbours, which would knot them together.
 const CELL={[KIND.face]:.0085,[KIND.hair]:.012,[KIND.skin]:.0095,[KIND.hoodie]:.019,[KIND.rib]:.014,[KIND.shorts]:.021,[KIND.tights]:.019,[KIND.fur]:.030,[KIND.sole]:.016,[KIND.steel]:.0016,[KIND.cord]:.006,[KIND.phone]:.010,[KIND.screen]:.010,[KIND.pen]:.0045};
 const thinned=(o,every)=>{const last=o.parts.at(-1);if(last[0]!=='strips')return o;o.ix.length=last[1];for(const [b,L] of STRIPS){const on=[];for(let i=0;i<L-1;i+=every)on.push(i);on.push(L-1);for(let j=0;j<on.length-1;j++){const p=b+on[j]*3,q=b+on[j+1]*3;if(every===1)for(const k of [0,1])o.ix.push(p+k,p+k+1,q+k,p+k+1,q+k+1,q+k);else o.ix.push(p,p+2,q,p+2,q+2,q);}}last[2]=o.ix.length-last[1];return o;};
-const coarse=(big,every)=>thinned(coarser(v=>v.soft?0:big*CELL[v.kind]),every),FAR=coarse(1,2),TINY=coarse(1.75,4);
+const coarse=(big,every)=>thinned(coarser(v=>v.soft?0:big*CELL[v.kind]),every),FAR=coarse(1.15,2),TINY=coarse(1.95,4);
 order('far',FAR);order('tiny',TINY);
-settle(thinned(slimmer(ONLY?.00005:.0005,v=>[.0042,v.kind===KIND.face||v.kind>=KIND.steel?.5:v.kind===KIND.hair?.3:.8]),1),FAR,TINY);
-write(new URL('raia.bin',OUT),FAR,TINY,undefined,[4,4]);
+settle(thinned(slimmer(ONLY?.00005:.0008,v=>{/* soft cloth may be built of fewer pieces than her face and hands */const fine=[KIND.hoodie,KIND.rib,KIND.shorts,KIND.tights,KIND.fur,KIND.sole].includes(v.kind)?.5:1.6;return [.0042*fine,(v.kind===KIND.face||v.kind>=KIND.steel?.5:v.kind===KIND.hair?.3:.8)*fine];}),1),FAR,TINY);
+write(new URL('raia.bin',OUT),FAR,TINY,undefined,[4,4,5]);

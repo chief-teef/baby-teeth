@@ -210,9 +210,9 @@ function picture(t){const quiet=still();if(quiet)t=4;clock=t;grainAt=quiet?0:Mat
  if(here.apart){body();here.draw({...made,t,thick});return;}
  // Past the doorway you are among other walls, and the endless room is only what shows through it.
  // out: where the endless room shows from here. Whoever stands in here is drawn before the room, which is dear, so nothing behind them is painted.
- const out=past?outlook(here):ALL;let glass=false;if(out){pane=out;glass=inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();pane=ALL;}
+ /* a room behind another one looks out through that one, while the way between is open */const via=here.beyond&&made[here.beyond].open(made)?ROOMS.find(r=>r.id===here.beyond):here,out=past?outlook(via):ALL;let glass=false;if(out){pane=out;glass=inView(MIRROR.x,PANE[0],0,PANE[1]);if(glass)reflect();pane=ALL;}
  if(past){const sheen=here.gloss?polish(here):0;const late=here.late||software;if(!late){ground_=true;body();ground_=false;}here.draw({...made,inView:inside(here),t,sheen,tall:h/(2*ty)});if(late)body();else shadow();}
- if(out){pane=out;if(here.yard)only(yard=out);view(glass,!past);if(yard){yard=null;gl.disable(gl.SCISSOR_TEST);}pane=ALL;}
+ if(out){pane=out;if(via.yard)only(yard=out);view(glass,!past);if(yard){yard=null;gl.disable(gl.SCISSOR_TEST);}pane=ALL;}
  if(here.over){const much=wet()*soft(Math.min(1,(Math.abs(eye[0])-HALF)/2.5));here.over({...made,t,bend:much>.01&&{much,take:()=>lens.take(w,h)}});}}
 // What the shiny floors show: the room once more from under the floor, small. It comes up as you walk in, so nothing jumps at the doorway.
 function polish(r){const {back,always}=r.gloss,much=(always?wet():spare())*soft(Math.min(1,Math.max(0,(Math.abs(eye[0])-HALF)/2.5)));if(much<.01||eye[1]<.2)return 0;

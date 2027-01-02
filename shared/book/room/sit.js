@@ -1,7 +1,8 @@
-// Sitting down at the table in the dark room, and getting up again: the way round to the chair, the chair that slides back and in, and where the body and the feet are meanwhile.
+// Sitting down at the table in the dark room, or at the one behind the car wash, and getting up again: the way round to the chair, the chair that slides back and in, and where the body and the feet are meanwhile.
 // Only movement, no drawing; person.js bends the body (sit). You and the person are one and the same place here: between their hips.
 import {EYE} from './shaders.js';
-import {CHAIRS,TABLE,isDark,taken} from './exit.js';
+import {SET,isDark,taken} from './exit.js';
+import {DENSET,isDen} from './car-wash-way.js';
 import {createCouchSit,curve} from './couch-sit.js';
 import {createStarSit} from './star-sit.js';
 const TAU=Math.PI*2,REACH=1.2;
@@ -10,9 +11,7 @@ const OUT=.36,STAY=.06,HIPS=-.045,SHINS=.375,WIDE=.09,STAND=.15;
 // Metres per second on the way there, and seconds to go down and to slide in.
 const PACE=1.35,DOWN=.95,SLIDE=.75;
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x);},mix=(a,b,t)=>a+(b-a)*t,turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const home=CHAIRS.map(c=>({x:c.x,z:c.z}));
-const polar=(a,r)=>({x:TABLE.x+Math.sin(a)*r,z:TABLE.z+Math.cos(a)*r});
-export function createSit(you){let mode='',u=0,seat=-1,side=1,road=null,long=0,first=0,all=0,wait=null;
+export function createSit(you,{TABLE,CHAIRS},here){const home=CHAIRS.map(c=>({x:c.x,z:c.z})),polar=(a,r)=>({x:TABLE.x+Math.sin(a)*r,z:TABLE.z+Math.cos(a)*r});let mode='',u=0,seat=-1,side=1,road=null,long=0,first=0,all=0,wait=null;
  const c=()=>CHAIRS[seat],h=()=>home[seat],f=()=>[Math.sin(c().turn),Math.cos(c().turn)];
  const along=(d,s=0)=>{const [x,z]=f(),o=h();return {x:o.x+x*d+z*s,z:o.z+z*d-x*s};};
  const angleOf=p=>Math.atan2(p.x-TABLE.x,p.z-TABLE.z);
@@ -32,9 +31,9 @@ export function createSit(you){let mode='',u=0,seat=-1,side=1,road=null,long=0,f
   const feet=[1,-1].map((w,i)=>{const t=clamp((slid-(i?.38:.04))/.55),stands=STAND+(i?-.024:.01),sits=HIPS-OUT+SHINS,a=mix(stands,sits,down),p=along(mix(a,HIPS-STAY+SHINS,ease(t)),w*mix(.086,WIDE,down));return {...p,lift:.035*Math.sin(Math.PI*t)};});
   return {facing,k:down,feet,sure:ease((u-first)/.25)};}
  function clear(){mode='';seat=-1;u=0;road=wait=null;taken.chair=taken.out=null;CHAIRS.forEach((o,i)=>Object.assign(o,home[i]));}
- return {clear,get mode(){return mode;},get wait(){return wait;},state:()=>({mode,seat,chairs:CHAIRS.map(o=>[o.x,o.z])}),
+ return {clear,nodes:[...Array(12)].map((_,i)=>polar(i*Math.PI/6,1.75)),get mode(){return mode;},get wait(){return wait;},state:()=>({mode,seat,chairs:CHAIRS.map(o=>[o.x,o.z])}),
   // The chair you could sit down on from here.
-  near(){if(mode||!isDark(you.x,you.z))return -1;let best=-1,least=REACH;home.forEach((o,i)=>{const d=Math.hypot(you.x-o.x,you.z-o.z);if(d<least){least=d;best=i;}});return best;},
+  near(){if(mode||!here(you.x,you.z))return -1;let best=-1,least=REACH;home.forEach((o,i)=>{const d=Math.hypot(you.x-o.x,you.z-o.z);if(d<least){least=d;best=i;}});return best;},
   sit(){const i=this.near();if(i<0)return;seat=i;taken.chair=CHAIRS[i];taken.out=along(-OUT);way({x:you.x,z:you.z});mode='in';u=0;
    // Otis waits on the side they don't come from.
    const s=along(0,1),far=turn(angleOf(s)-angleOf(h()))*side>0?-1:1;wait=along(-.12,far*.74);},
@@ -47,7 +46,7 @@ export function createSit(you){let mode='',u=0,seat=-1,side=1,road=null,long=0,f
    return {done,facing:p.facing,way:walks?way_:0,vx:walks?(you.x-x)/dt:0,vz:walks?(you.z-z)/dt:0,sit:p.k?p:null,k:p.k};}};}
 // How much lower the head is once they sit.
 export const LOWER=.335;
-// Every place you can sit down on, as one: the table's chairs, the couch and the star pool. Whichever you used last answers. nodes: corners Otis goes round it by.
-export function createSeats(you){const table=createSit(you),couch=createCouchSit(you),pool=createStarSit(you);let now=table;table.nodes=[...Array(12)].map((_,i)=>polar(i*Math.PI/6,1.75));
- return {get mode(){return now.mode;},get wait(){return now.wait;},get nodes(){return now.nodes;},get look(){return now.look;},get watch(){return now.watch;},get couch(){return now===couch;},get wet(){return !!now.wet;},get lower(){return now.lower||LOWER;},state:()=>({...table.state(),...now.state()}),near:()=>now.mode?-1:Math.max(table.near(),couch.near(),pool.near()),
-  sit(){now=couch.near()>=0?couch:pool.near()>=0?pool:table;now.sit();},rise(){now.rise();},step:(dt,still)=>now.step(dt,still),clear(){table.clear();couch.clear();pool.clear();}};}
+// Every place you can sit down on, as one: the chairs at both tables, the couch and the star pool. Whichever you used last answers. nodes: corners Otis goes round it by.
+export function createSeats(you){const table=createSit(you,SET,isDark),den=createSit(you,DENSET,isDen),couch=createCouchSit(you),pool=createStarSit(you);let now=table;
+ return {get mode(){return now.mode;},get wait(){return now.wait;},get nodes(){return now.nodes;},get look(){return now.look;},get watch(){return now.watch;},get couch(){return now===couch;},get wet(){return !!now.wet;},get lower(){return now.lower||LOWER;},state:()=>({...table.state(),...now.state()}),near:()=>now.mode?-1:Math.max(table.near(),den.near(),couch.near(),pool.near()),
+  sit(){now=couch.near()>=0?couch:pool.near()>=0?pool:den.near()>=0?den:table;now.sit();},rise(){now.rise();},step:(dt,still)=>now.step(dt,still),clear(){table.clear();den.clear();couch.clear();pool.clear();}};}

@@ -21,11 +21,12 @@ const WHOLE=[['textures','pictures kept on the chip',1,'put small pictures toget
 const exact=flag('--exact'),limitOf=(v,spare)=>!spare?v:Math.max(Math.ceil(v*1.1),Math.ceil(v+spare)),say=n=>n>=1e6?(n/1e6).toFixed(2)+' million':n>=1000?Math.round(n).toLocaleString('en-US'):String(+n.toFixed(1));
 // Which rooms can show in the picture, worked out from the doorways alone and not by asking the room, so it notices when the room paints more than that.
 const mirrored=c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,Array.isArray(v)?[v[0],v[1],-v[2]]:v]));
-function visible({x,y,z,yaw,pitch},wide){const a=Math.cos(yaw),b=Math.sin(yaw),p=Math.cos(pitch),q=Math.sin(pitch),ty=Math.tan(FOV/2)*(wide<1?1.15:1),cam={eye:[x,y,z],D:[b*p,q,-a*p],R:[a,0,b],U:[-b*q,p,a*q],tx:ty*wide,ty},here=roomAt(x,z),seen=new Set([here.id]),next=()=>{for(const [a,b,corners] of BETWEEN)if((seen.has(a)||seen.has(b))&&boxOf(corners,cam))seen.add(a).add(b);return seen;};if(here.apart||!here.door&&here.id!=='open')return next();
+function visible({x,y,z,yaw,pitch},wide){const a=Math.cos(yaw),b=Math.sin(yaw),p=Math.cos(pitch),q=Math.sin(pitch),ty=Math.tan(FOV/2)*(wide<1?1.15:1),cam={eye:[x,y,z],D:[b*p,q,-a*p],R:[a,0,b],U:[-b*q,p,a*q],tx:ty*wide,ty},at_=roomAt(x,z),here=DOORS.find(r=>r.id===at_.beyond)||at_,seen=new Set([at_.id]),next=()=>{for(const [a,b,corners] of BETWEEN)if((seen.has(a)||seen.has(b))&&boxOf(corners,cam))seen.add(a).add(b);return seen;};if(here.apart||!here.door&&here.id!=='open')return next();
  const door=(r,c)=>boxOf(gate(r.door.side*HALF,r.door.z,DOOR.half,DOOR.h),c),look=(c,box)=>{for(const r of DOORS)if(c.eye[0]*r.door.side<=HALF&&meet(door(r,c),box))seen.add(r.id);};
  const out=here.door?here.way.reduce((box,[gx,half,h])=>box&&Math.abs(x)>Math.abs(gx)?meet(box,boxOf(gate(gx,here.door.z,half,h),cam)):box,door(here,cam)):ALL;if(!out)return next();seen.add('open');look(cam,out);
  const glass=meet(boxOf([MIRROR.low,MIRROR.arch+MIRROR.half].flatMap(y=>[-1,1].map(s=>[MIRROR.x+s*MIRROR.half,y,.012])),cam),out);if(glass)look(mirrored(cam),glass);return next();}
-const roomOf=n=>Object.keys(OWN).find(r=>OWN[r].includes(n.toLowerCase()));
+// A file can belong to two rooms (dark.js): then it may work while either can be seen.
+const roomsOf=n=>Object.keys(OWN).filter(r=>OWN[r].includes(n.toLowerCase()));
 // Goes to a place and counts a few frames. Of each count the highest frame is kept, so what happens only now and then is seen too.
 function install(){const R=bookRoom.room,gl=document.querySelector('.room-view').getContext('webgl2'),{x:X0,z:Z0,yaw:Y0,pitch:P0}=R.you;let t=100;window.GLQUIET=true;R.hold(true);
  window.MEASURE=at=>{UP(R);const [x,z,yaw,pitch=0,sit]=at||[X0,Z0,Y0,P0];R.use(0);R.shine(true);Object.assign(R.you,{x,z,yaw,pitch,vx:0,vz:0});Object.assign(R.otis,{x:x+.7*Math.cos(yaw),z:z+.7*Math.sin(yaw)});const most={},by={};for(let i=0;i<70;i++)R.walk(1/60);if(sit)SIT(R,sit);for(let i=0;i<4;i++)R.draw(t+=.016);
@@ -50,7 +51,7 @@ console.log(WHOLE.map(([k])=>k+' '+whole[k]).join(' | '));
 // What is wrong. Things that are never fine can't be accepted either.
 const wrong=[],over=[];for(const e of errors)wrong.push('The page itself reported an error: '+e);
 // The same trouble at several places is told once: hidden by room, new places together, too much by what is counted.
-const hidden={},fresh=[],high={};for(const r of rows){for(const [n,[d,t]] of Object.entries(r.by)){const room=roomOf(n);if(room&&d&&!r.seen.has(room)){const h=hidden[room]||={places:new Set(),files:new Set(),tris:0};h.places.add(r.name);h.files.add(n+'.js');h.tris=Math.max(h.tris,t);}}
+const hidden={},fresh=[],high={};for(const r of rows){for(const [n,[d,t]] of Object.entries(r.by)){const mine=roomsOf(n),room=mine[0];if(room&&d&&!mine.some(m=>r.seen.has(m))){const h=hidden[room]||={places:new Set(),files:new Set(),tris:0};h.places.add(r.name);h.files.add(n+'.js');h.tris=Math.max(h.tris,t);}}
  const old=saved.places[r.name];if(!old)fresh.push(r.name);else for(const [k] of COUNTS)if(r[k]>old[k])(high[k]||=[]).push({r,old,much:r[k]/(old[k]||.5)});}
 const some=(a,n=4)=>a.slice(0,n).join(', ')+(a.length>n?` and ${a.length-n} more`:'');
 for(const [room,h] of Object.entries(hidden))wrong.push(`The room "${room}" is painted where nobody can see it (${[...h.files].join(", ")}, up to ${say(h.tris)} triangles). That is pure waste.\n    Where: ${some([...h.places].map(n=>`"${n}"`))}.\n    What helps: paint it only from its own draw() in rooms.js and let room.js decide when; inside it, skip what inView(...) says is out of the picture.`);

@@ -1,12 +1,15 @@
 // The room behind the EXIT door: blackness full of pink static, without corners you could see, and in it only the author's plastic table and chairs
 // (after their drawing: pale pink where the light falls, plum and charcoal where it doesn't). Measures and places are in exit.js.
-import {EXIT,END,DARK,TABLE,CHAIRS} from './exit.js';
+import {EXIT,END,DARK,SET,TABLE} from './exit.js';
+import {DEN,DENSET,HOUSE,place} from './car-wash-way.js';
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),mix=(a,b,t)=>a+(b-a)*t;
 const VIEW='uniform vec3 R,U,D;uniform vec2 tanF;vec4 seen(vec3 p){vec3 r=p-eye;float z=dot(r,D);return vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}';
 const SHELL=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;${VIEW}out vec3 at;flat out vec3 nor;void main(){at=v;nor=n;gl_Position=seen(v);}`,
 `in vec3 at;flat in vec3 nor;out vec4 o;uniform sampler2D soapS;uniform vec4 feet;uniform vec2 lifts;
 // Where the chairs are right now, and the cosine and sine of their turn.
 uniform vec4 CHAIR[4];
+// Where the table and the doorway are, and how the light from the doorway narrows along x and z.
+uniform vec4 spot_;uniform vec2 thin_;
 float spot(vec2 p,float k){return exp(-dot(p,p)*k);}
 void main(){vec2 p=abs(nor.x)>.5?at.zy:abs(nor.y)>.5?at.xz:at.xy,w=fwidth(p);float far=length(at-eye);
  // Squares of static, a few picture points large however far away; where one size gives way to the next the two are mixed square by square.
@@ -18,17 +21,19 @@ void main(){vec2 p=abs(nor.x)>.5?at.zy:abs(nor.y)>.5?at.xz:at.xy,w=fwidth(p);flo
  float line=abs(slow.a-.5+.08*(big.g-.5));c+=vec3(.42,.03,.2)*(1.-smoothstep(.004,.02,line))*step(.55,big.r)*.4*n.g;
  // Further off it sinks into black.
  c*=mix(1.,.38,smoothstep(3.,20.,far));
- if(nor.y>.5){vec2 q=at.xz-vec2(${f(TABLE.x)},${f(TABLE.z)});float r=length(q);c+=vec3(.20,.09,.17)*(exp(-r*r*.33)+.5*exp(-r*r*.06))*(.35+.9*n.r);
+ // The small room is too near for that: there its corners and the far walls sink away from the table, in uneven drifts.
+ if(thin_.x<1.2){vec3 d=(at-vec3(spot_.x,1.,spot_.y))*vec3(1,.9,1);c*=mix(1.15,.16,smoothstep(1.5,4.1,length(d)+2.6*(big.b-.5)+1.2*(slow.g-.5)));}
+ if(nor.y>.5){vec2 q=at.xz-spot_.xy;float r=length(q);c+=vec3(.20,.09,.17)*(exp(-r*r*.33)+.5*exp(-r*r*.06))*(.35+.9*n.r);
   if(r<2.4){float s=1.-.62*spot(q,2.6);for(int i=0;i<4;i++){vec2 d=at.xz-CHAIR[i].xy;d=vec2(d.x*CHAIR[i].z-d.y*CHAIR[i].w,d.x*CHAIR[i].w+d.y*CHAIR[i].z);s*=1.-.6*spot(d,9.);vec2 g=vec2(abs(d.x)-.28,d.y);s*=1.-.75*max(spot(g-vec2(.02,.28),420.),spot(g-vec2(-.025,-.335),420.));}
    vec2 t=abs(vec2(q.x+q.y,q.y-q.x))*.7071;t=t.x>t.y?t:t.yx;s*=1.-.75*spot(t-vec2(.43,0),360.);c*=s;}
   vec2 a=at.xz-feet.xy,b=at.xz-feet.zw,u=at.xz-who.xy;c*=1.-who.z*min(.85,.5*spot(u,5.)+.6*lifts.x*spot(a,60.)+.6*lifts.y*spot(b,60.));}
  // What little light comes in through the doorway.
- {vec3 d=at-vec3(${f(EXIT.x)},nor.y>.5?0.:1.1,${f(DARK.z0)});d.x*=1.5;float near=exp(-dot(d,d)*.55);c+=(nor.y>.5?vec3(.20,.20,.27):vec3(.12,.07,.10))*near*(.5+.7*n.r);}
+ {vec3 d=at-vec3(spot_.z,nor.y>.5?0.:1.1,spot_.w);d.xz*=thin_;float near=exp(-dot(d,d)*.55);c+=(nor.y>.5?vec3(.20,.20,.27):vec3(.12,.07,.10))*near*(.5+.7*n.r);}
  o=vec4(grain(c,.02),1);}`];
 // place: where a piece stands and the cosine and sine of its turn. a: how much light reaches it, then across and along the seat (along is -1 off the seat).
 const PLASTIC=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec3 a;${VIEW}uniform vec4 foot4;out vec3 at,nor,q;void main(){vec4 k=foot4;at=vec3(v.x*k.z+v.z*k.w+k.x,v.y,v.z*k.z-v.x*k.w+k.y);nor=vec3(n.x*k.z+n.z*k.w,n.y,n.z*k.z-n.x*k.w);q=a;gl_Position=seen(at);}`,
-`in vec3 at,nor,q;out vec4 o;uniform sampler2D soapS;
-void main(){vec3 n=normalize(nor),e=normalize(eye-at),L=normalize(vec3(.74,.72,.20));if(dot(n,e)<0.)n=-n;
+`in vec3 at,nor,q;out vec4 o;uniform sampler2D soapS;uniform vec3 sun_;
+void main(){vec3 n=normalize(nor),e=normalize(eye-at),L=normalize(sun_);if(dot(n,e)<0.)n=-n;
  // Soft patches as from a wide airbrush keep the shade from being even.
  vec4 m=texture(soapS,at.xy*.23+at.zx*.31);float lit=(dot(n,L)*.86+.07)*q.x+(m.g-.5)*.22;
  vec3 deep=mix(vec3(.270,.145,.245),vec3(.285,.245,.275),smoothstep(.4,.62,m.a+.35*(n.x*-.6+n.z*.4))),c=mix(deep,vec3(.60,.345,.555),smoothstep(.17,.46,lit));c=mix(c,vec3(.99,.745,.935),smoothstep(.45,.63,lit));
@@ -74,8 +79,15 @@ function shell(){const d=[],quad=(n,p)=>{for(const i of [0,1,2,0,2,3])d.push(...
  for(const [p,q,y] of [[x0,a,0],[b,x1,0],[a,b,T]])quad([0,0,1],[[p,y,z0],[q,y,z0],[q,h,z0],[p,h,z0]]);
  // The doorway itself.
  for(const [x,n] of [[a,1],[b,-1]])quad([n,0,0],[[x,0,END],[x,0,z0],[x,T,z0],[x,T,END]]);for(const [y,n] of [[.001,1],[T,-1]])quad([0,n,0],[[a,y,END],[b,y,END],[b,y,z0],[a,y,z0]]);return d;}
-export function createDark({gl,program,vao}){const walls=program(...SHELL),plastic=program(...PLASTIC),room=vao(shell(),[3,3],6),seat=vao(chair(),[3,3,3],9),board=vao(table(),[3,3,3],9),spots=new Float32Array(16);
- return {draw({set,inView}){
-  set(plastic);gl.uniform1i(plastic.u.soapS,13);if(inView(TABLE.x,.4,TABLE.z,.7)){gl.uniform4f(plastic.u.foot4,TABLE.x,TABLE.z,1,0);board.paint();}
+// The small one behind the car wash: you come in from +x, where the strips hang.
+function small(){const d=[],quad=(n,p)=>{for(const i of [0,1,2,0,2,3])d.push(...p[i],...n);},{x:x0,z:z0}=place(DEN.u1,DEN.half),{x:x1,z:z1}=place(DEN.u0,-DEN.half),{h}=DEN,Z=(z0+z1)/2,b=HOUSE.bay.half;
+ for(const [y,n] of [[0,1],[h,-1]])quad([0,n,0],[[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]]);for(const [z,n] of [[z0,1],[z1,-1]])quad([0,0,n],[[x0,0,z],[x1,0,z],[x1,h,z],[x0,h,z]]);
+ for(const [x,n,a,c] of [[x0,1,z0,z1],[x1,-1,z0,Z-b],[x1,-1,Z+b,z1]])quad([n,0,0],[[x,0,a],[x,0,c],[x,h,c],[x,h,a]]);return d;}
+// Both rooms: the table and chairs, where the doorway is, and where the light comes from (over the right shoulder of whoever comes in).
+const gate=place(DEN.u0,0),BIG={...SET,spot:[TABLE.x,TABLE.z,EXIT.x,DARK.z0],thin:[1.5,1],sun:[.74,.72,.20]},SMALL={...DENSET,spot:[DENSET.TABLE.x,DENSET.TABLE.z,gate.x,gate.z],thin:[1,.5],sun:[-.20,.72,.74]};
+export function createDark({gl,program,vao}){const walls=program(...SHELL),plastic=program(...PLASTIC),rooms=new Map([[BIG,vao(shell(),[3,3],6)],[SMALL,vao(small(),[3,3],6)]]),seat=vao(chair(),[3,3,3],9),board=vao(table(),[3,3,3],9),spots=new Float32Array(16);
+ const draw=({set,inView},it)=>{const {TABLE,CHAIRS}=it;
+  set(plastic);gl.uniform3f(plastic.u.sun_,...it.sun);gl.uniform1i(plastic.u.soapS,13);if(inView(TABLE.x,.4,TABLE.z,.7)){gl.uniform4f(plastic.u.foot4,TABLE.x,TABLE.z,1,0);board.paint();}
   for(const c of CHAIRS)if(inView(c.x,.45,c.z,.62)){gl.uniform4f(plastic.u.foot4,c.x,c.z,Math.cos(c.turn),Math.sin(c.turn));seat.paint();}
-  set(walls);CHAIRS.forEach((c,i)=>spots.set([c.x,c.z,Math.cos(c.turn),Math.sin(c.turn)],i*4));gl.uniform4fv(walls.u.CHAIR,spots);gl.uniform1i(walls.u.soapS,13);room.paint();}};}
+  set(walls);CHAIRS.forEach((c,i)=>spots.set([c.x,c.z,Math.cos(c.turn),Math.sin(c.turn)],i*4));gl.uniform4fv(walls.u.CHAIR,spots);gl.uniform1i(walls.u.soapS,13);gl.uniform4f(walls.u.spot_,...it.spot);gl.uniform2f(walls.u.thin_,...it.thin);rooms.get(it).paint();};
+ return {draw:a=>draw(a,BIG),den:a=>draw(a,SMALL)};}

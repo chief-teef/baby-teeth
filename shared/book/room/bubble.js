@@ -168,7 +168,7 @@ export function createBubble({gl,program,fill,linked}){// paint draws its corner
   big.forEach((b,i)=>{const r=b.size*(1.1+b.at[1]*.16);shade.set([b.at[0],b.at[2],r,r,0,0,0,0],i*8);});gl.bindBuffer(gl.ARRAY_BUFFER,under.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,shade);}
  const quads=(m,n)=>{gl.bindVertexArray(m.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);},blend=on=>{if(on){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);}else{gl.depthMask(true);gl.disable(gl.BLEND);}};
  const art=p=>{gl.uniform1i(p.u.soapS,13);};
- return {rim(){gl.bindVertexArray(rim);gl.drawArrays(gl.TRIANGLES,0,18);},state:()=>BUBBLES.map(b=>[...b.at,b.size]),special:()=>[...BUBBLES[0].at],
+ return {den:dark.den,rim(){gl.bindVertexArray(rim);gl.drawArrays(gl.TRIANGLES,0,18);},state:()=>BUBBLES.map(b=>[...b.at,b.size]),special:()=>[...BUBBLES[0].at],
   // A fish underfoot lifts your foot a little.
   floorAt(x,z){if(x>-IN)return 0;let y=0;for(const [n,X,Y,l,a] of LYING){const dx=x-X,dz=z-Y;if(dx*dx+dz*dz>.3)continue;const F=FISH[n],C=Math.cos(a),S=Math.sin(a),u=(dx*C+dz*S)/l*2.1,v=(dz*C-dx*S)/l/(F[3]/F[2])*2.6,k=1-u*u-v*v;if(k>0)y=Math.max(y,F[4]*l*.9*Math.min(1,k*1.6));}return y;},
   // Her body, from girl.bin.

@@ -1,7 +1,7 @@
 // The car wash, after the author's picture: you step through the doorway straight outside. Wet concrete with oil on it, suds, bubbles, a pale building with neon letters, heaped clouds and
 // fish swimming in a sky of stars and soft colors. Its measures are in car-wash-way.js, the fish in car-wash-fish.js, the clouds in car-wash-sky.js, the letters in car-wash-sign.js, its picture (car-wash.webp) comes from scripts/room/car-wash.mjs.
 import {HALF,DOOR,WASHZ} from './shaders.js';
-import {BOOK,place,HOUSE,BANK,PUFFS,SIDE} from './car-wash-way.js';
+import {BOOK,place,outside,HOUSE,DEN,parted,BANK,PUFFS,SIDE} from './car-wash-way.js';
 import {LINES,WIDE,SPAN,FAR} from './car-wash-sign.js';
 import {core,clouds,FAR as AWAY,NEAR,RIM,createHeap} from './car-wash-sky.js';
 import {FISH,model,swimmers} from './car-wash-fish.js';
@@ -40,8 +40,15 @@ void main(){vec2 q=gl_FragCoord.xy/size*2.-1.;vec3 d=normalize(D+R*q.x*tanF.x+U*
  float dust=clamp(mix(.12+1.25*sqrt(thick),.62,high)*(.05+1.4*drift)+.22*swirl*(1.-.4*high),0.,1.)*smoothstep(.05,.22,up);vec2 p=cell(d);
  vec3 s=specks(p,112.,dust*.80,px)+specks(mat2(.80,.60,-.60,.80)*p+3.7,131.,dust*.80,px)*.85+specks(mat2(.39,.92,-.92,.39)*p+7.1,83.,dust*dust*.6+.01,px)+crosses(p,46.,.02+.30*dust*dust,px)+crosses(p+1.3,21.,.03+.10*dust,px);c+=s*(1.-.55*c)*smoothstep(.05,.2,up);
  ${END.replace('.045','.05')}}`];
-// The building and every tube. what: 0 pale wall, 1 blue trim, 2 inside the bay, 3 green tube light, 4 hanging strip, 5 neon letter, 6 the pink line, 7 an inked edge.
-const BUILD=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec2 k;${VIEW}out vec3 at,nor,own;flat out int what;out float s;void main(){own=v;what=int(k.x);s=k.y;if(what==4){float w=s*s*.10;own.x+=w*sin(time*.8+v.z*3.1+v.x);own.z+=w*.5*sin(time*.6+v.z*5.);}at=world(own);nor=vec3(-n.x,n.y,-n.z);gl_Position=seen(at);}`,
+// The building and every tube. what: 0 pale wall, 1 blue trim, 2 inside the bay, 3 green tube light, 4 hanging strip, 5 neon letter, 6 the pink line, 7 an inked edge, 8 the curtain of strips before the small static room.
+const BUILD=[`layout(location=0) in vec3 v;layout(location=1) in vec3 n;layout(location=2) in vec2 k;${VIEW}out vec3 at,nor,own;flat out int what;out float s;
+// Who walks here and the camera, both out from the wall and across: the strips make way for them, and along the line between (parted in car-wash-way.js). n.y is a strip's own middle.
+uniform vec4 gap;
+void main(){own=v;what=int(k.x);s=k.y;nor=vec3(-n.x,n.y,-n.z);vec3 p=v;
+ if(what==4||what==8){float w=s*s*(what==4?.10:.035),m=n.y;p.x+=w*sin(time*.8+m*3.1+v.x);p.z+=w*.5*sin(time*.6+m*(what==4?5.:1.5));
+  float l=gap.z-gap.x;vec2 c=mix(gap.xy,gap.zw,clamp((v.x-gap.x)/(abs(l)<.001?.001:l),0.,1.));float on=(1.-smoothstep(.35,1.3,abs(c.x-v.x)))*.92*sqrt(s),d=m-c.y;p.z+=(d<0.?-1.:1.)*sqrt(d*d+on*on)-d;p.x+=on*.12*sin(m*40.);
+  nor=vec3(1.,(v.z-m)/(what==4?.125:.17),0.);}
+ at=world(p);gl_Position=seen(at);}`,
 `in vec3 at,nor,own;flat in int what;in float s;out vec4 o;uniform sampler2D wash;uniform float flick;${SIGN}
 void main(){${THROUGH}vec3 n=normalize(nor),e=normalize(eye-at),c;float face=max(0.,dot(n,e)),m=textureLod(lawnS,own.zy*.11+own.x*.13,0.).r,g=texture(lawnS,own.zy*.9+own.x*.7).a;
  if(what==0){
@@ -58,10 +65,17 @@ void main(){${THROUGH}vec3 n=normalize(nor),e=normalize(eye-at),c;float face=max
  else if(what==1){c=vec3(.17,.20,.46)*(.7+.5*max(0.,n.y)+.3*g)+vec3(.25,.45,.8)*pow(1.-face,3.)*.6;c+=vec3(1.,.08,.5)*exp(-abs(own.y-${f(B.line)})*1.6)*.55;}
  else if(what==2){
   // Dark tiles, green from the lights, wet.
-  vec2 t=abs(n.y)>.5?own.xz:abs(n.x)>.5?own.zy:own.xy;vec2 j=abs(fract(t/.42)-.5);float line=smoothstep(.46,.49,max(j.x,j.y));c=vec3(.030,.026,.050)*(.8+.7*m)*(1.-.5*line);float lamp=0.;for(int i=0;i<3;i++){vec3 w=own-vec3(${f(B.u+.9)}+float(i)*2.5,${f(BAY.h-.12)},0);w.z=max(0.,abs(w.z)-2.);lamp+=max(.15,dot(vec3(n.x,n.y,-n.z)*vec3(-1,1,1),-normalize(w)))/(1.+dot(w,w)*1.5);}
+  vec2 t=abs(n.y)>.5?own.xz:abs(n.x)>.5?own.zy:own.xy;vec2 j=abs(fract(t/.42)-.5);float line=smoothstep(.46,.49,max(j.x,j.y));c=vec3(.030,.026,.050)*(.8+.7*m)*(1.-.5*line);float lamp=0.;for(int i=0;i<2;i++){vec3 w=own-vec3(${f(B.u+.9)}+float(i)*1.4,${f(BAY.h-.12)},0);w.z=max(0.,abs(w.z)-2.);lamp+=max(.15,dot(vec3(n.x,n.y,-n.z)*vec3(-1,1,1),-normalize(w)))/(1.+dot(w,w)*1.5);}
   c+=vec3(.26,.62,.42)*lamp*(.35+.35*g)*(1.-.4*line)+vec3(.25,.05,.20)*exp(-own.y*1.3)*.5;}
  else if(what==3){c=mix(vec3(.30,.90,.52),vec3(.76,1.,.84),smoothstep(.3,1.,face));}
- else if(what==4){float fold=.5+.5*sin(own.z*26.+own.x*3.);c=mix(vec3(.10,.012,.03),vec3(.42,.05,.09),fold*(.4+.6*g))*(.45+.55*smoothstep(${f(BAY.h)},.4,own.y));c+=vec3(.25,.6,.4)*.22*smoothstep(${f(BAY.h-1.2)},${f(BAY.h)},own.y)*fold+vec3(.5,.2,.45)*pow(1.-face,4.)*.3;}
+ else if(what==4||what==8){float x=nor.y,round=sqrt(max(0.,1.-x*x*.96)),fold=.5+.5*sin(own.z*19.+own.x*60.),g2=texture(lawnS,vec2(own.z*1.7+own.x*9.,own.y*.10)).r;
+  if(what==8&&eye.x<${f(-IN-DEN.u0)}){
+   // From inside they are made of the same static as the walls.
+   vec4 h=texelFetch(grainS,ivec2(floor(own.zy/.012)+grainT*vec2(13.,29.))&255,0);c=mix(vec3(.085,.022,.070),vec3(.30,.095,.245),h.r*h.r)+vec3(.62,.17,.48)*smoothstep(.74,1.02,h.g)*(.5+.5*h.b);c*=(.30+.95*round*round)*(.65+.5*g2);c+=vec3(.30,.10,.24)*pow(round,18.)*.22;}
+  else{
+   // Wet dark red plastic, rounded, a long shine down each, green from the lamps above and the static's pink creeping out below.
+   c=mix(vec3(.060,.006,.022),vec3(.40,.040,.095),round*(.35+.75*g2))*(.55+.45*fold);c+=vec3(.95,.62,.78)*pow(max(0.,1.-abs(x+.38)*1.6),9.)*(.12+.35*g2)+vec3(.20,.62,.40)*smoothstep(${f(BAY.h-1.7)},${f(BAY.h)},own.y)*round*.38+vec3(.80,.10,.50)*exp(-own.y*2.1)*(.16+.34*round*g2);}
+  c*=mix(.35,1.,smoothstep(1.,.86,abs(x)));}
  else if(what==5){c=mix(mix(vec3(.80,.14,.95),mix(vec3(.16,.98,.42),vec3(.06,.90,.74),.5+.5*sin(own.z*1.7+own.y*2.)),smoothstep(.22,.50,face)),vec3(.62,1.,.86),smoothstep(.62,.96,face))*flick*1.15;}
  else if(what==6)c=mix(vec3(1.,.0,.30),vec3(1.,.80,.90),smoothstep(.55,.95,face));
  else c=vec3(.10,.07,.11);
@@ -88,7 +102,7 @@ void main(){${THROUGH}if(at.y<-.01)discard;vec3 n=normalize(nor),e=normalize(eye
 const TOOTH=[[262,345,215,350],[215,350,170,315],[170,315,115,260],[115,260,95,200],[95,200,95,150],[95,150,125,105],[125,105,190,93],[190,93,290,105],[290,105,360,155],[360,155,358,135],[358,135,430,108],[430,108,500,88],[500,88,570,90],[570,90,612,130],[612,130,610,200],[610,200,580,250],[580,250,555,300],[555,300,553,400],[553,400,540,480],[540,480,500,590],[500,590,430,710],[155,335,180,420],[180,420,230,530],[230,530,318,625],[345,455,330,540],[330,540,340,620],[340,620,325,650],[425,340,390,390],[390,390,425,455],[425,455,435,560],[435,560,428,660]].map(([a,b,c,d])=>[a/680-.52,b/740-.54,c/680-.52,d/740-.54]);
 const GROUND=[`layout(location=0) in vec2 v;${VIEW}out vec3 at;void main(){at=world(vec3(v.x,0,v.y));gl_Position=seen(at);}`,
 `in vec3 at;out vec4 o;uniform sampler2D wash;uniform float flick;${GLOSS}${FILM}${SIGN}const vec4 TEETH[${TOOTH.length}]=vec4[${TOOTH.length}](${TOOTH.map(l=>`vec4(${l.map(f).join()})`).join()});
-void main(){if(sheen<0.)discard;${THROUGH}${BEHIND}vec2 p=vec2(${f(-IN)}-at.x,${f(Z)}-at.z);vec3 r=eye-at;float far=length(r);vec3 e=r/far;float near=smoothstep(26.,4.,far),close=smoothstep(7.,1.5,far);
+void main(){if(sheen<0.)discard;${THROUGH}${BEHIND}vec2 p=vec2(${f(-IN)}-at.x,${f(Z)}-at.z);if(p.x>${f(DEN.u0)}&&p.x<${f(DEN.u1)}&&abs(p.y)<${f(DEN.half)})discard;vec3 r=eye-at;float far=length(r);vec3 e=r/far;float near=smoothstep(26.,4.,far),close=smoothstep(7.,1.5,far);
  vec4 a=texture(lawnS,p*.045),b=texture(lawnS,p*.21+.37),g=texture(lawnS,p*1.3+.11);vec2 d=vec2(texture(lawnS,(p+vec2(.10,0))*.21+.37).r-b.r,texture(lawnS,(p+vec2(0,.10))*.21+.37).r-b.r);
  // How deep the water stands: dry ridges, damp flats, puddles.
  float low=a.r*.62+b.r*.38,pool=smoothstep(.41,.50,low),damp=smoothstep(.20,.42,low);
@@ -158,21 +172,23 @@ function building(){const d=[],quad=(p,n,k,s=[0,0,0,0])=>{for(const i of [0,1,2,
  for(const s of [-1,1])box([u-.09,0,s>0?y:-y-.16],[u+.12,t+.16,s>0?y+.16:-y],1);box([u-.09,t,-y],[u+.12,t+.16,y],1);box([u-.06,B.line-.16,-w],[u,B.line+.16,w],0);
  rod([u-.11,B.line,-w],[u-.11,B.line,w],.075,6,10);
  // The bay.
- const E=u+BAY.deep;quad([[u,0,-y],[E,0,-y],[E,t,-y],[u,t,-y]],[0,0,1],2);quad([[u,0,y],[E,0,y],[E,t,y],[u,t,y]],[0,0,-1],2);quad([[E,0,-y],[E,0,y],[E,t,y],[E,t,-y]],[-1,0,0],2);quad([[u,t,-y],[u,t,y],[E,t,y],[E,t,-y]],[0,-1,0],2);
- for(let i=0;i<3;i++)for(let j=-1;j<=1;j++){const a=u+.9+i*2.5,z=j*1.6;box([a-.07,t-.07,z-.72],[a+.07,t,z+.72],1);rod([a,t-.12,z-.7],[a,t-.12,z+.7],.034,3);}
+ const E=u+BAY.deep;quad([[u,0,-y],[E,0,-y],[E,t,-y],[u,t,-y]],[0,0,1],2);quad([[u,0,y],[E,0,y],[E,t,y],[u,t,y]],[0,0,-1],2);quad([[u,t,-y],[u,t,y],[E,t,y],[E,t,-y]],[0,-1,0],2);
+ for(let i=0;i<2;i++)for(let j=-1;j<=1;j++){const a=u+.9+i*1.4,z=j*1.6;box([a-.07,t-.07,z-.72],[a+.07,t,z+.72],1);rod([a,t-.12,z-.7],[a,t-.12,z+.7],.034,3);}
  // Hanging strips, in rows, each in three pieces so that it sways.
- for(const a of [2.2,4.4,6.6])for(let z=-1.95;z<1.96;z+=.3){const c=u+a+.05*Math.sin(z*17),o=.125,low=.35+.18*Math.abs(Math.sin(z*5+a));for(let k=0;k<3;k++){const A=t-.1-(t-.1-low)*k/3,C=t-.1-(t-.1-low)*(k+1)/3;quad([[c,A,z-o],[c+.03,A,z+o],[c+.03,C,z+o],[c,C,z-o]],[-1,0,0],4,[k/3,k/3,(k+1)/3,(k+1)/3]);}}
+ for(const a of [.55,1.65])for(let z=-1.95;z<1.96;z+=.3){const c=u+a+.05*Math.sin(z*17),o=.125,low=.35+.18*Math.abs(Math.sin(z*5+a));for(let k=0;k<3;k++){const A=t-.1-(t-.1-low)*k/3,C=t-.1-(t-.1-low)*(k+1)/3;quad([[c,A,z-o],[c+.03,A,z+o],[c+.03,C,z+o],[c,C,z-o]],[-1,z,0],4,[k/3,k/3,(k+1)/3,(k+1)/3]);}}
  // The drawing's ink along the edges.
  for(const s of [-1,1]){rod([u,0,s*w],[u,h,s*w],e*.5,7,4);rod([u-.1,h+.06,s*(w+.08)],[u+B.deep,h+.06,s*(w+.08)],e*.5,7,4);}rod([u-.1,h+.06,-w-.08],[u-.1,h+.06,w+.08],e*.5,7,4);rod([u-.1,h-.1,-w-.08],[u-.1,h-.1,w+.08],e*.35,7,4);
  // The letters, a hand before the wall.
  for(const l of LINES)l.forEach((p,i)=>{const q=l[(i+1)%l.length],at=([a,b])=>[u-.13,S.y+b*S.big,a*S.big];rod(at(p),at(q),.036,5,8);});
- return d;}
+ // Last, so that it can be drawn alone: the curtain, two rows of strips to the floor, each lying over the gaps of the other.
+ const from=d.length/8;for(const [a,off] of [[.10,0],[.05,.15]])for(let z=-2.55+off;z<2.7;z+=.3)for(let k=0;k<7;k++){const A=t*(1-k/7),C=t*(1-(k+1)/7),c=E-a;quad([[c,A,z-.17],[c,A,z+.17],[c,C,z+.17],[c,C,z-.17]],[-1,z,0],8,[k/7,k/7,(k+1)/7,(k+1)/7]);}
+ return {data:d,from};}
 // A ball, seen from outside.
 function ball(n,m){const d=[],at=(i,j)=>{const a=Math.PI*i/n-Math.PI/2,b=Math.PI*2*j/m;return [Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)];};for(let i=1;i<n;i++)for(let j=0;j<m;j++){const A=at(i,j),C=at(i,j+1),E=at(i+1,j+1),F=at(i+1,j);d.push(...A,...E,...C);if(i<n-1)d.push(...A,...F,...E);}return d;}
 export function createCarWash({gl,program,fill}){const [sky,middle,cloud,swim,build,foam,ground,halo,fizz]=[SKY,core(VIEW,THROUGH,BEHIND),clouds(VIEW,THROUGH),swimmers(VIEW,THROUGH),BUILD,FOAM,GROUND,HALO,FIZZ].map(p=>program(...p));let picture=null;
  const list=(d,sizes,more)=>{const vao=gl.createVertexArray(),n=sizes.reduce((a,b)=>a+b);gl.bindVertexArray(vao);fill(d);let o=0;sizes.forEach((s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,n*4,o*4);o+=s;});
   if(more){const {from,data,sizes:z}=more,k=z.reduce((a,b)=>a+b);fill(data);o=0;z.forEach((s,i)=>{const l=from+i;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,k*4,o*4);gl.vertexAttribDivisor(l,1);o+=s;});}gl.bindVertexArray(null);return {vao,n:d.length/n,many:more?more.data.length/more.sizes.reduce((a,b)=>a+b):1};};
- const flat=[-1,-1,1,-1,-1,1,1,1],full=list(flat,[2]),away=createHeap(gl,AWAY),near=createHeap(gl,NEAR),hem=createHeap(gl,RIM),land=list([-45,-90,140,-90,-45,90,140,90],[2]),house=list(building(),[3,3,2]);
+ const flat=[-1,-1,1,-1,-1,1,1,1],full=list(flat,[2]),away=createHeap(gl,AWAY),near=createHeap(gl,NEAR),hem=createHeap(gl,RIM),land=list([-45,-90,140,-90,-45,90,140,90],[2]),built=building(),house=list(built.data,[3,3,2]);
  // Froth gets fewer corners than the lumps. From the lawn all of it does.
  const lumps=[...PUFFS,...BANK],suds=[[6,10,l=>l[3]>.09],[4,6,l=>l[3]<=.09],[4,6,()=>true]].map(([n,m,some])=>list(ball(n,m),[3],{from:1,data:lumps.filter(some).flatMap(([u,v,y,r,k])=>[u,v,y,r,k]),sizes:[4,1]}));
  const fish=model(),school=list(fish.data,[3,3,4],{from:3,data:FISH.flat(),sizes:[4,4,4]}),shoal=(from,n)=>{gl.bindVertexArray(school.vao);gl.drawArraysInstanced(gl.TRIANGLES,from,n,school.many);};
@@ -182,13 +198,17 @@ export function createCarWash({gl,program,fill}){const [sky,middle,cloud,swim,bu
  const strip=(m,n=m.many)=>{gl.bindVertexArray(m.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);},solid=m=>{gl.bindVertexArray(m.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,m.many);},
   // The neon hums: almost steady, with a small dip now and then.
   flick=(p,t)=>{const k=Math.sin(t*1.7)*Math.sin(t*.61+1)>.93?.10:0;gl.uniform1f(p.u.flick,1-k*(.5+.5*Math.sin(t*37))-.02*Math.sin(t*9));},
-  art=p=>gl.uniform1i(p.u.wash,UNIT),mid=place(B.u+4,0),distant=eye=>eye[0]>-HALF&&Math.abs(eye[2]-Z)>45;
- return {rim(){gl.bindVertexArray(edge);gl.drawArrays(gl.TRIANGLES,0,18);},
+  art=p=>gl.uniform1i(p.u.wash,UNIT),mid=place(B.u+4,0),gate=place(DEN.u0,0),
+  // Is the curtain open, so that the small room behind it and the bay see each other?
+  open=(you,eye)=>parted(DEN.u0,outside(you.x,you.z),outside(eye[0],eye[2]))[0]>.001,behind=eye=>outside(eye[0],eye[2])[0]>DEN.u0,
+  part=(you,eye,shut)=>gl.uniform4f(build.u.gap,...shut?[-99,0,-99,0]:[...outside(you.x,you.z),...outside(eye[0],eye[2])]),distant=eye=>eye[0]>-HALF&&Math.abs(eye[2]-Z)>45;
+ return {open:a=>open(a.you,a.eye)&&a.inView(gate.x,DEN.h/2,gate.z,3.4),behind,rim(){gl.bindVertexArray(edge);gl.drawArrays(gl.TRIANGLES,0,18);},
   async load({got,url}){const i=await createImageBitmap(await (await got(url)).blob(),{premultiplyAlpha:'premultiply'});picture=gl.createTexture();gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,picture);gl.texStorage2D(gl.TEXTURE_2D,6,gl.RGBA8,i.width,i.height);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);i.close();gl.generateMipmap(gl.TEXTURE_2D);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);},
   // Nearest first, with the clouds' solid middles for depth; then the fish, whole and round, the sky, the clouds, and the fins over it. The puffs at the edge of the doorway come after the endless room (over), for they hang into its opening. From far down the endless room haze hides all but the building and the sky.
-  draw({set,inView,eye,t,sheen=0}){if(!picture)return;const far=distant(eye);gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,picture);
+  // From the small room behind the curtain only the curtain itself, unless somebody is just going through.
+  draw(a){const {set,inView,eye,you,t,sheen=0}=a;if(!picture)return;const far=distant(eye),inner=behind(eye),both=sheen>=0&&!far&&this.open(a);gl.activeTexture(gl.TEXTURE0+UNIT);gl.bindTexture(gl.TEXTURE_2D,picture);if(inner){a.soap.den(a);if(!both){if(inView(gate.x,DEN.h/2,gate.z,3.4)){set(build);art(build);flick(build,t);part(you,eye);gl.bindVertexArray(house.vao);gl.drawArrays(gl.TRIANGLES,built.from,house.n-built.from);}return;}}
    if(!far){set(foam);gl.enable(gl.CULL_FACE);if(eye[0]>-HALF||sheen<0)solid(suds[2]);else{solid(suds[0]);solid(suds[1]);}gl.disable(gl.CULL_FACE);}
-   set(build);art(build);flick(build,t);solid(house);
+   set(build);art(build);flick(build,t);part(you,eye,sheen<0||far);solid(house);if(both&&!inner)a.soap.den(a);
    if(!far){gl.colorMask(false,false,false,false);set(middle);away.sort(eye);away.draw();if(eye[0]<-HALF){near.sort(eye);near.draw();}gl.colorMask(true,true,true,true);}
    if(sheen>=0&&!far){set(ground);art(ground);gl.uniform1i(ground.u.floorS,17);gl.uniform1f(ground.u.sheen,sheen);flick(ground,t);strip(land);}
    if(!far){set(swim);art(swim);gl.enable(gl.CULL_FACE);shoal(0,fish.body);gl.disable(gl.CULL_FACE);}

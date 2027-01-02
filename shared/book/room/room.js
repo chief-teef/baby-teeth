@@ -33,7 +33,7 @@ import {createCasings,PAINT} from './casing.js';
 import {createDj} from './dj.js';
 import {createFairy} from './fairy.js';
 import {createPlush} from './plush.js';
-import {RAIA} from './raia-rig.js';
+import {RAIA,LYING} from './raia-rig.js';
 import {createRaia} from './raia.js';
 import {createRaiaSmoke} from './raia-smoke.js';
 import {PLUSH,ROUNDPLUSH} from './plush-rig.js';
@@ -228,7 +228,7 @@ function view(glass,people=true){if(people)body();
  if(inView(chair.at.x,CHAIR.h/2,chair.at.z,.8))chair.draw(set,{near:(level>2?2.8:1)*Math.hypot(eye[0]-chair.at.x,eye[1]-.8,eye[2]-chair.at.z),thick,part});
  if(inView(FAIRY.x,2.4,FAIRY.z,2.65))fairy.draw({set},FAIRY.big*h/(2*ty*Math.max(.3,Math.hypot(eye[0]-FAIRY.x,eye[1]-2.4,eye[2]-FAIRY.z)))/(part?2:1));
  // Raia before her bed: what she hides of it is then never colored.
- if(inView(RAIA.x,.60,RAIA.z,.85))raia.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-RAIA.x,eye[1]-.7,eye[2]-RAIA.z)))/(part?2:1));
+ if(LYING.some(([x,y,z])=>inView(x,y,z,.62)))raia.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-RAIA.x,eye[1]-.7,eye[2]-RAIA.z)))/(part?2:1));
  if(inView(PLUSH.x,.42,PLUSH.z,1.7))plush.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-PLUSH.x,eye[1]-.5,eye[2]-PLUSH.z)-1.2))/(part?2:1));
  if(inView(DJ.x+.3,.95,DJ.z,1.2))dj.draw({set},h/(2*ty*Math.max(.3,Math.hypot(eye[0]-DJ.x,eye[1]-1.2,eye[2]-DJ.z)))/(part?2:1));
  // Darren, his table and all he smokes with; what is seen through comes last (haze).

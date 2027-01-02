@@ -7,7 +7,11 @@ import {SOFT2} from './bake.js';
 const dir=([x,y,z])=>`vec3(${[-z,y,x].map(n=>n.toFixed(4))})`,spot=p=>`vec3(${p.map(n=>n.toFixed(4))})`,MID=toHead([0,11,-1]);
 const f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),K=Object.fromEntries(Object.entries(KIND).map(([k,n])=>[k,String(n)]));
 export const RAIASHADER=[`layout(location=0) in vec3 v;layout(location=1) in vec4 n;layout(location=2) in uvec4 b;layout(location=3) in vec4 w;layout(location=4) in vec2 a;layout(location=5) in vec4 more;
-uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}],mood,feed;const float ink=0.;out vec3 at,nor,rest;out vec2 q,tone;flat out int kind;
+uniform vec3 R,U,D;uniform vec2 tanF;uniform vec4 bones[${BONES.length*3}];uniform vec4 own[3];
+#define mood own[0]
+#define feed own[1]
+#define lamp own[2].xyz
+const float ink=0.;out vec3 at,nor,rest;out vec2 q,tone;flat out int kind;
 void main(){vec3 p=v*(32767./16000.);kind=int(more.x*255.+.5);q=a*(32767./4000.);rest=p;tone=vec2(more.z,more.w*1.25);
  // Loose ends stir in the breeze.
  p+=more.y*mood.y*vec3(.0060,.0015,.0050)*sin(time*vec3(1.3,1.7,1.1)+p.zxx*23.+p.y*9.);
@@ -17,7 +21,11 @@ void main(){vec3 p=v*(32767./16000.);kind=int(more.x*255.+.5);q=a*(32767./4000.)
  vec4 h=vec4(p,1);at=vec3(dot(x,h),dot(y,h),dot(z,h));nor=normalize(vec3(dot(x.xyz,n.xyz),dot(y.xyz,n.xyz),dot(z.xyz,n.xyz)));vec3 r=at-eye;float far=length(r);
  if(ink>0.){float fat=clamp(far*tanF.y/size.y*2.5,.0008,.02)*(.62+.62*sin(p.x*61.+p.y*47.+sin(p.y*31.+p.z*53.)*2.)*sin(p.y*23.+p.z*37.)+.28);if(kind>=${K.steel})fat=min(fat,kind==${K.steel}?.00012:.0005);at+=nor*fat;r=at-eye;}
  float d=dot(r,D);gl_Position=vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,d*1.0004-.08,d);if(ink>0.&&(kind==${K.hair}||kind==${K.fur}||kind==${K.screen}))gl_Position=vec4(2,2,2,1);}`,
-`in vec3 at,nor,rest;in vec2 q,tone;flat in int kind;out vec4 o;uniform sampler2D faceT;uniform vec4 mood,feed;uniform vec3 lamp;const bool STRANDS=false;
+`in vec3 at,nor,rest;in vec2 q,tone;flat in int kind;out vec4 o;uniform sampler2D faceT;uniform vec4 own[3];
+#define mood own[0]
+#define feed own[1]
+#define lamp own[2].xyz
+const bool STRANDS=false;
 ${SOFT2}
 float thin(float d,float wide){float aa=fwidth(d)+1e-6;return (1.-smoothstep(wide-aa*.5,wide+aa,abs(d)))*min(1.,wide/aa*1.6);}
 void main(){float far=length(at-eye),away=fogged(far);

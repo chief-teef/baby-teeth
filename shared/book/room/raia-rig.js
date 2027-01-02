@@ -6,6 +6,8 @@ export const RESTS=[[-.68,.06],[-.40,-.01],[.05,.04],[.27,.16],[.70,.02]];
 // lift: the finished cushion is 4 to 6 cm higher than the formula below says; she is raised this much, so she presses into it 1 to 3 cm.
 export const RAIA={x:5.02,z:39,tall:1.524,y:.62,lift:.038};
 export const inRoom=([x,y,z])=>[RAIA.x-z,y+RAIA.lift,RAIA.z+x],ofHer=([x,y,z])=>[z-RAIA.z,y-RAIA.lift,RAIA.x-x];
+// Two balls of .62 m that hold all of her, wherever her arm is: her head's half and her legs' half (one ball round her whole length was drawn when she was out of the picture).
+export const LYING=[inRoom([-.42,.55,.12]),inRoom([.42,.50,.10])];
 // Her left arm moves: fore0 to fore3 are her forearm, each turned a third further with the hand, so the sleeve twists slowly; f0 to f3 her fingers from the knuckles, t0 to t3 from their middle joints.
 export const BONES=['still','chest','head','thumb','arm','fore0','fore1','fore2','fore3','hand','f0','f1','f2','f3','t0','t1','t2','t3','phone','pen'];
 // Her bones: the author's character (person-rig.js) times .968.

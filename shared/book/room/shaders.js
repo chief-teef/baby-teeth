@@ -3,6 +3,7 @@
 import {DJ} from './dj-rig.js';
 import {FAIRY} from './fairy-parts.js';
 import {COUCH} from './couch-rig.js';
+import {PLUSH} from './plush-rig.js';
 import {TABLE,DARREN} from './darren-rig.js';
 export const HALF=6.5,TALL=5,EYE=1.65,DESK={x:0,z:4,w:1.7,d:1,h:.76},FOV=64*Math.PI/180;
 // The chair: how far its middle stands to the side of the desk's and out from its front edge, how far it is turned (0 faces away from the desk),
@@ -49,7 +50,7 @@ float past(vec3 p){float h=${f(DESK.h-.02)}-p.y;if(h<=0.)return 1.;vec2 q=p.xz-D
 // Darren's flower table: 1 at the edge of its petals, less within, a lot where it is far.
 const vec2 PETAL[5]=vec2[5](${TABLE.petals.map(v2).join()});
 float petals(vec2 p){float d=9.;vec2 q=p-STASHT.xy;if(dot(q,q)<2.)for(int i=0;i<5;i++){q=(p-PETAL[i])/STASHT.zw;d=min(d,dot(q,q));}return d;}
-float under(vec2 p){float b=petals(p),y=max(length(p-${v2([FAIRY.x,FAIRY.z])})-.58,0.);vec2 c=max(abs(p-COUCHT.xy)-COUCHT.zw,0.),a=max(abs(p-SOCKST.xy)-SOCKST.zw,0.),j=max(abs(p-DJT.xy)-DJT.zw,0.),d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt();return (1.-.5*exp(-y*y*10.))*(1.-.5*exp(-dot(j,j)*9.))*(1.-.62*exp(-dot(c,c)*11.))*(1.-.52*smoothstep(2.3,.35,b))*(1.-.3*exp(-b*30.))*(1.-.4*exp(-dot(a,a)*70.))*(1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.4*who.z*exp(-dot(w,w)*8.))*(1.-.45*pet.z*exp(-dot(p-pet.xy,p-pet.xy)*14.));}
+float under(vec2 p){float b=petals(p),y=max(length(p-${v2([FAIRY.x,FAIRY.z])})-.58,0.);vec2 c=max(abs(p-COUCHT.xy)-COUCHT.zw,0.),a=max(abs(p-SOCKST.xy)-SOCKST.zw,0.),j=max(abs(p-DJT.xy)-DJT.zw,0.),d=max(abs(p-DESK)-deskHalf+.2,0.),w=p-who.xy,s=p-chairAt(),v=(p-${v2([PLUSH.x,PLUSH.z])})*${v2([1/PLUSH.deep,1/PLUSH.wide])};return (1.-.55*smoothstep(1.5,.5,dot(v,v)))*(1.-.5*exp(-y*y*10.))*(1.-.5*exp(-dot(j,j)*9.))*(1.-.62*exp(-dot(c,c)*11.))*(1.-.52*smoothstep(2.3,.35,b))*(1.-.3*exp(-b*30.))*(1.-.4*exp(-dot(a,a)*70.))*(1.-.5*exp(-dot(d,d)*9.))*(1.-.5*exp(-dot(s,s)*7.))*(1.-.4*who.z*exp(-dot(w,w)*8.))*(1.-.45*pet.z*exp(-dot(p-pet.xy,p-pet.xy)*14.));}
 // The shadow the person throws over the lawn: long, and softer towards the head. who: where they stand, and how much of them is there.
 float thrown(vec2 p){vec2 d=p-who.xy,S=SLOPE*1.5;float t=clamp(-dot(d,S)/dot(S,S),0.,1.);return 1.-.6*who.z*(1.-smoothstep(.04,.3+.2*t,length(d+S*t)));}
 // The light that spills out of the doorways: pink on the right, pale on the left, blue from the bathtub room, white from the bedroom, pink from the crosses, cyan from the mermaid's and deep blue from the star pool.

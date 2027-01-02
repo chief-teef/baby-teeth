@@ -69,7 +69,7 @@ export const PLACES=[
  ['car wash, before the suds',-HALF-11,WASHZ+.6,W,.12],
  ['car wash, in the bay',-HALF-18,WASHZ,W,0],
  ['car wash, going through the strips',-HALF-DEN.u0-1.1,WASHZ,W,0],
- ['small static room, before the table',-HALF-DEN.u0-2.2,WASHZ+1.2,W-.35,-.1],
+ ['small static room, before the table',-HALF-DEN.u0-2.05,WASHZ-1.3,-.25,-.1],
  ['small static room, sitting at the table',-HALF-DEN.u0-2.2,WASHZ+.9,W,-.1,'sit'],
  ['small static room, looking back at the strips',-HALF-DEN.u1+.4,WASHZ,E,0],
  ['car wash, from the side',-HALF-9,WASHZ-8.5,W+.9,-.05],
@@ -117,4 +117,5 @@ export function spy(){const P=WebGL2RenderingContext.prototype,c=window.GLCOUNT=
   else if(/^(create|delete)(Texture|Buffer|Framebuffer|Renderbuffer|VertexArray)$/.test(n))wrap(n,(g,o,a)=>{const L=window.GLLIVE||={},k=n.replace(/create|delete/,'');if(n[0]==='c')L[k]=(L[k]||0)+1;else if(a[0])L[k]--;return o.apply(g,a);});}}
 
 // Single places that may cost more than their room's budget in rooms.js, in ms on the weak chip at the finest quality; each only with the author's yes (2026-12-30).
-export const DEARER={'beside Darren, through your own eyes':28};
+// On the way through the strips both rooms show at once: as much as the car wash itself may cost.
+export const DEARER={'car wash, going through the strips':24,'beside Darren, through your own eyes':28};

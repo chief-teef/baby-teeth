@@ -1,12 +1,15 @@
 // The car wash in the real page: out through its doorway, over the wet ground, through the suds into the bay and all the way back; you, the camera and Otis stay on the ground there is and out of the walls; its bubbles, fish and neon run on the room's clock, which rests in calm mode. Args: [address] [--calm]
 import assert from 'node:assert/strict';import sharp from 'sharp';import {openRoom,words,GPU,getUp,step,own} from './room-page.mjs';
-import {HALF,DOOR,WASHZ} from '../shared/book/room/shaders.js';import {HOUSE,SIDE,place,outside} from '../shared/book/room/car-wash-way.js';
+import {HALF,DOOR,WASHZ,POOLZ} from '../shared/book/room/shaders.js';import {HOUSE,SIDE,place,outside} from '../shared/book/room/car-wash-way.js';
 const {calm,url}=words();let bad=0,room=null;const all=()=>room?[...room.errors,...room.warnings]:[];
 try{room=await openRoom({url,viewport:{width:1200,height:760},calm,args:GPU,getUp:false});const p=room.page;
  await getUp(p,{hold:true});await p.locator('.room-view').focus();assert.match(await p.locator('.room-view').getAttribute('aria-label'),/car wash/,'the description names it');
  const near=(a,b,what,by=.06)=>assert.ok(Math.abs(a-b)<by,`${what}: ${a}, expected ${b}`);
  // With the real keys and every step drawn: straight out, into the bay up to its end, and out again. Otis comes along both ways.
  const wait=ms=>step(p,Math.round(ms*.06),{draw:true}),at=()=>p.evaluate(()=>{const {you,otis}=bookRoom.room;return {x:you.x,z:you.z,otis:{x:otis.x,z:otis.z}};}),press=async(k,ms)=>{await p.keyboard.down(k);await wait(ms);await p.keyboard.up(k);},put=(x,z,deg)=>p.evaluate(([x,z,d])=>{Object.assign(bookRoom.room.you,{x,z,yaw:d*Math.PI/180,pitch:0});},[x,z,deg]);
+ // Through this doorway and the star pool's, in and out, looking straight on or well down: the camera never leaps.
+ const leaps=await p.evaluate(([H,doors])=>{const r=bookRoom.room,out=[];for(const z of doors)for(const pitch of [0,-.3,-.55,-.7])for(const back of [false,true]){Object.assign(r.you,{x:back?-H-5:-H+3.5,z,yaw:(back?1:-1)*Math.PI/2,pitch,vx:0,vz:0});for(let i=0;i<90;i++)r.walk(1/60);
+  dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));let was=r.state().far,most=0;for(let i=0;i<190;i++){r.walk(1/60);const far=r.state().far;most=Math.max(most,Math.abs(far-was));was=far;}dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));if(most>.12)out.push([z,pitch,back?'out':'in',+most.toFixed(2)]);}return out;},[HALF,[WASHZ,POOLZ]]);assert.deepEqual(leaps,[],'the camera leaps in a doorway');
  const end=place(HOUSE.u+HOUSE.bay.deep-.5,0).x;await put(-4.5,WASHZ,270);await wait(700);await press('KeyW',21000);let a=await at();near(a.x,end,'from the lawn to the end of the bay');near(a.z,WASHZ,'straight',.1);
  await wait(3000);a=await at();assert.ok(a.otis.x<-HALF-10&&Math.hypot(a.otis.x-a.x,a.otis.z-a.z)<3,'Otis comes along: '+JSON.stringify(a));
  await put(place(3,0).x,WASHZ,90);await wait(600);await press('KeyW',5000);a=await at();assert.ok(a.x>-HALF+1&&Math.abs(a.z-WASHZ)<1,'back in on the lawn: '+[a.x,a.z]);await wait(2500);assert.ok((await at()).otis.x>-HALF,'Otis comes back too');

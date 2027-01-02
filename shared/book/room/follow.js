@@ -4,7 +4,8 @@ import {clearFairy} from './fairy-parts.js';
 import {DESK,CHAIR} from './shaders.js';
 import {open} from './castle.js';
 import {LOOK,DUCK} from './person.js';
-const FAR=2.7,CLOSE=1.7;
+// AHEAD: how many seconds of your walk it looks ahead; GLIDE: how fast it then comes closer, metres per second.
+const FAR=2.7,CLOSE=1.7,AHEAD=.6,GLIDE=2.4;
 const mix=(a,b,t)=>a+(b-a)*t,ease=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // you: where you stand and look. cam: filled in here. depth(): how deep the desk is. sink(): how far the floor gives under you.
 export function createFollow({you,cam,person,depth,sink}){let eyes=false,inside=0,far=FAR,front=0,met=false,low=0;
@@ -22,9 +23,12 @@ export function createFollow({you,cam,person,depth,sink}){let eyes=false,inside=
   place(dt,snap=false,up=0,duck=0,hop=0){const k=r=>snap?1:1-Math.exp(-dt*r),want=eyes?1:0;inside=snap?want:eyes?Math.min(1,inside+dt/.35):Math.max(0,inside-dt/.35);
    const sy=Math.sin(you.yaw),cy=Math.cos(you.yaw),cp=Math.cos(you.pitch),sp=Math.sin(you.pitch),still=1-ease(.1,1,Math.hypot(you.vx,you.vz)),down=sink()*.8-up;
    // Standing still and seen from the front, you come up close to the face.
-   front+=(still*ease(.1,.85,-Math.cos(you.yaw-person.yaw))-front)*k(3.5);const high=mix(1.52,1.4,front)-(down+up)*.5+up,most=mix(FAR,CLOSE,front),D=[sy*cp,sp,-cy*cp],reach=y=>{let l=0;while(l<most&&clear(you.x-D[0]*(l+.04),y-D[1]*(l+.04),you.z-D[2]*(l+.04)))l+=.04;return Math.min(l,most);};
+   front+=(still*ease(.1,.85,-Math.cos(you.yaw-person.yaw))-front)*k(3.5);const high=mix(1.52,1.4,front)-(down+up)*.5+up,most=mix(FAR,CLOSE,front),D=[sy*cp,sp,-cy*cp],reach=(y,x=you.x,z=you.z)=>{let l=0;while(l<most&&clear(x-D[0]*(l+.04),y-D[1]*(l+.04),z-D[2]*(l+.04)))l+=.04;return Math.min(l,most);};
    let got=reach(high),drop=DUCK*duck*mix(.6,.95,front);if(hop>0)got=Math.min(got,reach(high-hop));
    if(drop>0){const least=got-.12;if(reach(high-hop-drop)<least){let a=0,b=drop;for(let i=0;i<6;i++){const m=(a+b)/2;if(reach(high-hop-m)<least)b=m;else a=m;}drop=a;}got=Math.min(got,Math.max(least,reach(high-hop-drop)));}
-   low=drop<DUCK*duck*.5||low<drop?low+(drop-low)*k(14):drop;const lift=high-low;far=got<far||snap?got:far+(got-far)*k(5);
+   low=drop<DUCK*duck*.5||low<drop?low+(drop-low)*k(14):drop;const lift=high-low;
+   // Walking, it looks ahead: what will be in its way in a moment (the top of a doorway, when you look down) brings it closer bit by bit beforehand, or it would leap at you there.
+   let soon=got;if(!snap&&!eyes&&still<1)for(let t=.04;t<=AHEAD;t+=.04){const x=you.x+you.vx*t,z=you.z+you.vz*t;if(!clear(x,high,z))break;soon=Math.min(soon,reach(high,x,z)+GLIDE*Math.max(0,t-.12));}
+   far=snap?got:Math.min(got,far+(soon-far)*k(soon<far?18:5));
    const b=ease(0,1,inside),e=[you.x+sy*LOOK[2],LOOK[1]+person.bob*.5-down-DUCK*duck,you.z-cy*LOOK[2]],p=[you.x-D[0]*far,lift-D[1]*far,you.z-D[2]*far];
    cam.x=mix(p[0],e[0],b);cam.y=mix(p[1],e[1],b);cam.z=mix(p[2],e[2],b);cam.yaw=you.yaw;cam.pitch=you.pitch;}};}

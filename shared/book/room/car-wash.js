@@ -11,7 +11,7 @@ const UNIT=30,f=n=>n<0?`(${n.toFixed(4)})`:n.toFixed(4),Z=WASHZ,IN=HALF+DOOR.dee
 // out_: how far out from the wall a point is, how far to the right, and how high.
 const VIEW=`uniform vec3 R,U,D;uniform vec2 tanF;vec4 seen(vec3 p){vec3 r=p-eye;float z=dot(r,D);return vec4(dot(r,R)/tanF.x,dot(r,U)/tanF.y,z*1.0004-.08,z);}vec3 world(vec3 p){return vec3(${f(-IN)}-p.x,p.y,${f(Z)}-p.z);}`,
  // Seen from the endless room, only what the doorway shows, and the haze of the way there.
- THROUGH=`float away=0.;if(eye.x>${f(-HALF)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(at.x<${f(-HALF-.001)}&&(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)}))discard;away=fogged(length(g-eye));}`,
+ THROUGH=`float away=0.;if(eye.x>${f(-HALF)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(at.x<${f(-HALF-.001)}&&(abs(g.z-${f(Z)})>${f(DOOR.half+.12)}||g.y>${f(DOOR.h+.12)}||g.y<0.))discard;away=fogged(length(g-eye));}`,
  // Behind the doorway's plane, out here: not in the opening, where the endless room shows.
  BEHIND=`if(at.x>${f(-HALF)}){vec3 g=eye+(at-eye)*(${f(-HALF)}-eye.x)/(at.x-eye.x);if(eye.x>${f(-HALF)}||abs(g.z-${f(Z)})<${f(DOOR.half)}&&g.y<${f(DOOR.h)})discard;}`,
  END='o=vec4(grain(mix(c,gloom(away),away),.045),1);',
@@ -26,6 +26,8 @@ vec3 tint(float h){return mix(vec3(1.,.68,.84),vec3(1.,.95,.98),h);}
 vec3 specks(vec2 p,float k,float much,float px){p*=k;vec4 h=texelFetch(grainS,ivec2(floor(p))&255,0);vec2 q=fract(p)-.16-.68*h.xy;float s=max(.07+.09*h.z*h.z,px*k*.85);return step(1.-much,h.w)*smoothstep(s,s*.3,length(q))*(.45+.55*h.z)*tint(h.x);}
 vec3 crosses(vec2 p,float k,float much,float px){p*=k;vec4 h=texelFetch(grainS,ivec2(floor(p))+91&255,0);vec2 q=fract(p)-.5-.3*(h.xy-.5);float a=(h.z-.5)*1.4,s=.16+.26*h.y*h.y;q=abs(mat2(cos(a),sin(a),-sin(a),cos(a))*q)/s;float r=sqrt(q.x)+sqrt(q.y);return step(1.-much,h.w)*(smoothstep(1.05,.75,r)+.5*exp(-dot(q,q)*9.))*(.75+.25*sin(time*(1.+h.x)+h.y*40.))*tint(h.z);}
 void main(){vec2 q=gl_FragCoord.xy/size*2.-1.;vec3 d=normalize(D+R*q.x*tanF.x+U*q.y*tanF.y),at=eye+d*190.;${THROUGH}
+ // From the endless room it is never on this side of the wall, nor over the lawn before the doorway: it would hide them.
+ if(eye.x>${f(-HALF)}&&d.x>=0.)discard;
  // Looking back through the doorway: that is the endless room's.
  if(eye.x<${f(-HALF)}&&d.x>0.){vec3 g=eye+d*(${f(-HALF)}-eye.x)/d.x;if(abs(g.z-${f(Z)})<${f(DOOR.half)}&&g.y<${f(DOOR.h)})discard;}
  float up=asin(clamp(d.y,-1.,1.)),px=2.*tanF.y/size.y;vec4 m=textureLod(lawnS,d.xz*.16+d.y*.12+time*.0004,2.),n=textureLod(lawnS,d.zy*.21+d.x*.17+vec2(.3,-time*.0005),2.);

@@ -24,7 +24,7 @@ export const CROSSZ=60,CROSSFROM=52;
 // The seventh, in the left-hand wall past the mermaid: the star pool room (star.js). All behind that wall from POOLFROM on is its.
 export const POOLZ=66,POOLFROM=61;
 // The eighth, past the star pool: straight outside, to the car wash (car-wash.js). All behind that wall from WASHFROM on is its.
-export const WASHZ=84,WASHFROM=72;
+export const WASHZ=84,WASHFROM=69.5;
 // One light: high on the left, a little behind the desk, where the painted sky is brightest. SLOPE is how far a shadow falls for each meter of height.
 export const SUN=(v=>v.map(n=>n/Math.hypot(...v)))([-.6,.7,-.42]),SLOPE=[SUN[0]/SUN[1],SUN[2]/SUN[1]],LAWN=32,WIND=128;
 const f=n=>n.toFixed(4),v3=a=>`vec3(${a.map(f)})`,v2=a=>`vec2(${a.map(f)})`,RUN=Math.hypot(...SLOPE);

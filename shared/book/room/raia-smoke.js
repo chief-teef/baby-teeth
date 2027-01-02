@@ -12,7 +12,7 @@ ${SOFT2}
 void main(){float a=0.,k=.7,away=fogged(length(at-eye)),line=0.;${BILLOW}
  a*=how.x;
  // It thins out where it meets the cushion (cushion() in raia-rig.js) or the wall, instead of being cut.
- float l=min(1.,length(vec2(at.z-${f(RAIA.z)},${f(RAIA.x)}-at.x)/vec2(1.14,.90)));a*=smoothstep(0.,.10,min(at.y-.25-.185*pow(1.-pow(l,3.2),.55),${f(HALF)}-at.x));
+ float l=min(1.,length(vec2(at.z-${f(RAIA.z)},${f(RAIA.x)}-at.x)/vec2(1.14,.90)));a*=smoothstep(0.,.10,min(at.y-.28-.185*pow(1.-pow(l,3.2),.55),${f(HALF)}-at.x));
  if(a<.004)discard;
 ${INK}}`];
 export function createRaiaSmoke({gl,program}){const paint=program(...VAPOR),data=new Float32Array(MOST*LONG),vao=gl.createVertexArray(),buf=gl.createBuffer();

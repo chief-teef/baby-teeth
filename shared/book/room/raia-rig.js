@@ -1,6 +1,8 @@
 // Raia's measures, shared by the page (raia.js) and the script that models her (scripts/room/raia.mjs). She lies on her right side on the velvet flower bed,
 // propped on her right hand, scrolling on the phone in her left. Barefoot to the top of the skull she is 1.524 m (5'0"); you 1.575, Darren 1.676, the DJ 1.829.
 // Her own measures: metres, x along the wall (her head is towards -x), y up, z towards the hall; the same as the bed's (plush-rig.js). `inRoom` sets a point of hers in the room.
+// Where she rests on the cushion, seen from above (x,z): elbow, side, hip, knee, boots. The velvet is dark and gives a little along it (plush.js).
+export const RESTS=[[-.68,.06],[-.40,-.01],[.05,.04],[.27,.16],[.70,.02]];
 // lift: the finished cushion is 4 to 6 cm higher than the formula below says; she is raised this much, so she presses into it 1 to 3 cm.
 export const RAIA={x:5.02,z:39,tall:1.524,y:.62,lift:.038};
 export const inRoom=([x,y,z])=>[RAIA.x-z,y+RAIA.lift,RAIA.z+x],ofHer=([x,y,z])=>[z-RAIA.z,y-RAIA.lift,RAIA.x-x];

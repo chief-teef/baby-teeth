@@ -1,7 +1,7 @@
 // How Raia on the flower bed is painted, in the same ink and airbrush as Darren (darren-paint.js) and the DJ, and her ink outline. Shapes: scripts/room/raia.mjs, face art: raia-paint.mjs.
 // mood: x eyelids closed 0-1, y stir (how much loose hair moves, 0 when still), z eyes to her left 1 or right -1, w eyes up 1 or down -1 (her lids follow). feed: how far the pictures on her phone have moved, how bright its screen is, how far her lips are pursed, the light in her pen's end. lamp: where her phone is in the room.
 // Hair and fur (STRANDS) are flat strips cut into strands here: q.x is which pattern (whole part) and the way across, q.y down the strand, tone.y how thin it is, nor the way it runs.
-import {BONES,KIND,FACE,EYES,HEAD,toHead} from './raia-rig.js';
+import {BONES,KIND,FACE,EYES,HEAD,CM,toHead} from './raia-rig.js';
 import {SOFT2} from './bake.js';
 // A direction of hers, and a place, in the room.
 const dir=([x,y,z])=>`vec3(${[-z,y,x].map(n=>n.toFixed(4))})`,spot=p=>`vec3(${p.map(n=>n.toFixed(4))})`,MID=toHead([0,11,-1]);
@@ -85,6 +85,10 @@ void main(){float far=length(at-eye),away=fogged(far);
  vec3 day=mix(vec3(.56,.38,.56),vec3(.66,.72,.8),.5+.5*n.y)*.92+vec3(.6,.54,.46)*sun+vec3(.26,.24,.25)*face_*face_;float turn=smoothstep(-.55,.35,s);vec3 l=day*mix(shadow*.75+.25,vec3(1),.45+.55*turn)*hollow;if(kind<=1||kind==${K.tights})l*=mix(vec3(1.18,1.32,1.22),vec3(1),sun);
  vec3 c=base*l;float rim=pow(1.-face_,3.);c+=(r.y>0.?mix(vec3(.21,.3,.31),vec3(.42,.6,.62),r.y):mix(vec3(.17,.24,.25),vec3(.35,.14,.35),min(1.,-r.y*1.5)))*gloss*(.1+.55*rim)*shade_;c+=vec3(1.,.95,.96)*gloss*pow(max(0.,dot(r,SUN)),hard)*(.3+.7*shade_)*(sun+.2)*.8;
  if(kind>=${K.hoodie}&&kind<=${K.shorts}){float lit=smoothstep(-.25,.75,s)*mix(.45,1.,sun);c*=mix(vec3(.95,.86,1.1),vec3(1.42,1.22,1.3),lit)*mix(.5,1.,dim);}
+ // Black on black: a soft pale violet edge lifts her off the velvet.
+ if(kind>=${K.hoodie}&&kind<=${K.shorts})c+=vec3(.30,.25,.42)*pow(1.-face_,2.3)*(.35+.65*smoothstep(-.3,.7,n.y))*mix(.3,1.,dim);
+ // Her hand is less glaring than her face, and her neck lies in the shade of her hair.
+ if(kind==${K.skin})c*=.88;if(kind<=${K.face}){vec3 h=(rest-${spot(HEAD.O)})/${CM};c*=mix(vec3(1),vec3(.62,.50,.66),smoothstep(1.2,3.8,dot(h,${spot(HEAD.L)}))*smoothstep(4.5,2.,dot(h,${spot(HEAD.U)}))*smoothstep(5.,2.5,dot(h,${spot(HEAD.F)})));}
  c+=sheen*rim*vec3(.3,.26,.34)*(.35+.65*max(0.,s+.4))*(base+.15)*shade_*1.6+extra;
  // The phone lights her face a little.
  if(kind<=${K.face}){vec3 to=lamp-at;float l=length(to);c+=base*vec3(.34,.44,.66)*feed.y*max(0.,dot(n,to/l))*smoothstep(.55,.12,l)*.42;}

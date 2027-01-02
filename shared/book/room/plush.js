@@ -3,15 +3,22 @@ import {VIEW} from './frames.js';
 import {unpacked} from './mermaid-pool.js';
 import {SOFT2,UNITS,samplers} from './bake.js';
 import {PLUSH,DYES,DYE} from './plush-rig.js';
+import {RESTS} from './raia-rig.js';
 const f=n=>n.toFixed(5),rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const VELVET=[`layout(location=0) in vec4 v;layout(location=1) in vec3 m;layout(location=2) in vec4 k;${VIEW}out vec3 at,n,own,much;flat out float kind;void main(){own=v.xyz*${f(32767/12000)};n=vec3(-m.z,m.y,m.x);much=k.xyz;kind=floor(k.w*255.+.5);at=vec3(${f(PLUSH.x)}-own.z,own.y,${f(PLUSH.z)}+own.x);gl_Position=seen(at);}`,
 `in vec3 at,n,own,much;flat in float kind;uniform vec3 dye[5];out vec4 o;
 ${SOFT2}
+// Raia lies along this line (RESTS in raia-rig.js, seen from above): how far off it is, and where its nearest point is.
+void rest(vec2 p,vec2 a,vec2 b,inout vec3 r){vec2 d=b-a;d=p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.);float l=length(d);if(l<r.z)r=vec3(d,l);}
 void main(){vec3 e=eye-at;float far=length(e),d=fogged(far);e/=far;vec3 m=normalize(n);if(dot(m,e)<0.)m=-m;
  // Hands and bodies have brushed the pile this way and that: whole patches lean towards you or away, with streaks in them.
  vec2 q=vec2(own.x+own.y*.7,own.z-own.y*.6)+kind*1.7;float a=soft_(q*3.3),b=soft_(q*vec2(8.,11.)+a*3.),brushed=smoothstep(.34,.66,a*.68+b*.32)*2.-1.,near=smoothstep(3.2,.8,far),hair=near>0.?(soft_(q*vec2(260.,120.)+b*9.)*.6+soft_(q*vec2(90.,55.)+a*12.)*.4-.5)*near:0.;
  vec3 nap=normalize(m+vec3(-brushed*.16,brushed*.10,(b-.5)*.30)+hair*.30);
- float open=much.x,lamp=much.y,fold=much.z,face=clamp(dot(nap,e),0.,1.);
+ float open=much.x,lamp=much.y,fold=much.z;
+ // Under her the cushion gives a little: it slopes down to her, and is dark where she rests on it.
+ if(own.y<.56&&own.y>.25&&abs(own.x)<.92&&abs(own.z-.06)<.32){vec3 r=vec3(0.,0.,1.);vec2 p=own.xz;${RESTS.slice(1).map((b,i)=>`rest(p,vec2(${RESTS[i].map(f)}),vec2(${b.map(f)}),r);`).join('')}
+  float up=smoothstep(.35,.75,m.y);float under=up*(1.-smoothstep(.05,.21,r.z));vec2 g=r.xy/max(r.z,.01)*up*.42*smoothstep(.02,.09,r.z)*(1.-smoothstep(.10,.22,r.z));nap=normalize(nap+vec3(g.y,0.,-g.x));open*=1.-.62*under;lamp*=1.-.70*under;}
+ float face=clamp(dot(nap,e),0.,1.);
  // Light goes deep into the pile, so it wraps round every swelling; the folds stay dark and full of color.
  float s=dot(nap,SUN),k=.15+open*(.27+.13*nap.y)+lamp*(.38*smoothstep(-.35,1.,s))*wind(at.xz).y+(fold-.44)*.70+brushed*.055;k*=mix(.42,1.,open);k=clamp(k+hair*.20,0.,1.)*3.;
  vec3 c=k<1.?mix(dye[0],dye[1],k):k<2.?mix(dye[1],dye[2],k-1.):mix(dye[2],dye[3],k-2.);

@@ -11,7 +11,8 @@ const crease=t=>(1-abs(sin(t)))**2.6,way=q=>[0,1,2].map(i=>HEAD.L[i]*q[0]+HEAD.U
 // ---- The line of her back: level at the hips, rising to the neck. Into her body's own place: l to her left (up), h from the hips to the neck, z ahead.
 const SPINE=(()=>{const P=[0,.526],N=[-.475,.645],l=.50,m0=[-l,-.02],m1=[-l*.90,l*.44],rows=[];const at=t=>{const a=2*t**3-3*t*t+1,b=t**3-2*t*t+t,c=-2*t**3+3*t*t,d=t**3-t*t;return [0,1].map(i=>a*P[i]+b*m0[i]+c*N[i]+d*m1[i]);};let h=0,was=P;for(let i=0;i<=80;i++){const p=at(i/80),q=at(min(1,i/80+.002)),r=at(max(0,i/80-.002)),n=hypot(q[0]-r[0],q[1]-r[1]);h+=hypot(p[0]-was[0],p[1]-was[1]);was=p;rows.push({p,h,u:[(q[0]-r[0])/n,(q[1]-r[1])/n]});}return rows;})();
 const TALL=SPINE.at(-1).h;
-const B=p=>{let best=SPINE[0],d=9;for(const r of SPINE){const e=(p[0]-r.p[0])**2+(p[1]-r.p[1])**2;if(e<d){d=e;best=r;}}const x=p[0]-best.p[0],y=p[1]-best.p[1],[a,b]=best.u;return [x*b-y*a,best.h+x*a+y*b,p[2]];};
+// Between two steps of the line both are mixed, or the skin of her neck gets ripples.
+const B=p=>{let i=0,d=9;for(let j=0;j<SPINE.length;j++){const r=SPINE[j],e=(p[0]-r.p[0])**2+(p[1]-r.p[1])**2;if(e<d){d=e;i=j;}}const by=r=>{const x=p[0]-r.p[0],y=p[1]-r.p[1],[a,b]=r.u;return [x*b-y*a,r.h+x*a+y*b,p[2]];},q=by(SPINE[i]),o=SPINE[i+(q[1]>SPINE[i].h?1:-1)];return o?lerp(q,by(o),clamp(abs(q[1]-SPINE[i].h)/abs(o.h-SPINE[i].h))):q;};
 const P=([l,h,z])=>{let r=SPINE[0];for(const s of SPINE)if(s.h<=h)r=s;const [a,b]=r.u,k=h-r.h;return [r.p[0]+l*b+k*a,r.p[1]-l*a+k*b,z];};
 console.log('hips to neck',TALL.toFixed(3));
 // ---- Where her limbs are. Two bones between two points, bent towards `pole`.
@@ -23,21 +24,21 @@ ARMS.L.e=bend(ARMS.L.s,ARMS.L.w,UPPER,FORE,[1,.15,.25]);
 const LEGS=(()=>{const hipR=[.045,.455,-.045],hipL=[.045,.597,-.045],ground=(x,z,r)=>cushion(x,z)+r,leg=(h,kx,kz,ky,ax,az,ay)=>{const k=add(h,unit(sub([kx,ky,kz],h)),THIGH),a=add(k,unit(sub([ax,ay,az],k)),SHIN);return {h,k,a};};return {R:leg(hipR,.355,.155,ground(.355,.155,.030),.70,-.01,ground(.68,-.01,.024)),L:leg(hipL,.290,.235,ground(.29,.235,.092),.610,.085,ground(.60,.08,.078))};})();
 // ---- Her head, in centimetres from the chin: ONE smooth oval, its width and depth slow curves of the height, so nothing can bulge. Only the nose is a shape of its own; lids, lips and chin are low soft swells on it.
 const HY=10.6,skull=q=>egg(q,[0,13.5,-1.2],[6.95,8.1,8.7]);
-const mass=q=>{const y=q[1]-.30*max(0,.3-q[2])*step(9,1,q[1]),wide=mix(mix(6.05,6.72,step(1.5,9,y)),7.25,step(9,15,y)),deep=q[2]>-1?mix(8.6,11.2,step(7.2,.8,y)):8.9,v=y>HY?((y-HY)/10.5)**1.3:(y-HY)/10.1;return egg([q[0]/wide*7,v*HY,(q[2]+1)/deep*8.6],[0,0,0],[7,HY,8.6])*.86;};
+const mass=q=>{const y=q[1]-.30*max(0,.3-q[2])*step(9,1,q[1]),wide=mix(6.72,7.25,step(9,15,y)),deep=q[2]>-1?mix(8.6,10.5,step(7.2,.8,y)):8.9,v=y>HY?((y-HY)/10.5)**1.3:-(((HY-y)/10.1)**1.15);return egg([q[0]/wide*7,v*HY,(q[2]+1)/deep*8.6],[0,0,0],[7,HY,8.6])*.86;};
 const slit=x=>4.40-.06*exp(-((x/.42)**2))+.05*exp(-(((abs(x)-.9)/.55)**2))+.34*step(.8,2.3,abs(x));
 const swell=(x,y,cx,cy,sx,sy)=>exp(-(((x-cx)/sx)**2)-((y-cy)/sy)**2);
 function face(q){const x=abs(q[0]),y=q[1],m=[x,y,q[2]],w=step(0,3,q[2]);let d=mass(q);
- if(w>0){const mouth=step(2.35,1.2,x);d+=w*(.46*swell(x,y,2.35,11.35,1.5,1.05)-.40*swell(x,y,3.15,10.85,1.45,.80)-.10*swell(x,y,2.9,12.9,2.0,.8)-.10*swell(x,y,3.9,8.2,2.0,1.7)-.50*swell(x,y,0,1.8,1.8,1.3)
-  -mouth*(.17*swell(0,y,0,4.95,1,.52)+.20*swell(0,y,0,3.92,1,.55)-.10*swell(0,y,0,slit(q[0]),1,.22))+.05*swell(x,y,0,5.95,.32,.5));
+ if(w>0){const mouth=step(2.35,1.2,x);d+=w*(.46*swell(x,y,2.35,11.35,1.5,1.05)-.40*swell(x,y,3.15,10.85,1.45,.80)-.10*swell(x,y,2.9,12.9,2.0,.8)-.10*swell(x,y,3.9,8.2,2.0,1.7)-.42*swell(x,y,0,1.75,1.7,1.15)+.10*swell(x,y,0,3.0,1.5,.45)
+  -mouth*(.17*swell(0,y,0,4.95,1,.52)+.20*swell(0,y,0,3.92,1,.55))+.05*swell(x,y,0,5.95,.32,.5));
   // A soft nose, low at the bridge, round at the tip.
   let n=cone(q,[0,12.2,6.70],[0,9.2,7.75],.46,.62);n=smin(n,egg(q,[0,8.15,8.25],[.84,.76,.90]),.9);n=smin(n,egg(m,[.90,7.82,7.60],[.46,.54,.78]),.85);d=smin(d,n,1.7);d=smax(d,-egg(m,[.48,7.22,7.95],[.26,.22,.46]),.20);}
  return d;}
 // ---- Her body under the cloth: half width, half depth, middle, by h.
-const TORSO=stack([[-.14,.132,.092,-.012],[-.07,.152,.106,-.014],[0,.153,.107,-.012],[.06,.136,.098,-.008],[.13,.115,.086,-.002],[.20,.118,.086,.001],[.28,.130,.090,0],[.36,.142,.088,-.006],[TALL-.07,.140,.078,-.010],[TALL-.035,.110,.064,-.012],[TALL-.012,.072,.054,-.012],[TALL+.008,.053,.048,-.012],[TALL+.03,.045,.043,-.010]]);
+const TORSO=stack([[-.14,.132,.092,-.012],[-.07,.152,.106,-.014],[0,.153,.107,-.012],[.06,.136,.098,-.008],[.13,.115,.086,-.002],[.20,.118,.086,.001],[.28,.130,.090,0],[.36,.142,.088,-.006],[TALL-.07,.140,.078,-.010],[TALL-.030,.098,.060,-.012],[TALL+.030,.024,.026,-.010]]);
 const bust=b=>{const m=[abs(b[0]+.008),b[1],b[2]];return egg(m,[.062,.318,.050],[.062,.070,.054]);};
 const body=b=>smin(TORSO(b),bust(b),.05);
-const neck=p=>{const b=B(p);return smin(cone(p,P([0,TALL-.03,-.014]),W([0,4.0,-1.6]),.0435,.0425),max(TORSO(b)+.004,TALL-.11-b[1]),.03);};
-const skin=p=>smin(face(H(p))*CM,neck(p),.016);
+const neck=p=>{const b=B(p);return smin(cone(p,P([0,TALL-.03,-.014]),W([0,4.0,-1.6]),.0425,.0405),max(TORSO(b)+.004,TALL-.11-b[1]),.055);};
+const skin=p=>smin(face(H(p))*CM,neck(p),.007);
 const round=q=>atan2(q[0],q[2]+2.2)*10.2,artAt=q=>[clamp(round(q)/FACE.wide/2+.5)*6,q[2]<-2.5?6:clamp((FACE.top-q[1])/(FACE.top-FACE.low))*6];
 const headBones=p=>two('chest','head',step(-3.5,3.0,H(p)[1]));
 // ---- Arms and hands. A hand: w its wrist, d where it points, n where the palm faces, s the thumb's side; bend: how far each joint of the four fingers closes.
